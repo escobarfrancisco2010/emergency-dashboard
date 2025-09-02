@@ -1,0 +1,101 @@
+import React, { useState } from 'react';
+import LiveEmergencyDisplay from './LiveEmergencyDisplay';
+import EmergencyHistory from './EmergencyHistory';
+
+type ViewMode = 'live' | 'history';
+
+const EmergencyDashboard: React.FC = () => {
+
+  const [viewMode, setViewMode] = useState<ViewMode>('live');
+  const [historyFilter, setHistoryFilter] = useState<string>('all');
+
+  const handleViewHistory = (status?: string) => {
+    setHistoryFilter(status || 'all');
+    setViewMode('history');
+  };
+
+  const handleBackToLive = () => {
+    setViewMode('live');
+    setHistoryFilter('all');
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'active': return 'Activas';
+      case 'resolved': return 'Resueltas';
+      case 'cancelled': return 'Canceladas';
+      case 'attending': return 'En Atención';
+      default: return 'Todas';
+    }
+  };
+
+  return (
+    <div className="space-y-6 w-full">
+      {/* Navegación */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <button
+            onClick={() => setViewMode('live')}
+            className={`px-6 py-3 rounded-xl font-semibold transition-all duration-200 ${
+              viewMode === 'live'
+                ? 'bg-blue-500 text-white shadow-lg'
+                : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            🚨 Emergencias Activas
+          </button>
+          <button
+            onClick={() => setViewMode('history')}
+            className={`px-6 py-3 rounded-xl font-semibold transition-all duration-200 ${
+              viewMode === 'history'
+                ? 'bg-purple-500 text-white shadow-lg'
+                : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            📋 Historial Completo
+          </button>
+        </div>
+
+        {/* Indicador de filtro activo */}
+        {viewMode === 'history' && historyFilter !== 'all' && (
+          <div className="flex items-center space-x-3">
+            <span className="text-slate-400 text-sm">Filtro activo:</span>
+            <span className="px-3 py-1 rounded-full text-sm font-medium bg-purple-500/20 text-purple-400 border border-purple-500/30">
+              {getStatusLabel(historyFilter)}
+            </span>
+            <button
+              onClick={() => setHistoryFilter('all')}
+              className="text-slate-400 hover:text-white text-sm"
+            >
+              ✕ Limpiar
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Contenido */}
+      {viewMode === 'live' ? (
+        <LiveEmergencyDisplay onViewHistory={handleViewHistory} />
+      ) : (
+        <div className="space-y-4">
+          {/* Botón de regreso */}
+          {historyFilter !== 'all' && (
+            <div className="flex justify-start">
+              <button
+                onClick={handleBackToLive}
+                className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-slate-500/20 hover:bg-slate-500/30 text-slate-400 hover:text-white transition-all duration-200"
+              >
+                <span>←</span>
+                <span>Volver a Emergencias Activas</span>
+              </button>
+            </div>
+          )}
+          
+          <EmergencyHistory initialStatus={historyFilter} />
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default EmergencyDashboard;
