@@ -7,9 +7,10 @@ import EmergencyActions from './EmergencyActions';
 interface LiveEmergencyDisplayProps {
   className?: string;
   onViewHistory?: (status?: string) => void;
+  onEmergenciesUpdate?: (emergencies: Emergency[]) => void;
 }
 
-const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className = '', onViewHistory }) => {
+const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className = '', onViewHistory, onEmergenciesUpdate }) => {
   const [emergencies, setEmergencies] = useState<Emergency[]>([]);
   const [isConnected, setIsConnected] = useState(false);
   const [selectedEmergency, setSelectedEmergency] = useState<Emergency | null>(null);
@@ -214,6 +215,13 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       cancelled: emergencyList.filter(e => e.status === 'cancelled').length
     });
   };
+
+  // Efecto para notificar cambios en emergencias al componente padre
+  useEffect(() => {
+    if (onEmergenciesUpdate) {
+      onEmergenciesUpdate(emergencies);
+    }
+  }, [emergencies, onEmergenciesUpdate]);
 
   const handleViewDetails = (emergency: Emergency) => {
     setSelectedEmergency(emergency);

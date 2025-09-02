@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import LiveEmergencyDisplay from './LiveEmergencyDisplay';
 import EmergencyHistory from './EmergencyHistory';
+import EmergencyMap from './EmergencyMap';
+import { webSocketService, Emergency } from '../services/WebSocketService';
 
-type ViewMode = 'live' | 'history';
+type ViewMode = 'live' | 'history' | 'map';
 
 const EmergencyDashboard: React.FC = () => {
-
   const [viewMode, setViewMode] = useState<ViewMode>('live');
   const [historyFilter, setHistoryFilter] = useState<string>('all');
+  const [emergencies, setEmergencies] = useState<Emergency[]>([]);
+  const [selectedEmergency, setSelectedEmergency] = useState<Emergency | null>(null);
 
   const handleViewHistory = (status?: string) => {
     setHistoryFilter(status || 'all');
@@ -17,6 +20,15 @@ const EmergencyDashboard: React.FC = () => {
   const handleBackToLive = () => {
     setViewMode('live');
     setHistoryFilter('all');
+  };
+
+  const handleViewMap = () => {
+    setViewMode('map');
+  };
+
+  const handleEmergencySelect = (emergency: Emergency) => {
+    setSelectedEmergency(emergency);
+    // Aquí podrías abrir un modal o navegar a detalles
   };
 
   const getStatusLabel = (status: string) => {
@@ -43,6 +55,16 @@ const EmergencyDashboard: React.FC = () => {
             }`}
           >
             🚨 Emergencias Activas
+          </button>
+          <button
+            onClick={handleViewMap}
+            className={`px-6 py-3 rounded-xl font-semibold transition-all duration-200 ${
+              viewMode === 'map'
+                ? 'bg-green-500 text-white shadow-lg'
+                : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            🗺️ Mapa en Tiempo Real
           </button>
           <button
             onClick={() => setViewMode('history')}
@@ -75,7 +97,29 @@ const EmergencyDashboard: React.FC = () => {
 
       {/* Contenido */}
       {viewMode === 'live' ? (
-        <LiveEmergencyDisplay onViewHistory={handleViewHistory} />
+        <LiveEmergencyDisplay 
+          onViewHistory={handleViewHistory}
+          onEmergenciesUpdate={setEmergencies}
+        />
+      ) : viewMode === 'map' ? (
+        <div className="space-y-4">
+          {/* Botón de regreso desde el mapa */}
+          <div className="flex justify-start">
+            <button
+              onClick={handleBackToLive}
+              className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-slate-500/20 hover:bg-slate-500/30 text-slate-400 hover:text-white transition-all duration-200"
+            >
+              <span>←</span>
+              <span>Volver a Emergencias Activas</span>
+            </button>
+          </div>
+          
+          <EmergencyMap 
+            emergencies={emergencies}
+            onEmergencySelect={handleEmergencySelect}
+            height="600px"
+          />
+        </div>
       ) : (
         <div className="space-y-4">
           {/* Botón de regreso */}

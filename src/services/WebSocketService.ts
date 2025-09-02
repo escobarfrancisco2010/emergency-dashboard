@@ -1,6 +1,6 @@
 export interface Emergency {
   id: string;
-  status: 'active' | 'resolved' | 'cancelled';
+  status: 'active' | 'resolved' | 'cancelled' | 'attending';
   triggerType: string;
   userProfile: any;
   location: any;
