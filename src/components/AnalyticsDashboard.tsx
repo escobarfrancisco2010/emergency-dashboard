@@ -3,62 +3,24 @@ import {
   LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
-import { format, subDays, startOfDay, endOfDay, eachDayOfInterval } from 'date-fns';
-import { es } from 'date-fns/locale';
 import { useTheme } from '../contexts/ThemeContext';
 import { getThemeClasses } from '../utils/themeUtils';
 import { Emergency } from '../services/WebSocketService';
+import { analyticsService, AnalyticsData } from '../services/AnalyticsService';
 
 interface AnalyticsDashboardProps {
   emergencies?: Emergency[];
   onBack?: () => void;
 }
 
-interface TimeRangeData {
-  date: string;
-  total: number;
-  active: number;
-  resolved: number;
-  cancelled: number;
-  attending: number;
-}
-
-interface ResponseTimeData {
-  day: string;
-  avgResponseTime: number;
-  emergencies: number;
-}
-
-interface LocationHeatmapData {
-  location: string;
-  count: number;
-  percentage: number;
-}
-
-interface TriggerTypeData {
-  type: string;
-  count: number;
-  percentage: number;
-  color: string;
-}
+// Las interfaces ahora se importan desde AnalyticsService
 
 const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [], onBack }) => {
   const { isDarkMode } = useTheme();
   const classes = getThemeClasses(isDarkMode);
   
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d'>('30d');
-  const [analyticsData, setAnalyticsData] = useState<{
-    timeRangeData: TimeRangeData[];
-    responseTimeData: ResponseTimeData[];
-    locationData: LocationHeatmapData[];
-    triggerTypeData: TriggerTypeData[];
-    totalStats: {
-      totalEmergencies: number;
-      avgResponseTime: number;
-      resolutionRate: number;
-      mostCommonTrigger: string;
-    };
-  }>({
+  const [analyticsData, setAnalyticsData] = useState<AnalyticsData>({
     timeRangeData: [],
     responseTimeData: [],
     locationData: [],
@@ -70,18 +32,57 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
       mostCommonTrigger: 'N/A'
     }
   });
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Procesar datos de emergencias
+  // Cargar datos de analíticas
   useEffect(() => {
-    if (emergencies.length === 0) {
-      // Generar datos de ejemplo si no hay emergencias reales
-      generateSampleData();
-      return;
-    }
+    loadAnalyticsData();
+  }, [timeRange]);
 
-    const processedData = processEmergencyData(emergencies);
-    setAnalyticsData(processedData);
-  }, [emergencies, timeRange]);
+  const loadAnalyticsData = async () => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      console.log(`📊 Cargando analíticas para rango: ${timeRange}`);
+      
+      // Intentar obtener datos reales desde la API
+      const data = await analyticsService.getDashboardAnalytics(timeRange);
+      
+      // Verificar si tenemos datos reales
+      const hasRealData = data.totalStats.totalEmergencies > 0 || 
+                         data.timeRangeData.length > 0 ||
+                         data.locationData.length > 0 ||
+                         data.triggerTypeData.length > 0;
+
+      if (hasRealData) {
+        console.log('✅ Datos reales de analíticas cargados');
+        setAnalyticsData(data);
+      } else {
+        console.log('⚠️ No hay datos reales, usando datos de ejemplo');
+        // Fallback a datos de ejemplo si no hay datos reales
+        generateSampleData();
+      }
+      
+    } catch (error) {
+      console.error('❌ Error cargando analíticas:', error);
+      setError('Error cargando datos de analíticas');
+      
+      // Fallback a procesamiento local si hay emergencias
+      if (emergencies.length > 0) {
+        console.log('🔄 Procesando emergencias localmente como fallback');
+        const localData = analyticsService.processEmergenciesLocally(emergencies, timeRange);
+        setAnalyticsData(localData);
+      } else {
+        // Último fallback: datos de ejemplo
+        console.log('📊 Usando datos de ejemplo como último recurso');
+        generateSampleData();
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const generateSampleData = () => {
     const days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 90;
@@ -139,12 +140,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
     });
   };
 
-  const processEmergencyData = (emergencies: Emergency[]) => {
-    // Aquí procesaríamos los datos reales de emergencias
-    // Por ahora usamos datos de ejemplo
-    generateSampleData();
-    return analyticsData;
-  };
+  // Función eliminada - ahora se usa analyticsService.processEmergenciesLocally()
 
   const chartColors = {
     primary: isDarkMode ? '#60a5fa' : '#3b82f6',
@@ -173,12 +169,34 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
           <select
             value={timeRange}
             onChange={(e) => setTimeRange(e.target.value as '7d' | '30d' | '90d')}
-            className={`px-4 py-2 rounded-xl ${classes.bgSecondary} ${classes.textPrimary} border ${classes.borderPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500`}
+            disabled={isLoading}
+            className={`px-4 py-2 rounded-xl ${classes.bgSecondary} ${classes.textPrimary} border ${classes.borderPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500 ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
             <option value="7d">Últimos 7 días</option>
             <option value="30d">Últimos 30 días</option>
             <option value="90d">Últimos 90 días</option>
           </select>
+
+          {/* Indicador de carga */}
+          {isLoading && (
+            <div className="flex items-center space-x-2">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
+              <span className={`text-sm ${classes.textSecondary}`}>Cargando...</span>
+            </div>
+          )}
+
+          {/* Indicador de error */}
+          {error && (
+            <div className="flex items-center space-x-2 text-red-500">
+              <span className="text-sm">⚠️ {error}</span>
+              <button
+                onClick={loadAnalyticsData}
+                className="text-xs underline hover:no-underline"
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
 
           {onBack && (
             <button

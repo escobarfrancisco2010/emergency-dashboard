@@ -449,6 +449,169 @@ app.get('/api/stats', async (req, res) => {
   }
 });
 
+// =============================================
+// ENDPOINTS DE ANALÍTICAS
+// =============================================
+
+// Obtener tendencias de emergencias por período
+app.get('/api/analytics/trends', async (req, res) => {
+  try {
+    const { range = '30d' } = req.query;
+    const days = range === '7d' ? 7 : range === '30d' ? 30 : 90;
+    
+    console.log(`📊 Obteniendo tendencias para ${days} días`);
+    
+    const trends = await db.getEmergencyTrends(days);
+    res.json({
+      success: true,
+      data: trends,
+      range: range,
+      days: days
+    });
+  } catch (error) {
+    console.error('❌ Error obteniendo tendencias:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Error interno del servidor',
+      details: error.message 
+    });
+  }
+});
+
+// Obtener tiempos de respuesta promedio
+app.get('/api/analytics/response-times', async (req, res) => {
+  try {
+    const { range = '7d' } = req.query;
+    const days = range === '7d' ? 7 : range === '30d' ? 30 : 90;
+    
+    console.log(`⏱️ Obteniendo tiempos de respuesta para ${days} días`);
+    
+    const responseTimes = await db.getResponseTimes(days);
+    res.json({
+      success: true,
+      data: responseTimes,
+      range: range
+    });
+  } catch (error) {
+    console.error('❌ Error obteniendo tiempos de respuesta:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Error interno del servidor',
+      details: error.message 
+    });
+  }
+});
+
+// Obtener estadísticas de ubicaciones
+app.get('/api/analytics/locations', async (req, res) => {
+  try {
+    const { range = '30d' } = req.query;
+    const days = range === '7d' ? 7 : range === '30d' ? 30 : 90;
+    
+    console.log(`📍 Obteniendo estadísticas de ubicaciones para ${days} días`);
+    
+    const locations = await db.getLocationStats(days);
+    res.json({
+      success: true,
+      data: locations,
+      range: range
+    });
+  } catch (error) {
+    console.error('❌ Error obteniendo estadísticas de ubicaciones:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Error interno del servidor',
+      details: error.message 
+    });
+  }
+});
+
+// Obtener estadísticas de tipos de emergencia
+app.get('/api/analytics/trigger-types', async (req, res) => {
+  try {
+    const { range = '30d' } = req.query;
+    const days = range === '7d' ? 7 : range === '30d' ? 30 : 90;
+    
+    console.log(`🏷️ Obteniendo tipos de emergencia para ${days} días`);
+    
+    const triggerTypes = await db.getTriggerTypeStats(days);
+    res.json({
+      success: true,
+      data: triggerTypes,
+      range: range
+    });
+  } catch (error) {
+    console.error('❌ Error obteniendo tipos de emergencia:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Error interno del servidor',
+      details: error.message 
+    });
+  }
+});
+
+// Obtener estadísticas generales
+app.get('/api/analytics/stats', async (req, res) => {
+  try {
+    const { range = '30d' } = req.query;
+    const days = range === '7d' ? 7 : range === '30d' ? 30 : 90;
+    
+    console.log(`📊 Obteniendo estadísticas generales para ${days} días`);
+    
+    const stats = await db.getGeneralStats(days);
+    res.json({
+      success: true,
+      data: stats,
+      range: range
+    });
+  } catch (error) {
+    console.error('❌ Error obteniendo estadísticas generales:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Error interno del servidor',
+      details: error.message 
+    });
+  }
+});
+
+// Endpoint consolidado para todas las analíticas
+app.get('/api/analytics/dashboard', async (req, res) => {
+  try {
+    const { range = '30d' } = req.query;
+    const days = range === '7d' ? 7 : range === '30d' ? 30 : 90;
+    
+    console.log(`📈 Obteniendo dashboard completo de analíticas para ${days} días`);
+    
+    const [trends, responseTimes, locations, triggerTypes, stats] = await Promise.all([
+      db.getEmergencyTrends(days),
+      db.getResponseTimes(Math.min(days, 7)), // Máximo 7 días para tiempos de respuesta
+      db.getLocationStats(days),
+      db.getTriggerTypeStats(days),
+      db.getGeneralStats(days)
+    ]);
+    
+    res.json({
+      success: true,
+      data: {
+        timeRangeData: trends,
+        responseTimeData: responseTimes,
+        locationData: locations,
+        triggerTypeData: triggerTypes,
+        totalStats: stats
+      },
+      range: range,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error('❌ Error obteniendo dashboard de analíticas:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Error interno del servidor',
+      details: error.message 
+    });
+  }
+});
+
 // Ruta para servir el dashboard (debe ir después de las rutas de API)
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'build', 'index.html'));

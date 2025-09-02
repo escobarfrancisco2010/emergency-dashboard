@@ -292,6 +292,230 @@ class EmergencyDatabase {
     };
   }
 
+  // =============================================
+  // MÉTODOS DE ANALÍTICAS
+  // =============================================
+
+  // Obtener tendencias de emergencias por período
+  getEmergencyTrends(days = 30) {
+    return new Promise((resolve, reject) => {
+      const sql = `
+        SELECT 
+          DATE(activated_at) as date,
+          COUNT(*) as total,
+          SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active,
+          SUM(CASE WHEN status = 'resolved' THEN 1 ELSE 0 END) as resolved,
+          SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) as cancelled,
+          SUM(CASE WHEN status = 'attending' THEN 1 ELSE 0 END) as attending
+        FROM emergencies 
+        WHERE activated_at >= datetime('now', '-${days} days')
+        GROUP BY DATE(activated_at)
+        ORDER BY date DESC
+        LIMIT 30
+      `;
+
+      this.db.all(sql, [], (err, rows) => {
+        if (err) {
+          console.error('❌ Error obteniendo tendencias:', err.message);
+          reject(err);
+        } else {
+          const trends = rows.map(row => ({
+            date: new Date(row.date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }),
+            total: row.total || 0,
+            active: row.active || 0,
+            resolved: row.resolved || 0,
+            cancelled: row.cancelled || 0,
+            attending: row.attending || 0
+          }));
+          console.log(`✅ Tendencias obtenidas para ${days} días:`, trends.length, 'registros');
+          resolve(trends.reverse()); // Orden cronológico
+        }
+      });
+    });
+  }
+
+  // Obtener tiempos de respuesta promedio
+  getResponseTimes(days = 7) {
+    return new Promise((resolve, reject) => {
+      const sql = `
+        SELECT 
+          strftime('%w', activated_at) as day_of_week,
+          strftime('%Y-%m-%d', activated_at) as date,
+          AVG(
+            CASE 
+              WHEN resolved_at IS NOT NULL THEN 
+                (julianday(resolved_at) - julianday(activated_at)) * 24 * 60
+              ELSE NULL 
+            END
+          ) as avg_response_time,
+          COUNT(*) as emergencies
+        FROM emergencies 
+        WHERE activated_at >= datetime('now', '-${days} days')
+          AND resolved_at IS NOT NULL
+        GROUP BY DATE(activated_at)
+        ORDER BY date DESC
+        LIMIT ${days}
+      `;
+
+      this.db.all(sql, [], (err, rows) => {
+        if (err) {
+          console.error('❌ Error obteniendo tiempos de respuesta:', err.message);
+          reject(err);
+        } else {
+          const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+          const responseTimes = rows.map(row => ({
+            day: dayNames[row.day_of_week] || 'N/A',
+            avgResponseTime: Math.round(row.avg_response_time || 0),
+            emergencies: row.emergencies || 0,
+            date: row.date
+          }));
+          console.log(`✅ Tiempos de respuesta obtenidos para ${days} días:`, responseTimes.length, 'registros');
+          resolve(responseTimes.reverse());
+        }
+      });
+    });
+  }
+
+  // Obtener estadísticas de ubicaciones
+  getLocationStats(days = 30) {
+    return new Promise((resolve, reject) => {
+      const sql = `
+        SELECT 
+          COALESCE(
+            JSON_EXTRACT(location, '$.address.neighborhood'),
+            JSON_EXTRACT(location, '$.address.city'),
+            'Ubicación desconocida'
+          ) as location,
+          COUNT(*) as count
+        FROM emergencies 
+        WHERE activated_at >= datetime('now', '-${days} days')
+          AND location IS NOT NULL
+        GROUP BY location
+        ORDER BY count DESC
+        LIMIT 10
+      `;
+
+      this.db.all(sql, [], (err, rows) => {
+        if (err) {
+          console.error('❌ Error obteniendo estadísticas de ubicaciones:', err.message);
+          reject(err);
+        } else {
+          const total = rows.reduce((sum, row) => sum + row.count, 0);
+          const locations = rows.map(row => ({
+            location: row.location || 'Ubicación desconocida',
+            count: row.count || 0,
+            percentage: total > 0 ? Math.round((row.count / total) * 100 * 10) / 10 : 0
+          }));
+          console.log(`✅ Estadísticas de ubicaciones obtenidas para ${days} días:`, locations.length, 'ubicaciones');
+          resolve(locations);
+        }
+      });
+    });
+  }
+
+  // Obtener estadísticas de tipos de emergencia
+  getTriggerTypeStats(days = 30) {
+    return new Promise((resolve, reject) => {
+      const sql = `
+        SELECT 
+          CASE 
+            WHEN trigger_type = 'panic_button' THEN 'Botón de Pánico'
+            WHEN trigger_type = 'medical' THEN 'Emergencia Médica'
+            WHEN trigger_type = 'accident' THEN 'Accidente'
+            WHEN trigger_type = 'fire' THEN 'Incendio'
+            WHEN trigger_type = 'theft' THEN 'Robo'
+            ELSE 'Otros'
+          END as type,
+          COUNT(*) as count
+        FROM emergencies 
+        WHERE activated_at >= datetime('now', '-${days} days')
+        GROUP BY trigger_type
+        ORDER BY count DESC
+      `;
+
+      this.db.all(sql, [], (err, rows) => {
+        if (err) {
+          console.error('❌ Error obteniendo tipos de emergencia:', err.message);
+          reject(err);
+        } else {
+          const total = rows.reduce((sum, row) => sum + row.count, 0);
+          const colors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#6b7280'];
+          
+          const triggerTypes = rows.map((row, index) => ({
+            type: row.type || 'Otros',
+            count: row.count || 0,
+            percentage: total > 0 ? Math.round((row.count / total) * 100 * 10) / 10 : 0,
+            color: colors[index % colors.length]
+          }));
+          
+          console.log(`✅ Tipos de emergencia obtenidos para ${days} días:`, triggerTypes.length, 'tipos');
+          resolve(triggerTypes);
+        }
+      });
+    });
+  }
+
+  // Obtener estadísticas generales
+  getGeneralStats(days = 30) {
+    return new Promise((resolve, reject) => {
+      const sql = `
+        SELECT 
+          COUNT(*) as totalEmergencies,
+          AVG(
+            CASE 
+              WHEN resolved_at IS NOT NULL THEN 
+                (julianday(resolved_at) - julianday(activated_at)) * 24 * 60
+              ELSE NULL 
+            END
+          ) as avgResponseTime,
+          (
+            SELECT COUNT(*) * 100.0 / NULLIF(
+              (SELECT COUNT(*) FROM emergencies 
+               WHERE activated_at >= datetime('now', '-${days} days')), 0
+            )
+            FROM emergencies 
+            WHERE activated_at >= datetime('now', '-${days} days')
+              AND status = 'resolved'
+          ) as resolutionRate,
+          (
+            SELECT trigger_type
+            FROM emergencies 
+            WHERE activated_at >= datetime('now', '-${days} days')
+            GROUP BY trigger_type
+            ORDER BY COUNT(*) DESC
+            LIMIT 1
+          ) as mostCommonTrigger
+        FROM emergencies 
+        WHERE activated_at >= datetime('now', '-${days} days')
+      `;
+
+      this.db.get(sql, [], (err, row) => {
+        if (err) {
+          console.error('❌ Error obteniendo estadísticas generales:', err.message);
+          reject(err);
+        } else {
+          const triggerTypeNames = {
+            'panic_button': 'Botón de Pánico',
+            'medical': 'Emergencia Médica',
+            'accident': 'Accidente',
+            'fire': 'Incendio',
+            'theft': 'Robo'
+          };
+
+          const stats = {
+            totalEmergencies: row?.totalEmergencies || 0,
+            avgResponseTime: Math.round(row?.avgResponseTime || 0),
+            resolutionRate: Math.round((row?.resolutionRate || 0) * 10) / 10,
+            mostCommonTrigger: triggerTypeNames[row?.mostCommonTrigger] || 'N/A'
+          };
+          
+          console.log(`✅ Estadísticas generales obtenidas para ${days} días:`, stats);
+          resolve(stats);
+        }
+      });
+    });
+  }
+
   // Cerrar conexión
   close() {
     if (this.db) {
