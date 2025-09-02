@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
+import { UserProvider, useUser } from './contexts/UserContext';
 import EmergencyDashboard from './components/EmergencyDashboard';
+import UserManagement from './components/UserManagement';
+import AuditLogs from './components/AuditLogs';
 import NotificationBell from './components/NotificationBell';
 import ConnectionStatus from './components/ConnectionStatus';
 import Login from './components/Login';
@@ -11,68 +14,30 @@ const PowerOff = () => <span className="text-white text-xl">⏻</span>;
 const Moon = () => <span className="text-xl">🌙</span>;
 const Sun = () => <span className="text-xl">☀️</span>;
 
+type AppView = 'dashboard' | 'users' | 'audit';
+
 const AppContent: React.FC = () => {
   const { isDarkMode, toggleTheme } = useTheme();
+  const { currentUser, logout, hasPermission } = useUser();
   
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [user, setUser] = useState<{ username: string; role: string } | null>(null);
+  const [currentView, setCurrentView] = useState<AppView>('dashboard');
 
-  // Verificar si ya hay una sesión activa al cargar la app
-  useEffect(() => {
-    const savedUser = localStorage.getItem('emergency_user');
-    if (savedUser) {
-      try {
-        const userData = JSON.parse(savedUser);
-        setUser(userData);
-        setIsAuthenticated(true);
-      } catch (error) {
-        localStorage.removeItem('emergency_user');
-      }
-    }
-  }, []);
-
-  const handleLogin = async (username: string, password: string) => {
-    setIsLoading(true);
-    
-    // Simular delay de autenticación
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // Limpiar espacios en blanco y convertir a minúsculas para evitar problemas
-    const cleanUsername = username.trim().toLowerCase();
-    const cleanPassword = password.trim();
-    
-    // Credenciales hardcodeadas para demo
-    if (cleanUsername === 'admin' && cleanPassword === 'admin123') {
-      const userData = { username: cleanUsername, role: 'admin' };
-      setUser(userData);
-      setIsAuthenticated(true);
-      localStorage.setItem('emergency_user', JSON.stringify(userData));
-    } else {
-      // Mostrar error más específico
-      const errorMessage = `Credenciales incorrectas. 
-      
-Credenciales válidas:
-Usuario: admin
-Contraseña: admin123
-
-Verifica que no haya espacios extra y que estés usando exactamente estas credenciales.`;
-      
-      alert(errorMessage);
-    }
-    
-    setIsLoading(false);
+  const getThemeClasses = (isDarkMode: boolean) => {
+    return {
+      bgPrimary: isDarkMode ? 'bg-gray-900' : 'bg-gradient-to-br from-slate-50 to-slate-100',
+      bgSecondary: isDarkMode ? 'bg-gray-800' : 'bg-white/80',
+      bgTertiary: isDarkMode ? 'bg-gray-700' : 'bg-white/60',
+      textPrimary: isDarkMode ? 'text-white' : 'text-gray-900',
+      textSecondary: isDarkMode ? 'text-gray-300' : 'text-gray-600',
+      borderPrimary: isDarkMode ? 'border-gray-700' : 'border-gray-200'
+    };
   };
 
-  const handleLogout = () => {
-    setIsAuthenticated(false);
-    setUser(null);
-    localStorage.removeItem('emergency_user');
-  };
+  const classes = getThemeClasses(isDarkMode);
 
   // Mostrar login si no está autenticado
-  if (!isAuthenticated) {
-    return <Login onLogin={handleLogin} isLoading={isLoading} />;
+  if (!currentUser) {
+    return <Login />;
   }
 
   // Mostrar dashboard si está autenticado
@@ -109,17 +74,63 @@ Verifica que no haya espacios extra y que estés usando exactamente estas creden
                   {isDarkMode ? <Sun /> : <Moon />}
                 </button>
                 
+                {/* Navegación de Administración */}
+                {hasPermission('users.view') && (
+                  <button
+                    onClick={() => setCurrentView('users')}
+                    className={`px-4 py-2 rounded-xl transition-colors ${
+                      currentView === 'users'
+                        ? 'bg-purple-500 text-white'
+                        : `${classes.bgSecondary} ${classes.textSecondary} hover:${classes.textPrimary}`
+                    }`}
+                    title="Gestión de Usuarios"
+                  >
+                    👥 Usuarios
+                  </button>
+                )}
+
+                {hasPermission('system.audit') && (
+                  <button
+                    onClick={() => setCurrentView('audit')}
+                    className={`px-4 py-2 rounded-xl transition-colors ${
+                      currentView === 'audit'
+                        ? 'bg-yellow-500 text-white'
+                        : `${classes.bgSecondary} ${classes.textSecondary} hover:${classes.textPrimary}`
+                    }`}
+                    title="Logs de Auditoría"
+                  >
+                    📋 Logs
+                  </button>
+                )}
+
+                <button
+                  onClick={() => setCurrentView('dashboard')}
+                  className={`px-4 py-2 rounded-xl transition-colors ${
+                    currentView === 'dashboard'
+                      ? 'bg-blue-500 text-white'
+                      : `${classes.bgSecondary} ${classes.textSecondary} hover:${classes.textPrimary}`
+                  }`}
+                  title="Dashboard Principal"
+                >
+                  📊 Dashboard
+                </button>
+
                 {/* Información del Usuario */}
                 <div className="flex items-center justify-center space-x-3 bg-blue-500/20 px-4 py-2 rounded-xl border border-blue-500/30">
-                  <div className="w-6 h-6 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-full flex items-center justify-center text-white font-bold text-xs">
-                    {user?.username.charAt(0).toUpperCase()}
+                  <div className="text-xl">{currentUser.avatar || '👤'}</div>
+                  <div className="text-left">
+                    <div className="text-blue-300 text-sm font-medium">
+                      {currentUser.firstName} {currentUser.lastName}
+                    </div>
+                    <div className="text-blue-400 text-xs">
+                      @{currentUser.username} • {currentUser.role}
+                    </div>
                   </div>
-                  <span className="text-blue-300 text-sm font-medium">{user?.username}</span>
                 </div>
                 
                 {/* Botón de Cerrar Sesión */}
                 <button
-                  onClick={handleLogout}
+                  onClick={logout}
                   className="flex items-center justify-center space-x-2 bg-red-500/20 px-4 py-2 rounded-xl border border-red-500/30 hover:bg-red-500/30 transition-colors"
                   title="Cerrar sesión"
                 >
@@ -135,8 +146,13 @@ Verifica que no haya espacios extra y que estés usando exactamente estas creden
       {/* Contenido Principal */}
       <main className="max-w-full mx-auto px-6 py-8 pt-32">
         <div className="w-full">
-          {/* Panel Principal - Ancho Completo */}
-          <EmergencyDashboard />
+          {currentView === 'dashboard' && <EmergencyDashboard />}
+          {currentView === 'users' && hasPermission('users.view') && (
+            <UserManagement onBack={() => setCurrentView('dashboard')} />
+          )}
+          {currentView === 'audit' && hasPermission('system.audit') && (
+            <AuditLogs onBack={() => setCurrentView('dashboard')} />
+          )}
         </div>
       </main>
     </div>
@@ -146,7 +162,9 @@ Verifica que no haya espacios extra y que estés usando exactamente estas creden
 const App: React.FC = () => {
   return (
     <ThemeProvider>
-      <AppContent />
+      <UserProvider>
+        <AppContent />
+      </UserProvider>
     </ThemeProvider>
   );
 };

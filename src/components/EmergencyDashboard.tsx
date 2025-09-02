@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import LiveEmergencyDisplay from './LiveEmergencyDisplay';
 import EmergencyHistory from './EmergencyHistory';
 import EmergencyMap from './EmergencyMap';
+import AnalyticsDashboard from './AnalyticsDashboard';
 import { webSocketService, Emergency } from '../services/WebSocketService';
 
-type ViewMode = 'live' | 'history' | 'map';
+type ViewMode = 'live' | 'history' | 'map' | 'analytics';
 
 const EmergencyDashboard: React.FC = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('live');
@@ -24,6 +25,10 @@ const EmergencyDashboard: React.FC = () => {
 
   const handleViewMap = () => {
     setViewMode('map');
+  };
+
+  const handleViewAnalytics = () => {
+    setViewMode('analytics');
   };
 
   const handleEmergencySelect = (emergency: Emergency) => {
@@ -65,6 +70,16 @@ const EmergencyDashboard: React.FC = () => {
             }`}
           >
             🗺️ Mapa en Tiempo Real
+          </button>
+          <button
+            onClick={handleViewAnalytics}
+            className={`px-6 py-3 rounded-xl font-semibold transition-all duration-200 ${
+              viewMode === 'analytics'
+                ? 'bg-orange-500 text-white shadow-lg'
+                : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            📊 Analíticas
           </button>
           <button
             onClick={() => setViewMode('history')}
@@ -120,6 +135,11 @@ const EmergencyDashboard: React.FC = () => {
             height="600px"
           />
         </div>
+      ) : viewMode === 'analytics' ? (
+        <AnalyticsDashboard 
+          emergencies={emergencies}
+          onBack={handleBackToLive}
+        />
       ) : (
         <div className="space-y-4">
           {/* Botón de regreso */}

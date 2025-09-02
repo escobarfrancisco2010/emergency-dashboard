@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
+import { useTheme } from '../contexts/ThemeContext';
+import { useUser } from '../contexts/UserContext';
+import { getThemeClasses } from '../utils/themeUtils';
 
-interface LoginProps {
-  onLogin: (username: string, password: string) => void;
-  isLoading?: boolean;
-}
-
-const Login: React.FC<LoginProps> = ({ onLogin, isLoading = false }) => {
+const Login: React.FC = () => {
+  const { isDarkMode } = useTheme();
+  const { login, isLoading, error: contextError } = useUser();
+  const classes = getThemeClasses(isDarkMode);
+  
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     
@@ -25,12 +27,10 @@ const Login: React.FC<LoginProps> = ({ onLogin, isLoading = false }) => {
       return;
     }
 
-    if (password.trim().length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres');
-      return;
+    const success = await login(username, password);
+    if (!success && contextError) {
+      setError(contextError);
     }
-
-    onLogin(username, password);
   };
 
   const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {

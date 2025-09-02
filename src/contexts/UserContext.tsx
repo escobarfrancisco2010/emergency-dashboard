@@ -1,0 +1,436 @@
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { User, UserSession, AuditLog, UserRole, hasPermission } from '../types/User';
+
+interface UserContextType {
+  currentUser: User | null;
+  userSession: UserSession | null;
+  users: User[];
+  auditLogs: AuditLog[];
+  
+  // Funciones de autenticación
+  login: (username: string, password: string) => Promise<boolean>;
+  logout: () => void;
+  
+  // Funciones de gestión de usuarios
+  createUser: (userData: Omit<User, 'id' | 'createdAt' | 'updatedAt'>) => Promise<User>;
+  updateUser: (userId: string, userData: Partial<User>) => Promise<User>;
+  deleteUser: (userId: string) => Promise<boolean>;
+  toggleUserStatus: (userId: string) => Promise<User>;
+  
+  // Funciones de permisos
+  hasPermission: (permission: string) => boolean;
+  canAccess: (resource: string) => boolean;
+  
+  // Funciones de auditoría
+  logAction: (action: string, resource: string, details: string, success?: boolean) => void;
+  getAuditLogs: (filters?: { userId?: string; dateFrom?: string; dateTo?: string }) => AuditLog[];
+  
+  // Estados de carga
+  isLoading: boolean;
+  error: string | null;
+}
+
+const UserContext = createContext<UserContextType | undefined>(undefined);
+
+// Datos de ejemplo para el sistema
+const SAMPLE_USERS: User[] = [
+  {
+    id: '1',
+    username: 'admin',
+    email: 'admin@emergency.com',
+    firstName: 'Administrador',
+    lastName: 'Sistema',
+    role: 'admin',
+    avatar: '👑',
+    isActive: true,
+    lastLogin: new Date().toISOString(),
+    createdAt: '2024-01-01T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+    phone: '+595991234567',
+    department: 'TI'
+  },
+  {
+    id: '2',
+    username: 'supervisor1',
+    email: 'supervisor@emergency.com',
+    firstName: 'María',
+    lastName: 'González',
+    role: 'supervisor',
+    avatar: '👩‍💼',
+    isActive: true,
+    lastLogin: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    createdAt: '2024-01-15T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+    phone: '+595991234568',
+    department: 'Operaciones'
+  },
+  {
+    id: '3',
+    username: 'operator1',
+    email: 'operator1@emergency.com',
+    firstName: 'Carlos',
+    lastName: 'Rodríguez',
+    role: 'operator',
+    avatar: '👨‍💻',
+    isActive: true,
+    lastLogin: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+    createdAt: '2024-02-01T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+    phone: '+595991234569',
+    department: 'Operaciones'
+  },
+  {
+    id: '4',
+    username: 'operator2',
+    email: 'operator2@emergency.com',
+    firstName: 'Ana',
+    lastName: 'Martínez',
+    role: 'operator',
+    avatar: '👩‍💻',
+    isActive: true,
+    lastLogin: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
+    createdAt: '2024-02-15T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+    phone: '+595991234570',
+    department: 'Operaciones'
+  },
+  {
+    id: '5',
+    username: 'viewer1',
+    email: 'viewer@emergency.com',
+    firstName: 'Luis',
+    lastName: 'Fernández',
+    role: 'viewer',
+    avatar: '👁️',
+    isActive: false,
+    lastLogin: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+    createdAt: '2024-03-01T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+    phone: '+595991234571',
+    department: 'Monitoreo'
+  }
+];
+
+interface UserProviderProps {
+  children: ReactNode;
+}
+
+export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [userSession, setUserSession] = useState<UserSession | null>(null);
+  const [users, setUsers] = useState<User[]>(SAMPLE_USERS);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Cargar sesión desde localStorage al iniciar
+  useEffect(() => {
+    const savedSession = localStorage.getItem('userSession');
+    const savedUser = localStorage.getItem('currentUser');
+    
+    if (savedSession && savedUser) {
+      try {
+        const session = JSON.parse(savedSession);
+        const user = JSON.parse(savedUser);
+        
+        // Verificar que la sesión no haya expirado (24 horas)
+        const sessionTime = new Date(session.loginTime).getTime();
+        const now = new Date().getTime();
+        const hoursPassed = (now - sessionTime) / (1000 * 60 * 60);
+        
+        if (hoursPassed < 24) {
+          setUserSession(session);
+          setCurrentUser(user);
+          logAction('session_restored', 'authentication', 'Sesión restaurada desde localStorage');
+        } else {
+          // Sesión expirada
+          localStorage.removeItem('userSession');
+          localStorage.removeItem('currentUser');
+          logAction('session_expired', 'authentication', 'Sesión expirada automáticamente');
+        }
+      } catch (error) {
+        console.error('Error al restaurar sesión:', error);
+        localStorage.removeItem('userSession');
+        localStorage.removeItem('currentUser');
+      }
+    }
+
+    // Generar logs de ejemplo
+    generateSampleAuditLogs();
+  }, []);
+
+  const generateSampleAuditLogs = () => {
+    const sampleLogs: AuditLog[] = [
+      {
+        id: '1',
+        userId: '1',
+        username: 'admin',
+        action: 'user_login',
+        resource: 'authentication',
+        details: 'Inicio de sesión exitoso',
+        timestamp: new Date().toISOString(),
+        ipAddress: '192.168.1.100',
+        success: true
+      },
+      {
+        id: '2',
+        userId: '2',
+        username: 'supervisor1',
+        action: 'emergency_resolved',
+        resource: 'emergency',
+        details: 'Emergencia ID: EMG-001 marcada como resuelta',
+        timestamp: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+        ipAddress: '192.168.1.101',
+        success: true
+      },
+      {
+        id: '3',
+        userId: '3',
+        username: 'operator1',
+        action: 'emergency_attended',
+        resource: 'emergency',
+        details: 'Emergencia ID: EMG-002 marcada como en atención',
+        timestamp: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
+        ipAddress: '192.168.1.102',
+        success: true
+      },
+      {
+        id: '4',
+        userId: '5',
+        username: 'viewer1',
+        action: 'unauthorized_access',
+        resource: 'users',
+        details: 'Intento de acceso a gestión de usuarios sin permisos',
+        timestamp: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+        ipAddress: '192.168.1.105',
+        success: false
+      }
+    ];
+    
+    setAuditLogs(sampleLogs);
+  };
+
+  const login = async (username: string, password: string): Promise<boolean> => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      // Simular autenticación (en producción sería una llamada a la API)
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      const user = users.find(u => u.username === username && u.isActive);
+      
+      if (!user) {
+        setError('Usuario no encontrado o inactivo');
+        logAction('failed_login', 'authentication', `Intento de login fallido para usuario: ${username}`, false);
+        return false;
+      }
+
+      // En este ejemplo, cualquier contraseña es válida para demostración
+      // En producción, aquí se verificaría la contraseña hasheada
+      if (password.length < 3) {
+        setError('Contraseña incorrecta');
+        logAction('failed_login', 'authentication', `Contraseña incorrecta para usuario: ${username}`, false);
+        return false;
+      }
+
+      // Crear sesión
+      const session: UserSession = {
+        id: `session_${Date.now()}`,
+        userId: user.id,
+        username: user.username,
+        role: user.role,
+        permissions: [], // Se llenarían desde el backend
+        loginTime: new Date().toISOString(),
+        lastActivity: new Date().toISOString(),
+        ipAddress: '192.168.1.100', // Se obtendría del cliente
+        userAgent: navigator.userAgent
+      };
+
+      // Actualizar último login del usuario
+      const updatedUser = { ...user, lastLogin: new Date().toISOString() };
+      setUsers(prev => prev.map(u => u.id === user.id ? updatedUser : u));
+
+      setCurrentUser(updatedUser);
+      setUserSession(session);
+
+      // Guardar en localStorage
+      localStorage.setItem('currentUser', JSON.stringify(updatedUser));
+      localStorage.setItem('userSession', JSON.stringify(session));
+
+      logAction('user_login', 'authentication', 'Inicio de sesión exitoso');
+      
+      return true;
+    } catch (error) {
+      setError('Error al iniciar sesión');
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const logout = () => {
+    if (currentUser) {
+      logAction('user_logout', 'authentication', 'Cierre de sesión');
+    }
+
+    setCurrentUser(null);
+    setUserSession(null);
+    localStorage.removeItem('currentUser');
+    localStorage.removeItem('userSession');
+  };
+
+  const createUser = async (userData: Omit<User, 'id' | 'createdAt' | 'updatedAt'>): Promise<User> => {
+    setIsLoading(true);
+    
+    try {
+      const newUser: User = {
+        ...userData,
+        id: `user_${Date.now()}`,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+
+      setUsers(prev => [...prev, newUser]);
+      logAction('user_created', 'users', `Usuario creado: ${newUser.username} (${newUser.role})`);
+      
+      return newUser;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const updateUser = async (userId: string, userData: Partial<User>): Promise<User> => {
+    setIsLoading(true);
+    
+    try {
+      const updatedUser = {
+        ...users.find(u => u.id === userId)!,
+        ...userData,
+        updatedAt: new Date().toISOString()
+      };
+
+      setUsers(prev => prev.map(u => u.id === userId ? updatedUser : u));
+      logAction('user_updated', 'users', `Usuario actualizado: ${updatedUser.username}`);
+      
+      return updatedUser;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const deleteUser = async (userId: string): Promise<boolean> => {
+    setIsLoading(true);
+    
+    try {
+      const user = users.find(u => u.id === userId);
+      if (!user) return false;
+
+      setUsers(prev => prev.filter(u => u.id !== userId));
+      logAction('user_deleted', 'users', `Usuario eliminado: ${user.username}`);
+      
+      return true;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const toggleUserStatus = async (userId: string): Promise<User> => {
+    const user = users.find(u => u.id === userId);
+    if (!user) throw new Error('Usuario no encontrado');
+
+    const updatedUser = await updateUser(userId, { isActive: !user.isActive });
+    logAction('user_status_changed', 'users', `Estado de usuario cambiado: ${updatedUser.username} - ${updatedUser.isActive ? 'Activo' : 'Inactivo'}`);
+    
+    return updatedUser;
+  };
+
+  const hasPermissionCheck = (permission: string): boolean => {
+    if (!currentUser) return false;
+    return hasPermission(currentUser.role, permission);
+  };
+
+  const canAccess = (resource: string): boolean => {
+    if (!currentUser) return false;
+    
+    // Mapeo de recursos a permisos
+    const resourcePermissions: { [key: string]: string } = {
+      'dashboard': 'dashboard.view',
+      'analytics': 'dashboard.analytics',
+      'map': 'dashboard.map',
+      'users': 'users.view',
+      'settings': 'system.settings',
+      'audit': 'system.audit'
+    };
+
+    const requiredPermission = resourcePermissions[resource];
+    return requiredPermission ? hasPermissionCheck(requiredPermission) : false;
+  };
+
+  const logAction = (action: string, resource: string, details: string, success: boolean = true) => {
+    const newLog: AuditLog = {
+      id: `log_${Date.now()}_${Math.random()}`,
+      userId: currentUser?.id || 'system',
+      username: currentUser?.username || 'system',
+      action,
+      resource,
+      details,
+      timestamp: new Date().toISOString(),
+      ipAddress: '192.168.1.100', // Se obtendría del cliente
+      success
+    };
+
+    setAuditLogs(prev => [newLog, ...prev].slice(0, 1000)); // Mantener solo los últimos 1000 logs
+  };
+
+  const getAuditLogs = (filters?: { userId?: string; dateFrom?: string; dateTo?: string }): AuditLog[] => {
+    let filteredLogs = [...auditLogs];
+
+    if (filters?.userId) {
+      filteredLogs = filteredLogs.filter(log => log.userId === filters.userId);
+    }
+
+    if (filters?.dateFrom) {
+      filteredLogs = filteredLogs.filter(log => new Date(log.timestamp) >= new Date(filters.dateFrom!));
+    }
+
+    if (filters?.dateTo) {
+      filteredLogs = filteredLogs.filter(log => new Date(log.timestamp) <= new Date(filters.dateTo!));
+    }
+
+    return filteredLogs;
+  };
+
+  const value: UserContextType = {
+    currentUser,
+    userSession,
+    users,
+    auditLogs,
+    login,
+    logout,
+    createUser,
+    updateUser,
+    deleteUser,
+    toggleUserStatus,
+    hasPermission: hasPermissionCheck,
+    canAccess,
+    logAction,
+    getAuditLogs,
+    isLoading,
+    error
+  };
+
+  return (
+    <UserContext.Provider value={value}>
+      {children}
+    </UserContext.Provider>
+  );
+};
+
+export const useUser = (): UserContextType => {
+  const context = useContext(UserContext);
+  if (!context) {
+    throw new Error('useUser debe ser usado dentro de un UserProvider');
+  }
+  return context;
+};

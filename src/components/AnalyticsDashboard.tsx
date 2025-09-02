@@ -1,0 +1,432 @@
+import React, { useState, useEffect } from 'react';
+import {
+  LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
+} from 'recharts';
+import { format, subDays, startOfDay, endOfDay, eachDayOfInterval } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { useTheme } from '../contexts/ThemeContext';
+import { getThemeClasses } from '../utils/themeUtils';
+import { Emergency } from '../services/WebSocketService';
+
+interface AnalyticsDashboardProps {
+  emergencies?: Emergency[];
+  onBack?: () => void;
+}
+
+interface TimeRangeData {
+  date: string;
+  total: number;
+  active: number;
+  resolved: number;
+  cancelled: number;
+  attending: number;
+}
+
+interface ResponseTimeData {
+  day: string;
+  avgResponseTime: number;
+  emergencies: number;
+}
+
+interface LocationHeatmapData {
+  location: string;
+  count: number;
+  percentage: number;
+}
+
+interface TriggerTypeData {
+  type: string;
+  count: number;
+  percentage: number;
+  color: string;
+}
+
+const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [], onBack }) => {
+  const { isDarkMode } = useTheme();
+  const classes = getThemeClasses(isDarkMode);
+  
+  const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d'>('30d');
+  const [analyticsData, setAnalyticsData] = useState<{
+    timeRangeData: TimeRangeData[];
+    responseTimeData: ResponseTimeData[];
+    locationData: LocationHeatmapData[];
+    triggerTypeData: TriggerTypeData[];
+    totalStats: {
+      totalEmergencies: number;
+      avgResponseTime: number;
+      resolutionRate: number;
+      mostCommonTrigger: string;
+    };
+  }>({
+    timeRangeData: [],
+    responseTimeData: [],
+    locationData: [],
+    triggerTypeData: [],
+    totalStats: {
+      totalEmergencies: 0,
+      avgResponseTime: 0,
+      resolutionRate: 0,
+      mostCommonTrigger: 'N/A'
+    }
+  });
+
+  // Procesar datos de emergencias
+  useEffect(() => {
+    if (emergencies.length === 0) {
+      // Generar datos de ejemplo si no hay emergencias reales
+      generateSampleData();
+      return;
+    }
+
+    const processedData = processEmergencyData(emergencies);
+    setAnalyticsData(processedData);
+  }, [emergencies, timeRange]);
+
+  const generateSampleData = () => {
+    const days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 90;
+    const endDate = new Date();
+    const startDate = subDays(endDate, days - 1);
+    
+    const dateRange = eachDayOfInterval({ start: startDate, end: endDate });
+    
+    const timeRangeData: TimeRangeData[] = dateRange.map(date => {
+      const dayOffset = Math.floor(Math.random() * 10);
+      return {
+        date: format(date, 'dd/MM', { locale: es }),
+        total: dayOffset + Math.floor(Math.random() * 15),
+        active: Math.floor(Math.random() * 3),
+        resolved: dayOffset + Math.floor(Math.random() * 12),
+        cancelled: Math.floor(Math.random() * 2),
+        attending: Math.floor(Math.random() * 4)
+      };
+    });
+
+    const responseTimeData: ResponseTimeData[] = dateRange.slice(-7).map(date => ({
+      day: format(date, 'EEE', { locale: es }),
+      avgResponseTime: 5 + Math.random() * 20,
+      emergencies: Math.floor(Math.random() * 10) + 1
+    }));
+
+    const locationData: LocationHeatmapData[] = [
+      { location: 'Centro', count: 45, percentage: 32.1 },
+      { location: 'Villa Morra', count: 38, percentage: 27.1 },
+      { location: 'Recoleta', count: 25, percentage: 17.9 },
+      { location: 'Carmelitas', count: 18, percentage: 12.9 },
+      { location: 'Otros', count: 14, percentage: 10.0 }
+    ];
+
+    const triggerTypeData: TriggerTypeData[] = [
+      { type: 'Botón de Pánico', count: 85, percentage: 60.7, color: '#ef4444' },
+      { type: 'Emergencia Médica', count: 32, percentage: 22.9, color: '#f97316' },
+      { type: 'Accidente', count: 15, percentage: 10.7, color: '#eab308' },
+      { type: 'Otros', count: 8, percentage: 5.7, color: '#6b7280' }
+    ];
+
+    const totalStats = {
+      totalEmergencies: 140,
+      avgResponseTime: 12.3,
+      resolutionRate: 94.2,
+      mostCommonTrigger: 'Botón de Pánico'
+    };
+
+    setAnalyticsData({
+      timeRangeData,
+      responseTimeData,
+      locationData,
+      triggerTypeData,
+      totalStats
+    });
+  };
+
+  const processEmergencyData = (emergencies: Emergency[]) => {
+    // Aquí procesaríamos los datos reales de emergencias
+    // Por ahora usamos datos de ejemplo
+    generateSampleData();
+    return analyticsData;
+  };
+
+  const chartColors = {
+    primary: isDarkMode ? '#60a5fa' : '#3b82f6',
+    secondary: isDarkMode ? '#34d399' : '#10b981',
+    tertiary: isDarkMode ? '#fbbf24' : '#f59e0b',
+    quaternary: isDarkMode ? '#f87171' : '#ef4444',
+    text: isDarkMode ? '#f3f4f6' : '#1f2937',
+    grid: isDarkMode ? '#374151' : '#e5e7eb'
+  };
+
+  return (
+    <div className={`space-y-8 p-8 ${classes.bgPrimary} rounded-2xl`}>
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className={`text-3xl font-bold ${classes.textPrimary} mb-2`}>
+            📊 Dashboard de Analíticas
+          </h1>
+          <p className={`${classes.textSecondary}`}>
+            Análisis detallado del sistema de emergencias
+          </p>
+        </div>
+        
+        <div className="flex items-center space-x-4">
+          {/* Selector de rango de tiempo */}
+          <select
+            value={timeRange}
+            onChange={(e) => setTimeRange(e.target.value as '7d' | '30d' | '90d')}
+            className={`px-4 py-2 rounded-xl ${classes.bgSecondary} ${classes.textPrimary} border ${classes.borderPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500`}
+          >
+            <option value="7d">Últimos 7 días</option>
+            <option value="30d">Últimos 30 días</option>
+            <option value="90d">Últimos 90 días</option>
+          </select>
+
+          {onBack && (
+            <button
+              onClick={onBack}
+              className={`px-6 py-3 rounded-xl ${classes.bgSecondary} ${classes.textPrimary} hover:${classes.bgTertiary} transition-all duration-200 flex items-center space-x-2`}
+            >
+              <span>←</span>
+              <span>Volver</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Estadísticas principales */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className={`text-sm ${classes.textSecondary} mb-1`}>Total Emergencias</p>
+              <p className={`text-3xl font-bold ${classes.textPrimary}`}>
+                {analyticsData.totalStats.totalEmergencies}
+              </p>
+            </div>
+            <div className="text-4xl">🚨</div>
+          </div>
+          <div className="mt-4 flex items-center">
+            <div className="text-green-400 text-sm">↗ +12% vs mes anterior</div>
+          </div>
+        </div>
+
+        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className={`text-sm ${classes.textSecondary} mb-1`}>Tiempo Respuesta Promedio</p>
+              <p className={`text-3xl font-bold ${classes.textPrimary}`}>
+                {analyticsData.totalStats.avgResponseTime.toFixed(1)}m
+              </p>
+            </div>
+            <div className="text-4xl">⏱️</div>
+          </div>
+          <div className="mt-4 flex items-center">
+            <div className="text-green-400 text-sm">↘ -5% vs mes anterior</div>
+          </div>
+        </div>
+
+        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className={`text-sm ${classes.textSecondary} mb-1`}>Tasa de Resolución</p>
+              <p className={`text-3xl font-bold ${classes.textPrimary}`}>
+                {analyticsData.totalStats.resolutionRate.toFixed(1)}%
+              </p>
+            </div>
+            <div className="text-4xl">✅</div>
+          </div>
+          <div className="mt-4 flex items-center">
+            <div className="text-green-400 text-sm">↗ +2% vs mes anterior</div>
+          </div>
+        </div>
+
+        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className={`text-sm ${classes.textSecondary} mb-1`}>Tipo Más Común</p>
+              <p className={`text-lg font-bold ${classes.textPrimary}`}>
+                {analyticsData.totalStats.mostCommonTrigger}
+              </p>
+            </div>
+            <div className="text-4xl">📋</div>
+          </div>
+          <div className="mt-4 flex items-center">
+            <div className={`text-sm ${classes.textSecondary}`}>60.7% del total</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Gráficos principales */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Tendencia de emergencias */}
+        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+          <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
+            📈 Tendencia de Emergencias
+          </h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <AreaChart data={analyticsData.timeRangeData}>
+              <defs>
+                <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={chartColors.primary} stopOpacity={0.3}/>
+                  <stop offset="95%" stopColor={chartColors.primary} stopOpacity={0}/>
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
+              <XAxis dataKey="date" stroke={chartColors.text} />
+              <YAxis stroke={chartColors.text} />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
+                  border: `1px solid ${chartColors.grid}`,
+                  borderRadius: '8px',
+                  color: chartColors.text
+                }}
+              />
+              <Area 
+                type="monotone" 
+                dataKey="total" 
+                stroke={chartColors.primary} 
+                fillOpacity={1} 
+                fill="url(#colorTotal)" 
+                strokeWidth={2}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Estados de emergencias */}
+        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+          <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
+            📊 Estados de Emergencias
+          </h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={analyticsData.timeRangeData.slice(-7)}>
+              <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
+              <XAxis dataKey="date" stroke={chartColors.text} />
+              <YAxis stroke={chartColors.text} />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
+                  border: `1px solid ${chartColors.grid}`,
+                  borderRadius: '8px',
+                  color: chartColors.text
+                }}
+              />
+              <Legend />
+              <Bar dataKey="resolved" stackId="a" fill={chartColors.secondary} name="Resueltas" />
+              <Bar dataKey="attending" stackId="a" fill={chartColors.tertiary} name="En Atención" />
+              <Bar dataKey="active" stackId="a" fill={chartColors.quaternary} name="Activas" />
+              <Bar dataKey="cancelled" stackId="a" fill="#6b7280" name="Canceladas" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Gráficos adicionales */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Tiempo de respuesta */}
+        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+          <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
+            ⏱️ Tiempo de Respuesta Promedio
+          </h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={analyticsData.responseTimeData}>
+              <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
+              <XAxis dataKey="day" stroke={chartColors.text} />
+              <YAxis stroke={chartColors.text} />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
+                  border: `1px solid ${chartColors.grid}`,
+                  borderRadius: '8px',
+                  color: chartColors.text
+                }}
+                formatter={(value: any) => [`${value.toFixed(1)} min`, 'Tiempo Promedio']}
+              />
+              <Line 
+                type="monotone" 
+                dataKey="avgResponseTime" 
+                stroke={chartColors.tertiary} 
+                strokeWidth={3}
+                dot={{ fill: chartColors.tertiary, strokeWidth: 2, r: 6 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Tipos de emergencia */}
+        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+          <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
+            🏷️ Tipos de Emergencia
+          </h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <PieChart>
+              <Pie
+                data={analyticsData.triggerTypeData}
+                cx="50%"
+                cy="50%"
+                labelLine={false}
+                label={({ type, percentage }) => `${type}: ${percentage}%`}
+                outerRadius={80}
+                fill="#8884d8"
+                dataKey="count"
+              >
+                {analyticsData.triggerTypeData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.color} />
+                ))}
+              </Pie>
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
+                  border: `1px solid ${chartColors.grid}`,
+                  borderRadius: '8px',
+                  color: chartColors.text
+                }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Tabla de ubicaciones más frecuentes */}
+      <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+        <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
+          📍 Ubicaciones Más Frecuentes
+        </h3>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className={`border-b ${classes.borderPrimary}`}>
+                <th className={`text-left py-3 px-4 ${classes.textPrimary} font-semibold`}>Ubicación</th>
+                <th className={`text-left py-3 px-4 ${classes.textPrimary} font-semibold`}>Emergencias</th>
+                <th className={`text-left py-3 px-4 ${classes.textPrimary} font-semibold`}>Porcentaje</th>
+                <th className={`text-left py-3 px-4 ${classes.textPrimary} font-semibold`}>Tendencia</th>
+              </tr>
+            </thead>
+            <tbody>
+              {analyticsData.locationData.map((location, index) => (
+                <tr key={index} className={`border-b ${classes.borderPrimary} hover:${classes.bgTertiary} transition-colors`}>
+                  <td className={`py-3 px-4 ${classes.textPrimary} font-medium`}>{location.location}</td>
+                  <td className={`py-3 px-4 ${classes.textSecondary}`}>{location.count}</td>
+                  <td className={`py-3 px-4 ${classes.textSecondary}`}>{location.percentage}%</td>
+                  <td className={`py-3 px-4`}>
+                    <div className="flex items-center">
+                      <div className={`w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700 mr-2`}>
+                        <div 
+                          className="bg-blue-600 h-2 rounded-full" 
+                          style={{ width: `${location.percentage}%` }}
+                        ></div>
+                      </div>
+                      <span className="text-green-400 text-sm">↗</span>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AnalyticsDashboard;
