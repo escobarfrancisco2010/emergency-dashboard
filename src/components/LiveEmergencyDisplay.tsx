@@ -471,7 +471,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
                           </div>
                         </div>
                         
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-sm">
                           <div className="bg-white/5 rounded-xl p-4 border border-white/10">
                             <p className="text-slate-400 font-medium mb-2">Tipo de Activación</p>
                             <p className="text-white font-semibold">{emergency.triggerType}</p>
@@ -490,10 +490,61 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
                               </p>
                             </div>
                           )}
-                          <div className="bg-white/5 rounded-xl p-4 border border-white/10">
-                            <p className="text-slate-400 font-medium mb-2">Contactos</p>
-                            <p className="text-white font-semibold">{emergency.contacts?.length || 0} notificados</p>
-                          </div>
+
+                          {/* Información del Perfil del Usuario */}
+                          {emergency.userProfile && Object.keys(emergency.userProfile).length > 0 && (
+                            <div className="bg-white/5 rounded-xl p-4 border border-white/10">
+                              <p className="text-slate-400 font-medium mb-2">👤 Usuario</p>
+                              <div className="space-y-1">
+                                {emergency.userProfile.firstName && emergency.userProfile.lastName ? (
+                                  <p className="text-white font-semibold text-sm">
+                                    {emergency.userProfile.firstName} {emergency.userProfile.lastName}
+                                  </p>
+                                ) : emergency.userProfile.fullName ? (
+                                  <p className="text-white font-semibold text-sm">
+                                    {emergency.userProfile.fullName}
+                                  </p>
+                                ) : null}
+                                {emergency.userProfile.documentNumber && (
+                                  <p className="text-white font-mono text-xs">
+                                    CI: {emergency.userProfile.documentNumber}
+                                  </p>
+                                )}
+                                {emergency.userProfile.phoneNumber && (
+                                  <p className="text-white font-mono text-xs">
+                                    📞 {emergency.userProfile.phoneNumber}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Contacto de Emergencia del Perfil */}
+                          {emergency.userProfile?.emergencyContactName && (
+                            <div className="bg-orange-500/10 rounded-xl p-4 border border-orange-500/20">
+                              <p className="text-orange-400 font-medium mb-2">🚨 Contacto Emergencia</p>
+                              <div className="space-y-1">
+                                <p className="text-white font-semibold text-sm">
+                                  {emergency.userProfile.emergencyContactName}
+                                </p>
+                                {emergency.userProfile.emergencyContactPhone && (
+                                  <p className="text-white font-mono text-xs">
+                                    📞 {emergency.userProfile.emergencyContactPhone}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Solo mostrar si hay contactos SMS válidos */}
+                          {emergency.contacts && emergency.contacts.filter(c => c.phone && c.phone.trim() !== '').length > 0 && (
+                            <div className="bg-white/5 rounded-xl p-4 border border-white/10">
+                              <p className="text-slate-400 font-medium mb-2">Contactos SMS</p>
+                              <p className="text-white font-semibold">
+                                {emergency.contacts.filter(c => c.phone && c.phone.trim() !== '').length} notificados
+                              </p>
+                            </div>
+                          )}
                         </div>
                       </div>
                       

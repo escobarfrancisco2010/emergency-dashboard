@@ -100,13 +100,23 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
     // Filtro por término de búsqueda
     if (filters.searchTerm) {
       const searchLower = filters.searchTerm.toLowerCase();
-      filtered = filtered.filter(emergency => 
-        emergency.id.toLowerCase().includes(searchLower) ||
-        emergency.triggerType.toLowerCase().includes(searchLower) ||
-        emergency.userProfile?.name?.toLowerCase().includes(searchLower) ||
-        emergency.userProfile?.phone?.includes(searchLower) ||
-        emergency.status.toLowerCase().includes(searchLower)
-      );
+      filtered = filtered.filter(emergency => {
+        const userProfile = emergency.userProfile;
+        return emergency.id.toLowerCase().includes(searchLower) ||
+               emergency.triggerType.toLowerCase().includes(searchLower) ||
+               emergency.status.toLowerCase().includes(searchLower) ||
+               // Campos antiguos (compatibilidad)
+               (userProfile?.name?.toLowerCase().includes(searchLower)) ||
+               (userProfile?.phone?.includes(searchLower)) ||
+               // Campos nuevos del perfil
+               (userProfile?.firstName?.toLowerCase().includes(searchLower)) ||
+               (userProfile?.lastName?.toLowerCase().includes(searchLower)) ||
+               (userProfile?.fullName?.toLowerCase().includes(searchLower)) ||
+               (userProfile?.documentNumber?.includes(searchLower)) ||
+               (userProfile?.phoneNumber?.includes(searchLower)) ||
+               (userProfile?.emergencyContactName?.toLowerCase().includes(searchLower)) ||
+               (userProfile?.emergencyContactPhone?.includes(searchLower));
+      });
       console.log('🔍 Después de búsqueda:', filtered.length);
     }
 
@@ -387,11 +397,29 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                   <td className="px-6 py-5">
                     <div className="space-y-1">
                       <div className="text-white font-medium truncate">
-                        {emergency.userProfile?.name || 'Sin nombre'}
+                        {emergency.userProfile?.firstName && emergency.userProfile?.lastName
+                          ? `${emergency.userProfile.firstName} ${emergency.userProfile.lastName}`
+                          : emergency.userProfile?.fullName
+                          ? emergency.userProfile.fullName
+                          : emergency.userProfile?.name || 'Sin nombre'
+                        }
                       </div>
                       <div className="text-slate-400 text-sm truncate">
-                        {emergency.userProfile?.phone || 'Sin teléfono'}
+                        {emergency.userProfile?.documentNumber
+                          ? `CI: ${emergency.userProfile.documentNumber}`
+                          : emergency.userProfile?.phone || 'Sin teléfono'
+                        }
                       </div>
+                      {emergency.userProfile?.phoneNumber && emergency.userProfile?.documentNumber && (
+                        <div className="text-slate-500 text-xs truncate">
+                          📞 {emergency.userProfile.phoneNumber}
+                        </div>
+                      )}
+                      {emergency.userProfile?.emergencyContactName && (
+                        <div className="text-orange-400 text-xs truncate">
+                          🚨 {emergency.userProfile.emergencyContactName}
+                        </div>
+                      )}
                     </div>
                   </td>
                   <td className="px-6 py-5">
