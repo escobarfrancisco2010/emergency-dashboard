@@ -119,11 +119,14 @@ function handleMobileMessage(data, ws) {
     case 'emergency_activated':
       console.log('🚨 EMERGENCIA ACTIVADA RECIBIDA:', {
         emergencyId: data.emergencyId,
+        trackingId: data.trackingId,
+        sessionId: data.sessionId,
         triggerType: data.triggerType,
         location: data.location ? 'SI' : 'NO',
-        contacts: data.contacts ? data.contacts.length : 0
+        contacts: data.contacts ? data.contacts.length : 0,
+        bilateralTracking: !!data.trackingId
       });
-      handleEmergencyActivated(data);
+      handleEmergencyActivated(data, ws);
       break;
 
     case 'emergency_resolved':
@@ -218,15 +221,23 @@ function handleDashboardMessage(data, ws) {
 }
 
 // Manejar activación de emergencia
-async function handleEmergencyActivated(data) {
+async function handleEmergencyActivated(data, ws) {
   const emergencyId = data.emergencyId || `emergency_${++emergencyCounter}`;
+
+  // Sistema de tracking bilateral
+  const trackingId = data.trackingId;
+  const sessionId = data.sessionId;
+  const originalTimestamp = data.originalTimestamp;
 
   console.log('🔧 Creando emergencia con datos:', {
     emergencyId,
+    trackingId,
+    sessionId,
     triggerType: data.triggerType,
     hasLocation: !!data.location,
     contactsCount: data.contacts ? data.contacts.length : 0,
-    hasUserProfile: !!data.userProfile
+    hasUserProfile: !!data.userProfile,
+    bilateralTracking: !!trackingId
   });
 
   const emergency = {
@@ -238,7 +249,11 @@ async function handleEmergencyActivated(data) {
     contacts: data.contacts || [],
     timestamp: new Date().toISOString(),
     activatedAt: new Date().toISOString(),
-    lastLocationUpdate: new Date().toISOString()
+    lastLocationUpdate: new Date().toISOString(),
+    // Información de tracking bilateral
+    trackingId: trackingId,
+    sessionId: sessionId,
+    originalTimestamp: originalTimestamp
   };
 
   try {
@@ -267,10 +282,40 @@ async function handleEmergencyActivated(data) {
       cancelled: stats.cancelled
     });
 
+    // Enviar respuesta específica al móvil si hay tracking bilateral
+    if (trackingId && ws) {
+      console.log('📱 Enviando respuesta específica al móvil...');
+      const mobileResponse = {
+        type: 'dashboard_response',
+        responseType: 'dashboard_ack',
+        trackingId: trackingId,
+        emergencyId: emergencyId,
+        sessionId: sessionId,
+        message: 'Emergencia recibida y procesada por el dashboard',
+        timestamp: new Date().toISOString(),
+        operator: 'Sistema Dashboard',
+        emergency: {
+          id: emergencyId,
+          status: 'active',
+          triggerType: data.triggerType,
+          activatedAt: emergency.activatedAt
+        }
+      };
+
+      try {
+        ws.send(JSON.stringify(mobileResponse));
+        console.log('✅ Respuesta específica enviada al móvil:', trackingId);
+      } catch (error) {
+        console.error('❌ Error enviando respuesta específica al móvil:', error);
+      }
+    }
+
     console.log('🎉 ¡EMERGENCIA COMPLETA PROCESADA!', {
       emergencyId,
+      trackingId,
       totalEmergencies: activeEmergencies.size,
-      dashboardConnections: dashboardConnections.size
+      dashboardConnections: dashboardConnections.size,
+      bilateralTracking: !!trackingId
     });
 
   } catch (error) {
@@ -316,7 +361,29 @@ async function handleEmergencyResolved(data) {
         timestamp: new Date().toISOString()
       });
 
-      console.log('✅ Emergencia resuelta y eliminada del cache:', data.emergencyId);
+      // Enviar respuesta específica al móvil si hay tracking bilateral
+      if (emergency.trackingId && emergency.sessionId) {
+        console.log('📱 Enviando respuesta específica de resolución al móvil:', emergency.trackingId);
+        sendSpecificMobileResponse(
+          emergency.trackingId,
+          emergency.sessionId,
+          data.emergencyId,
+          'emergency_resolved',
+          {
+            message: 'Su emergencia ha sido resuelta exitosamente',
+            operator: emergency.attendingOperator || 'Sistema Dashboard',
+            status: 'resolved',
+            resolvedAt: emergency.resolvedAt,
+            notes: emergency.resolutionNotes
+          }
+        );
+      }
+
+      console.log('✅ Emergencia resuelta y eliminada del cache:', {
+        emergencyId: data.emergencyId,
+        trackingId: emergency.trackingId,
+        operator: emergency.attendingOperator
+      });
     } catch (error) {
       console.error('❌ Error actualizando emergencia en BD:', error);
     }
@@ -387,7 +454,29 @@ async function handleEmergencyCancelled(data) {
         timestamp: new Date().toISOString()
       });
 
-      console.log('✅ Emergencia cancelada y eliminada del cache:', data.emergencyId);
+      // Enviar respuesta específica al móvil si hay tracking bilateral
+      if (emergency.trackingId && emergency.sessionId) {
+        console.log('📱 Enviando respuesta específica de cancelación al móvil:', emergency.trackingId);
+        sendSpecificMobileResponse(
+          emergency.trackingId,
+          emergency.sessionId,
+          data.emergencyId,
+          'emergency_cancelled',
+          {
+            message: `Su emergencia ha sido cancelada: ${emergency.cancellationReason || 'Sin motivo especificado'}`,
+            operator: emergency.attendingOperator || 'Sistema Dashboard',
+            status: 'cancelled',
+            cancelledAt: emergency.cancelledAt,
+            reason: emergency.cancellationReason
+          }
+        );
+      }
+
+      console.log('✅ Emergencia cancelada y eliminada del cache:', {
+        emergencyId: data.emergencyId,
+        trackingId: emergency.trackingId,
+        reason: emergency.cancellationReason
+      });
     } catch (error) {
       console.error('❌ Error actualizando emergencia en BD:', error);
     }
@@ -429,7 +518,29 @@ async function handleEmergencyAttended(data) {
         timestamp: new Date().toISOString()
       });
 
-      console.log('✅ Emergencia marcada como atendida:', data.emergencyId);
+      // Enviar respuesta específica al móvil si hay tracking bilateral
+      if (emergency.trackingId && emergency.sessionId) {
+        console.log('📱 Enviando respuesta específica de atención al móvil:', emergency.trackingId);
+        sendSpecificMobileResponse(
+          emergency.trackingId,
+          emergency.sessionId,
+          data.emergencyId,
+          'operator_assigned',
+          {
+            message: `Operador ${emergency.attendingOperator || 'desconocido'} está atendiendo su emergencia`,
+            operator: emergency.attendingOperator || 'Sistema Dashboard',
+            status: 'attending',
+            attendedAt: emergency.attendedAt,
+            notes: emergency.attendanceNotes
+          }
+        );
+      }
+
+      console.log('✅ Emergencia marcada como atendida:', {
+        emergencyId: data.emergencyId,
+        trackingId: emergency.trackingId,
+        operator: emergency.attendingOperator
+      });
     } catch (error) {
       console.error('❌ Error actualizando emergencia en BD:', error);
     }
@@ -528,6 +639,80 @@ function notifyDashboard(data) {
   });
 
   console.log(`✅ Mensaje enviado a ${sentCount}/${dashboardConnections.size} conexiones del dashboard`);
+}
+
+// === SISTEMA DE TRACKING BILATERAL ===
+
+// Enviar respuesta específica a una app móvil por tracking ID
+function sendSpecificMobileResponse(trackingId, sessionId, emergencyId, responseType, data) {
+  console.log('📱 Buscando conexión móvil para respuesta específica:', {
+    trackingId,
+    sessionId,
+    emergencyId,
+    responseType
+  });
+
+  // Buscar la emergencia correspondiente para obtener información de tracking
+  const emergency = activeEmergencies.get(emergencyId);
+  if (!emergency || !emergency.trackingId || !emergency.sessionId) {
+    console.log('⚠️ Emergencia no encontrada o sin información de tracking bilateral');
+    return false;
+  }
+
+  // Verificar que el tracking coincida
+  if (emergency.trackingId !== trackingId || emergency.sessionId !== sessionId) {
+    console.log('⚠️ Tracking ID o Session ID no coinciden');
+    return false;
+  }
+
+  // Enviar respuesta específica al móvil
+  const mobileResponse = {
+    type: 'dashboard_response',
+    responseType: responseType,
+    trackingId: trackingId,
+    emergencyId: emergencyId,
+    sessionId: sessionId,
+    message: data.message || `Respuesta del dashboard: ${responseType}`,
+    timestamp: new Date().toISOString(),
+    operator: data.operator || 'Sistema Dashboard',
+    emergency: {
+      id: emergencyId,
+      status: emergency.status,
+      triggerType: emergency.triggerType,
+      activatedAt: emergency.activatedAt,
+      attendedAt: emergency.attendedAt,
+      resolvedAt: emergency.resolvedAt,
+      cancelledAt: emergency.cancelledAt,
+      attendingOperator: emergency.attendingOperator,
+      assignedOperator: emergency.assignedOperator
+    },
+    ...data
+  };
+
+  let sentToMobile = false;
+
+  // Buscar la conexión móvil específica (esto es simplificado - en producción necesitarías mapear conexiones)
+  mobileConnections.forEach(ws => {
+    if (ws.readyState === WebSocket.OPEN) {
+      try {
+        ws.send(JSON.stringify(mobileResponse));
+        console.log('✅ Respuesta específica enviada al móvil:', {
+          trackingId,
+          responseType,
+          emergencyId
+        });
+        sentToMobile = true;
+      } catch (error) {
+        console.error('❌ Error enviando respuesta específica al móvil:', error);
+      }
+    }
+  });
+
+  if (!sentToMobile) {
+    console.log('⚠️ No se pudo enviar respuesta específica - conexión móvil no encontrada');
+  }
+
+  return sentToMobile;
 }
 
 // Notificar a todas las apps móviles conectadas
