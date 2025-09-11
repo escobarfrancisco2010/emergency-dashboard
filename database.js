@@ -31,6 +31,9 @@ class EmergencyDatabase {
         cancelled_at TEXT,
         resolution_notes TEXT,
         cancellation_reason TEXT,
+        attended_at TEXT,
+        attendance_notes TEXT,
+        attending_operator TEXT,
         latitude REAL,
         longitude REAL,
         accuracy REAL,
@@ -60,6 +63,8 @@ class EmergencyDatabase {
         console.error('❌ Error creando tabla emergencias:', err.message);
       } else {
         console.log('✅ Tabla emergencias creada/verificada');
+        // Agregar columnas faltantes si no existen
+        this.addMissingColumns();
       }
     });
 
@@ -69,6 +74,40 @@ class EmergencyDatabase {
       } else {
         console.log('✅ Tabla historial de ubicación creada/verificada');
       }
+    });
+  }
+
+  // Agregar columnas faltantes a la tabla emergencias
+  addMissingColumns() {
+    const columnsToAdd = [
+      { name: 'attended_at', type: 'TEXT' },
+      { name: 'attendance_notes', type: 'TEXT' },
+      { name: 'attending_operator', type: 'TEXT' }
+    ];
+
+    // Verificar qué columnas ya existen
+    this.db.all("PRAGMA table_info(emergencies)", (err, rows) => {
+      if (err) {
+        console.error('❌ Error obteniendo información de tabla:', err.message);
+        return;
+      }
+
+      const existingColumns = rows.map(row => row.name);
+      console.log('📋 Columnas existentes:', existingColumns.join(', '));
+
+      columnsToAdd.forEach(column => {
+        if (!existingColumns.includes(column.name)) {
+          this.db.run(`ALTER TABLE emergencies ADD COLUMN ${column.name} ${column.type}`, (err) => {
+            if (err) {
+              console.error(`❌ Error agregando columna ${column.name}:`, err.message);
+            } else {
+              console.log(`✅ Columna ${column.name} agregada`);
+            }
+          });
+        } else {
+          console.log(`ℹ️ Columna ${column.name} ya existe`);
+        }
+      });
     });
   }
 
@@ -111,13 +150,16 @@ class EmergencyDatabase {
   updateEmergency(emergency) {
     return new Promise((resolve, reject) => {
       const sql = `
-        UPDATE emergencies SET 
-          status = ?, 
+        UPDATE emergencies SET
+          status = ?,
           last_location_update = ?,
           resolved_at = ?,
           cancelled_at = ?,
           resolution_notes = ?,
           cancellation_reason = ?,
+          attended_at = ?,
+          attendance_notes = ?,
+          attending_operator = ?,
           latitude = ?,
           longitude = ?,
           accuracy = ?,
@@ -133,6 +175,9 @@ class EmergencyDatabase {
         emergency.cancelledAt,
         emergency.resolutionNotes,
         emergency.cancellationReason,
+        emergency.attendedAt,
+        emergency.attendanceNotes,
+        emergency.attendingOperator,
         emergency.location?.latitude,
         emergency.location?.longitude,
         emergency.location?.accuracy,
@@ -248,6 +293,7 @@ class EmergencyDatabase {
         SELECT 
           COUNT(*) as total,
           SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active,
+          SUM(CASE WHEN status = 'attending' THEN 1 ELSE 0 END) as attending,
           SUM(CASE WHEN status = 'resolved' THEN 1 ELSE 0 END) as resolved,
           SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) as cancelled
         FROM emergencies
@@ -261,6 +307,7 @@ class EmergencyDatabase {
           resolve({
             total: row.total || 0,
             active: row.active || 0,
+            attending: row.attending || 0,
             resolved: row.resolved || 0,
             cancelled: row.cancelled || 0
           });
@@ -281,6 +328,9 @@ class EmergencyDatabase {
       cancelledAt: row.cancelled_at,
       resolutionNotes: row.resolution_notes,
       cancellationReason: row.cancellation_reason,
+      attendedAt: row.attended_at,
+      attendanceNotes: row.attendance_notes,
+      attendingOperator: row.attending_operator,
       location: {
         latitude: row.latitude,
         longitude: row.longitude,
@@ -382,14 +432,15 @@ class EmergencyDatabase {
       const sql = `
         SELECT 
           COALESCE(
-            JSON_EXTRACT(location, '$.address.neighborhood'),
-            JSON_EXTRACT(location, '$.address.city'),
+            JSON_EXTRACT(address, '$.neighborhood'),
+            JSON_EXTRACT(address, '$.city'),
+            JSON_EXTRACT(address, '$.state'),
             'Ubicación desconocida'
           ) as location,
           COUNT(*) as count
         FROM emergencies 
         WHERE activated_at >= datetime('now', '-${days} days')
-          AND location IS NOT NULL
+          AND address IS NOT NULL
         GROUP BY location
         ORDER BY count DESC
         LIMIT 10

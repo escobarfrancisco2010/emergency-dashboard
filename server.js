@@ -24,6 +24,9 @@ let emergencyCounter = 0;
 // WebSocket connections del dashboard
 let dashboardConnections = new Set();
 
+// WebSocket connections de apps móviles
+let mobileConnections = new Set();
+
 // Manejar conexiones WebSocket
 wss.on('connection', (ws, req) => {
   console.log('🔌 Nueva conexión WebSocket desde:', req.socket.remoteAddress);
@@ -47,6 +50,7 @@ wss.on('connection', (ws, req) => {
         activeEmergencies: Array.from(activeEmergencies.values()),
         total: stats.total,
         active: stats.active,
+        attending: stats.attending,
         resolved: stats.resolved,
         cancelled: stats.cancelled
       };
@@ -73,7 +77,9 @@ wss.on('connection', (ws, req) => {
   // Si es conexión de la app móvil
   if (req.url === '/mobile') {
     console.log('📱 App móvil conectada desde:', req.socket.remoteAddress);
-    
+    mobileConnections.add(ws);
+    console.log('📱 Total apps móviles conectadas:', mobileConnections.size);
+
     // Enviar confirmación de conexión
     ws.send(JSON.stringify({
       type: 'mobile_connected',
@@ -91,7 +97,8 @@ wss.on('connection', (ws, req) => {
     });
     
     ws.on('close', () => {
-      console.log('🔌 App móvil desconectada');
+      mobileConnections.delete(ws);
+      console.log('🔌 App móvil desconectada. Total:', mobileConnections.size);
     });
     
     ws.on('error', (error) => {
@@ -102,27 +109,49 @@ wss.on('connection', (ws, req) => {
 
 // Manejar mensajes de la app móvil
 function handleMobileMessage(data, ws) {
-  console.log('Mensaje recibido de app móvil:', data.type);
-  
+  console.log('📱 Mensaje recibido de app móvil:', {
+    type: data.type,
+    emergencyId: data.emergencyId,
+    timestamp: new Date().toISOString()
+  });
+
   switch (data.type) {
     case 'emergency_activated':
+      console.log('🚨 EMERGENCIA ACTIVADA RECIBIDA:', {
+        emergencyId: data.emergencyId,
+        triggerType: data.triggerType,
+        location: data.location ? 'SI' : 'NO',
+        contacts: data.contacts ? data.contacts.length : 0
+      });
       handleEmergencyActivated(data);
       break;
-      
+
     case 'emergency_resolved':
+      console.log('✅ EMERGENCIA RESUELTA RECIBIDA:', {
+        emergencyId: data.emergencyId,
+        notes: data.notes
+      });
       handleEmergencyResolved(data);
       break;
-      
+
     case 'location_update':
+      console.log('📍 ACTUALIZACIÓN DE UBICACIÓN RECIBIDA:', {
+        emergencyId: data.emergencyId,
+        location: data.location ? `${data.location.latitude},${data.location.longitude}` : 'NO'
+      });
       handleLocationUpdate(data);
       break;
-      
+
     case 'emergency_cancelled':
+      console.log('❌ EMERGENCIA CANCELADA RECIBIDA:', {
+        emergencyId: data.emergencyId,
+        reason: data.reason
+      });
       handleEmergencyCancelled(data);
       break;
-      
+
     default:
-      console.log('Tipo de mensaje no reconocido:', data.type);
+      console.log('❓ Tipo de mensaje no reconocido:', data.type);
   }
 }
 
@@ -144,6 +173,7 @@ async function handleRequestInitialData(ws) {
       activeEmergencies: Array.from(activeEmergencies.values()),
       total: stats.total,
       active: stats.active,
+      attending: stats.attending,
       resolved: stats.resolved,
       cancelled: stats.cancelled,
       timestamp: new Date().toISOString()
@@ -190,7 +220,15 @@ function handleDashboardMessage(data, ws) {
 // Manejar activación de emergencia
 async function handleEmergencyActivated(data) {
   const emergencyId = data.emergencyId || `emergency_${++emergencyCounter}`;
-  
+
+  console.log('🔧 Creando emergencia con datos:', {
+    emergencyId,
+    triggerType: data.triggerType,
+    hasLocation: !!data.location,
+    contactsCount: data.contacts ? data.contacts.length : 0,
+    hasUserProfile: !!data.userProfile
+  });
+
   const emergency = {
     id: emergencyId,
     status: 'active',
@@ -202,30 +240,42 @@ async function handleEmergencyActivated(data) {
     activatedAt: new Date().toISOString(),
     lastLocationUpdate: new Date().toISOString()
   };
-  
+
   try {
+    console.log('💾 Guardando emergencia en base de datos...');
     // Guardar en base de datos
     await db.createEmergency(emergency);
-    
+    console.log('✅ Emergencia guardada en BD exitosamente');
+
     // Actualizar cache en memoria
     activeEmergencies.set(emergencyId, emergency);
-    
+    console.log('📝 Cache actualizado:', activeEmergencies.size, 'emergencias activas');
+
     // Obtener estadísticas actualizadas desde BD
     const stats = await db.getStats();
-    
+    console.log('📊 Estadísticas obtenidas:', stats);
+
     // Notificar al dashboard
+    console.log('📡 Notificando al dashboard web...');
     notifyDashboard({
       type: 'emergency_activated',
       emergency: emergency,
       total: stats.total,
       active: stats.active,
+      attending: stats.attending,
       resolved: stats.resolved,
       cancelled: stats.cancelled
     });
-    
-    console.log('✅ Emergencia activada y guardada en BD:', emergencyId);
+
+    console.log('🎉 ¡EMERGENCIA COMPLETA PROCESADA!', {
+      emergencyId,
+      totalEmergencies: activeEmergencies.size,
+      dashboardConnections: dashboardConnections.size
+    });
+
   } catch (error) {
-    console.error('❌ Error guardando emergencia en BD:', error);
+    console.error('❌ Error procesando emergencia:', error);
+    console.error('Stack trace:', error.stack);
   }
 }
 
@@ -253,10 +303,19 @@ async function handleEmergencyResolved(data) {
         emergency: emergency,
         total: stats.total,
         active: stats.active,
+        attending: stats.attending,
         resolved: stats.resolved,
         cancelled: stats.cancelled
       });
-      
+
+      // Notificar a las apps móviles
+      notifyMobile({
+        type: 'emergency_status_update',
+        emergency: emergency,
+        status: 'resolved',
+        timestamp: new Date().toISOString()
+      });
+
       console.log('✅ Emergencia resuelta y eliminada del cache:', data.emergencyId);
     } catch (error) {
       console.error('❌ Error actualizando emergencia en BD:', error);
@@ -315,10 +374,19 @@ async function handleEmergencyCancelled(data) {
         emergency: emergency,
         total: stats.total,
         active: stats.active,
+        attending: stats.attending,
         resolved: stats.resolved,
         cancelled: stats.cancelled
       });
-      
+
+      // Notificar a las apps móviles
+      notifyMobile({
+        type: 'emergency_status_update',
+        emergency: emergency,
+        status: 'cancelled',
+        timestamp: new Date().toISOString()
+      });
+
       console.log('✅ Emergencia cancelada y eliminada del cache:', data.emergencyId);
     } catch (error) {
       console.error('❌ Error actualizando emergencia en BD:', error);
@@ -334,17 +402,33 @@ async function handleEmergencyAttended(data) {
     emergency.attendedAt = new Date().toISOString();
     emergency.attendanceNotes = data.notes || '';
     emergency.attendingOperator = data.operator || '';
-    
+
     try {
       // Actualizar en base de datos
       await db.updateEmergency(emergency);
-      
+
+      // Obtener estadísticas actualizadas desde BD
+      const stats = await db.getStats();
+
       // Notificar al dashboard
       notifyDashboard({
         type: 'emergency_attended',
-        emergency: emergency
+        emergency: emergency,
+        total: stats.total,
+        active: stats.active,
+        attending: stats.attending,
+        resolved: stats.resolved,
+        cancelled: stats.cancelled
       });
-      
+
+      // Notificar a las apps móviles
+      notifyMobile({
+        type: 'emergency_status_update',
+        emergency: emergency,
+        status: 'attending',
+        timestamp: new Date().toISOString()
+      });
+
       console.log('✅ Emergencia marcada como atendida:', data.emergencyId);
     } catch (error) {
       console.error('❌ Error actualizando emergencia en BD:', error);
@@ -369,7 +453,15 @@ async function handleEmergencyAssigned(data) {
         type: 'emergency_assigned',
         emergency: emergency
       });
-      
+
+      // Notificar a las apps móviles
+      notifyMobile({
+        type: 'emergency_status_update',
+        emergency: emergency,
+        status: 'assigned',
+        timestamp: new Date().toISOString()
+      });
+
       console.log('✅ Operador asignado a emergencia:', data.emergencyId);
     } catch (error) {
       console.error('❌ Error actualizando emergencia en BD:', error);
@@ -381,16 +473,22 @@ async function handleEmergencyAssigned(data) {
 async function loadActiveEmergenciesFromDB() {
   try {
     const emergencies = await db.getActiveEmergencies();
-    
-    // Limpiar cache actual
-    activeEmergencies.clear();
-    
-    // Cargar emergencias activas en cache
+
+    console.log('📊 Emergencias activas en BD:', emergencies.length);
+    console.log('📊 Emergencias en cache actual:', activeEmergencies.size);
+
+    // En lugar de limpiar completamente el cache, solo agregar las que no estén
+    // Esto preserva los cambios en memoria que aún no se han guardado en BD
+    let addedCount = 0;
     emergencies.forEach(emergency => {
-      activeEmergencies.set(emergency.id, emergency);
+      if (!activeEmergencies.has(emergency.id)) {
+        activeEmergencies.set(emergency.id, emergency);
+        addedCount++;
+      }
     });
-    
-    console.log('✅ Emergencias activas cargadas desde BD:', emergencies.length);
+
+    console.log('✅ Emergencias agregadas al cache:', addedCount);
+    console.log('📊 Total emergencias en cache después de carga:', activeEmergencies.size);
   } catch (error) {
     console.error('❌ Error cargando emergencias desde BD:', error);
   }
@@ -398,12 +496,72 @@ async function loadActiveEmergenciesFromDB() {
 
 // Notificar a todos los dashboards conectados
 function notifyDashboard(data) {
+  console.log('📡 Notificando a', dashboardConnections.size, 'conexiones del dashboard');
+  console.log('📨 Tipo de mensaje:', data.type);
+  console.log('📊 Contenido:', {
+    type: data.type,
+    emergencyId: data.emergency?.id,
+    total: data.total,
+    active: data.active,
+    connections: dashboardConnections.size
+  });
+
+  if (dashboardConnections.size === 0) {
+    console.log('⚠️ No hay conexiones activas del dashboard. El mensaje no se enviará.');
+    return;
+  }
+
   const message = JSON.stringify(data);
+  let sentCount = 0;
+
   dashboardConnections.forEach(ws => {
     if (ws.readyState === WebSocket.OPEN) {
-      ws.send(message);
+      try {
+        ws.send(message);
+        sentCount++;
+      } catch (error) {
+        console.error('❌ Error enviando mensaje al dashboard:', error);
+      }
+    } else {
+      console.log('⚠️ Conexión del dashboard no está lista:', ws.readyState);
     }
   });
+
+  console.log(`✅ Mensaje enviado a ${sentCount}/${dashboardConnections.size} conexiones del dashboard`);
+}
+
+// Notificar a todas las apps móviles conectadas
+function notifyMobile(data) {
+  console.log('📱 Notificando a', mobileConnections.size, 'apps móviles');
+  console.log('📨 Tipo de mensaje:', data.type);
+  console.log('📊 Contenido:', {
+    type: data.type,
+    emergencyId: data.emergency?.id,
+    status: data.emergency?.status
+  });
+
+  if (mobileConnections.size === 0) {
+    console.log('⚠️ No hay apps móviles conectadas. El mensaje no se enviará.');
+    return;
+  }
+
+  const message = JSON.stringify(data);
+  let sentCount = 0;
+
+  mobileConnections.forEach(ws => {
+    if (ws.readyState === WebSocket.OPEN) {
+      try {
+        ws.send(message);
+        sentCount++;
+      } catch (error) {
+        console.error('❌ Error enviando mensaje a app móvil:', error);
+      }
+    } else {
+      console.log('⚠️ Conexión móvil no está lista:', ws.readyState);
+    }
+  });
+
+  console.log(`✅ Mensaje enviado a ${sentCount}/${mobileConnections.size} apps móviles`);
 }
 
 // API REST para el dashboard
@@ -416,6 +574,7 @@ app.get('/api/emergencies', async (req, res) => {
       emergencies: emergencies,
       total: stats.total,
       active: stats.active,
+      attending: stats.attending,
       resolved: stats.resolved,
       cancelled: stats.cancelled
     });
@@ -617,7 +776,7 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'build', 'index.html'));
 });
 
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`🚨 Servidor de Emergencias ejecutándose en puerto ${PORT}`);
   console.log(`📱 WebSocket disponible en ws://localhost:${PORT}`);

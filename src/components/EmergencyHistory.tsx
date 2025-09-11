@@ -65,7 +65,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
       console.log('🔄 Cargando emergencias desde API...');
       
       // Usar URL absoluta para asegurar que funcione
-      const response = await fetch('http://localhost:3001/api/emergencies');
+      const response = await fetch('http://localhost:3000/api/emergencies');
       console.log('📡 Respuesta de API:', response.status, response.statusText);
       
       if (response.ok) {
@@ -198,7 +198,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
       case 'active': return 'text-red-400 bg-red-500/10 border-red-500/20';
       case 'resolved': return 'text-green-400 bg-green-500/10 border-green-500/20';
       case 'cancelled': return 'text-slate-400 bg-slate-500/10 border-slate-500/20';
-      case 'attending': return 'text-blue-400 bg-blue-500/10 border-blue-500/20';
+      case 'attending': return 'text-orange-400 bg-orange-500/10 border-orange-500/20';
       default: return 'text-slate-300 bg-slate-500/10 border-slate-500/20';
     }
   };

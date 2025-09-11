@@ -20,6 +20,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const [stats, setStats] = useState({
     total: 0,
     active: 0,
+    attending: 0,
     resolved: 0,
     cancelled: 0
   });
@@ -78,6 +79,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
           setStats({
             total: data.total,
             active: data.active,
+            attending: data.attending || 0,
             resolved: data.resolved,
             cancelled: data.cancelled
           });
@@ -98,6 +100,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
           setStats({
             total: data.total,
             active: data.active,
+            attending: data.attending || 0,
             resolved: data.resolved,
             cancelled: data.cancelled
           });
@@ -130,6 +133,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
           setStats({
             total: data.total,
             active: data.active,
+            attending: data.attending || 0,
             resolved: data.resolved,
             cancelled: data.cancelled
           });
@@ -146,28 +150,60 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
     const handleEmergencyCancelled = (data: any) => {
       if (data.emergency) {
-        setEmergencies(prev => 
-          prev.map(emergency => 
-            emergency.id === data.emergency.id 
-              ? data.emergency 
+        setEmergencies(prev =>
+          prev.map(emergency =>
+            emergency.id === data.emergency.id
+              ? data.emergency
               : emergency
           )
         );
-        
+
         // Usar las estadísticas del servidor
-        if (data.total !== undefined && data.active !== undefined && 
+        if (data.total !== undefined && data.active !== undefined &&
             data.resolved !== undefined && data.cancelled !== undefined) {
           setStats({
             total: data.total,
             active: data.active,
+            attending: data.attending || 0,
             resolved: data.resolved,
             cancelled: data.cancelled
           });
         } else {
           // Fallback: calcular desde las emergencias actuales
-          updateStats(emergencies.map(emergency => 
-            emergency.id === data.emergency.id 
-              ? data.emergency 
+          updateStats(emergencies.map(emergency =>
+            emergency.id === data.emergency.id
+              ? data.emergency
+              : emergency
+          ));
+        }
+      }
+    };
+
+    const handleEmergencyAttended = (data: any) => {
+      if (data.emergency) {
+        setEmergencies(prev =>
+          prev.map(emergency =>
+            emergency.id === data.emergency.id
+              ? data.emergency
+              : emergency
+          )
+        );
+
+        // Usar las estadísticas del servidor
+        if (data.total !== undefined && data.active !== undefined &&
+            data.attending !== undefined && data.resolved !== undefined && data.cancelled !== undefined) {
+          setStats({
+            total: data.total,
+            active: data.active,
+            attending: data.attending || 0,
+            resolved: data.resolved,
+            cancelled: data.cancelled
+          });
+        } else {
+          // Fallback: calcular desde las emergencias actuales
+          updateStats(emergencies.map(emergency =>
+            emergency.id === data.emergency.id
+              ? data.emergency
               : emergency
           ));
         }
@@ -193,6 +229,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
     webSocketService.on('emergency_activated', handleEmergencyActivated);
     webSocketService.on('emergency_resolved', handleEmergencyResolved);
     webSocketService.on('emergency_cancelled', handleEmergencyCancelled);
+    webSocketService.on('emergency_attended', handleEmergencyAttended);
     webSocketService.on('location_update', handleLocationUpdate);
 
     // Cleanup
@@ -203,6 +240,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       webSocketService.off('emergency_activated', handleEmergencyActivated);
       webSocketService.off('emergency_resolved', handleEmergencyResolved);
       webSocketService.off('emergency_cancelled', handleEmergencyCancelled);
+      webSocketService.off('emergency_attended', handleEmergencyAttended);
       webSocketService.off('location_update', handleLocationUpdate);
     };
   }, [emergencies]);
@@ -211,6 +249,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
     setStats({
       total: emergencyList.length,
       active: emergencyList.filter(e => e.status === 'active').length,
+      attending: emergencyList.filter(e => e.status === 'attending').length,
       resolved: emergencyList.filter(e => e.status === 'resolved').length,
       cancelled: emergencyList.filter(e => e.status === 'cancelled').length
     });
@@ -271,7 +310,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const handleViewAllNewEmergencies = () => {
     if (newEmergencyCount > 0) {
       // Mostrar la primera emergencia activa
-      const activeEmergency = emergencies.find(e => e.status === 'active');
+      const activeEmergency = emergencies.find(e => e.status === 'active' || e.status === 'attending');
       if (activeEmergency) {
         handleViewDetails(activeEmergency);
         setNewEmergencyCount(0);
@@ -282,6 +321,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'active': return 'text-red-400';
+      case 'attending': return 'text-orange-400';
       case 'resolved': return 'text-green-400';
       case 'cancelled': return 'text-slate-400';
       default: return 'text-slate-300';
@@ -291,6 +331,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'active': return '🚨';
+      case 'attending': return '👨‍🚒';
       case 'resolved': return '✅';
       case 'cancelled': return '❌';
       default: return '⏳';
@@ -342,7 +383,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       </div>
 
       {/* Estadísticas en Tiempo Real */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-6">
         <div 
           className="bg-white/5 backdrop-blur-sm rounded-2xl p-8 border border-white/10 shadow-xl hover:bg-white/10 hover:border-white/20 transition-all duration-200 cursor-pointer group"
           onClick={() => onViewHistory && onViewHistory()}
@@ -361,6 +402,16 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
             <p className="text-slate-400 text-base font-medium mb-3 group-hover:text-red-400 transition-colors">Activas</p>
             <p className="text-4xl font-bold text-red-400 group-hover:scale-105 transition-transform">{stats.active}</p>
             <p className="text-sm text-slate-500 mt-3 group-hover:text-red-400/70 transition-colors">Click para ver activas</p>
+          </div>
+        </div>
+        <div
+          className="bg-white/5 backdrop-blur-sm rounded-2xl p-8 border border-white/10 shadow-xl hover:bg-orange-500/10 hover:border-orange-500/20 transition-all duration-200 cursor-pointer group"
+          onClick={() => onViewHistory && onViewHistory('attending')}
+        >
+          <div className="text-center">
+            <p className="text-slate-400 text-base font-medium mb-3 group-hover:text-orange-400 transition-colors">Atendiendo</p>
+            <p className="text-4xl font-bold text-orange-400 group-hover:scale-105 transition-transform">{stats.attending}</p>
+            <p className="text-sm text-slate-500 mt-3 group-hover:text-orange-400/70 transition-colors">Click para ver en atención</p>
           </div>
         </div>
         <div 
@@ -392,7 +443,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         </div>
         
         <div className="p-8">
-          {emergencies.filter(e => e.status === 'active').length === 0 ? (
+          {emergencies.filter(e => e.status === 'active' || e.status === 'attending').length === 0 ? (
             <div className="text-center py-16">
               <div className="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6 border border-green-500/30">
                 <span className="text-4xl">✅</span>
@@ -403,7 +454,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
           ) : (
             <div className="space-y-6">
               {emergencies
-                .filter(e => e.status === 'active')
+                .filter(e => e.status === 'active' || e.status === 'attending')
                 .map((emergency) => (
                   <div key={emergency.id} className="bg-white/5 rounded-2xl p-6 border border-white/10 hover:bg-white/10 transition-all duration-200">
                     <div className="flex items-start justify-between">

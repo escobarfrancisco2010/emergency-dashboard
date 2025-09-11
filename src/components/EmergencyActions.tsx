@@ -56,7 +56,7 @@ const EmergencyActions: React.FC<EmergencyActionsProps> = ({
     switch (actionType) {
       case 'resolve': return 'bg-green-500 hover:bg-green-600';
       case 'cancel': return 'bg-red-500 hover:bg-red-600';
-      case 'attend': return 'bg-blue-500 hover:bg-blue-600';
+      case 'attend': return 'bg-orange-500 hover:bg-orange-600';
       case 'assign': return 'bg-purple-500 hover:bg-purple-600';
       default: return 'bg-gray-500 hover:bg-gray-600';
     }

@@ -62,7 +62,7 @@ class AnalyticsService {
   constructor() {
     this.baseUrl = process.env.NODE_ENV === 'production' 
       ? '/api' 
-      : 'http://localhost:3001/api';
+      : 'http://localhost:3000/api';
     this.cache = new Map();
   }
 

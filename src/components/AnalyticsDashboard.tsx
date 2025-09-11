@@ -3,10 +3,19 @@ import {
   LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
+import { format, subDays, eachDayOfInterval } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { useTheme } from '../contexts/ThemeContext';
 import { getThemeClasses } from '../utils/themeUtils';
 import { Emergency } from '../services/WebSocketService';
-import { analyticsService, AnalyticsData } from '../services/AnalyticsService';
+import { 
+  analyticsService, 
+  AnalyticsData, 
+  TimeRangeData, 
+  ResponseTimeData, 
+  LocationHeatmapData, 
+  TriggerTypeData 
+} from '../services/AnalyticsService';
 
 interface AnalyticsDashboardProps {
   emergencies?: Emergency[];
@@ -34,6 +43,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dataSource, setDataSource] = useState<'real' | 'example' | 'local'>('example');
 
   // Cargar datos de analíticas
   useEffect(() => {
@@ -50,33 +60,84 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
       // Intentar obtener datos reales desde la API
       const data = await analyticsService.getDashboardAnalytics(timeRange);
       
-      // Verificar si tenemos datos reales
-      const hasRealData = data.totalStats.totalEmergencies > 0 || 
-                         data.timeRangeData.length > 0 ||
-                         data.locationData.length > 0 ||
-                         data.triggerTypeData.length > 0;
+      // Logging detallado de los datos recibidos
+      console.log('📊 Datos recibidos de la API:', {
+        totalEmergencies: data.totalStats.totalEmergencies,
+        timeRangeDataLength: data.timeRangeData.length,
+        locationDataLength: data.locationData.length,
+        triggerTypeDataLength: data.triggerTypeData.length,
+        responseTimeDataLength: data.responseTimeData.length
+      });
+
+      // Verificar si tenemos datos reales (criterio más flexible)
+      const hasRealData = data.totalStats.totalEmergencies > 0;
 
       if (hasRealData) {
-        console.log('✅ Datos reales de analíticas cargados');
-        setAnalyticsData(data);
+        console.log('✅ Datos reales de analíticas cargados:', data.totalStats);
+        console.log('📊 Usando datos reales de la BD con', data.totalStats.totalEmergencies, 'emergencias');
+        setDataSource('real');
+        
+        // Si algunos arrays están vacíos, llenarlos con datos básicos
+        const enhancedData = {
+          ...data,
+          timeRangeData: data.timeRangeData.length > 0 ? data.timeRangeData : [{
+            date: 'Hoy',
+            total: data.totalStats.totalEmergencies,
+            active: 0,
+            resolved: 0,
+            cancelled: 0,
+            attending: 0
+          }],
+          responseTimeData: data.responseTimeData.length > 0 ? data.responseTimeData : [{
+            day: 'Promedio',
+            avgResponseTime: data.totalStats.avgResponseTime,
+            emergencies: data.totalStats.totalEmergencies
+          }],
+          locationData: data.locationData.length > 0 ? data.locationData : [{
+            location: 'Ubicaciones Varias',
+            count: data.totalStats.totalEmergencies,
+            percentage: 100
+          }],
+          triggerTypeData: data.triggerTypeData.length > 0 ? data.triggerTypeData : [{
+            type: data.totalStats.mostCommonTrigger,
+            count: data.totalStats.totalEmergencies,
+            percentage: 100,
+            color: '#ef4444'
+          }]
+        };
+        
+        setAnalyticsData(enhancedData);
       } else {
-        console.log('⚠️ No hay datos reales, usando datos de ejemplo');
+        console.log('⚠️ No hay datos reales en la BD, usando datos de ejemplo');
+        console.log('📋 Razón: totalEmergencies =', data.totalStats.totalEmergencies);
+        setDataSource('example');
         // Fallback a datos de ejemplo si no hay datos reales
         generateSampleData();
       }
       
     } catch (error) {
-      console.error('❌ Error cargando analíticas:', error);
-      setError('Error cargando datos de analíticas');
+      console.error('❌ Error cargando analíticas desde API:', error);
+      console.log('🔄 La API no está disponible, intentando con datos locales...');
+      
+      // Si el servidor no está corriendo, mostrar un mensaje más claro
+      if (error instanceof Error && error.message.includes('fetch')) {
+        setError('Servidor no disponible - Usando datos de ejemplo');
+        console.log('⚠️ El servidor parece estar desconectado');
+      } else {
+        setError('Error cargando datos de analíticas');
+      }
       
       // Fallback a procesamiento local si hay emergencias
       if (emergencies.length > 0) {
         console.log('🔄 Procesando emergencias localmente como fallback');
+        setDataSource('local');
         const localData = analyticsService.processEmergenciesLocally(emergencies, timeRange);
         setAnalyticsData(localData);
       } else {
         // Último fallback: datos de ejemplo
         console.log('📊 Usando datos de ejemplo como último recurso');
+        console.log('💡 Para ver datos reales: 1) Asegurar servidor corriendo, 2) Tener emergencias en BD');
+        setDataSource('example');
         generateSampleData();
       }
     } finally {
@@ -184,6 +245,25 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
               <span className={`text-sm ${classes.textSecondary}`}>Cargando...</span>
             </div>
           )}
+
+          {/* Indicador de fuente de datos */}
+          <div className="flex items-center space-x-2">
+            {dataSource === 'real' && (
+              <span className="px-3 py-1 text-xs rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">
+                📊 Datos Reales ({analyticsData.totalStats.totalEmergencies} emergencias)
+              </span>
+            )}
+            {dataSource === 'local' && (
+              <span className="px-3 py-1 text-xs rounded-full bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100">
+                💻 Datos Locales
+              </span>
+            )}
+            {dataSource === 'example' && (
+              <span className="px-3 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100">
+                📋 Datos de Ejemplo
+              </span>
+            )}
+          </div>
 
           {/* Indicador de error */}
           {error && (

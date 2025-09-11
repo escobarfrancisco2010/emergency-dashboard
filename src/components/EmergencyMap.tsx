@@ -20,7 +20,7 @@ const createCustomIcon = (status: string, isActive: boolean = false) => {
       case 'active': return '#EF4444'; // Rojo
       case 'resolved': return '#10B981'; // Verde
       case 'cancelled': return '#6B7280'; // Gris
-      case 'attending': return '#3B82F6'; // Azul
+      case 'attending': return '#F97316'; // Naranja
       default: return '#9CA3AF'; // Gris claro
     }
   };
@@ -223,7 +223,7 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
               <Marker
                 key={emergency.id}
                 position={[emergency.location.latitude, emergency.location.longitude]}
-                icon={createCustomIcon(emergency.status, emergency.status === 'active')}
+                icon={createCustomIcon(emergency.status, emergency.status === 'active' || emergency.status === 'attending')}
                 eventHandlers={{
                   click: () => handleMarkerClick(emergency)
                 }}

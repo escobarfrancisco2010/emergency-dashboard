@@ -7,7 +7,7 @@ class MapEmergencyTest {
 
   connect() {
     return new Promise((resolve, reject) => {
-      this.ws = new WebSocket('ws://localhost:3001/mobile');
+      this.ws = new WebSocket('ws://127.0.0.1:3000');
       
       this.ws.on('open', () => {
         console.log('✅ App móvil conectada para pruebas de mapa');

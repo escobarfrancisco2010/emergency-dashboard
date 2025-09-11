@@ -59,10 +59,17 @@ class WebSocketService {
     this.isConnecting = true;
     
     try {
-      // Conectar al endpoint del dashboard (puerto 3001 para el servidor backend)
-      const wsUrl = process.env.NODE_ENV === 'production' 
+      // Conectar al endpoint del dashboard (puerto 3000 para el servidor backend)
+      const wsUrl = process.env.NODE_ENV === 'production'
         ? `ws://${window.location.host}/dashboard`
-        : 'ws://localhost:3001/dashboard';
+        : 'ws://localhost:3000/dashboard';
+
+      console.log('🔧 Contexto de conexión:', {
+        NODE_ENV: process.env.NODE_ENV,
+        isProduction: process.env.NODE_ENV === 'production',
+        wsUrl: wsUrl,
+        windowLocation: window.location.host
+      });
       
       console.log('🔌 Intentando conectar a:', wsUrl);
       this.ws = new WebSocket(wsUrl);
