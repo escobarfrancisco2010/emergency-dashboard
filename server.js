@@ -7,7 +7,14 @@ const EmergencyDatabase = require('./database');
 
 const app = express();
 const server = http.createServer(app);
-const wss = new WebSocket.Server({ server });
+const PORT = process.env.PORT || 3001;
+
+// Configurar WebSocket Server con opciones para Render
+const wss = new WebSocket.Server({ 
+  server,
+  clientTracking: true,
+  perMessageDeflate: false
+});
 
 // Inicializar base de datos
 const db = new EmergencyDatabase();
@@ -962,7 +969,7 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'build', 'index.html'));
 });
 
-const PORT = process.env.PORT || 3000;
+// Puerto ya definido al inicio del archivo
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`🚨 Servidor de Emergencias ejecutándose en puerto ${PORT}`);
   console.log(`📱 WebSocket disponible en ws://localhost:${PORT}`);

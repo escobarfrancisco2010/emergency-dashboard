@@ -37,7 +37,8 @@
     "eject": "react-scripts eject",
     "server": "node server.js",
     "dev": "concurrently \"npm run server\" \"npm run start:3002\"",
-    "build-and-serve": "npm run build && npm run server"
+    "build-and-serve": "npm run build && npm run server",
+    "start-server": "node server.js"
   },
   "eslintConfig": {
     "extends": [
