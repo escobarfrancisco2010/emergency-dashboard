@@ -245,6 +245,7 @@ async function handleEmergencyActivated(data, ws) {
     status: 'active',
     triggerType: data.triggerType || 'manual',
     userProfile: data.userProfile || {},
+    medicalProfile: data.medicalProfile || {},
     location: data.location || {},
     contacts: data.contacts || [],
     timestamp: new Date().toISOString(),

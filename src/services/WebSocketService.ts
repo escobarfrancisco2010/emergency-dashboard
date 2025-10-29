@@ -3,6 +3,7 @@ export interface Emergency {
   status: 'active' | 'resolved' | 'cancelled' | 'attending';
   triggerType: string;
   userProfile: any;
+  medicalProfile?: any;
   location: any;
   contacts: any[];
   timestamp: string;

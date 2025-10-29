@@ -1,7 +1,7 @@
 import React from 'react';
 import { Emergency } from '../services/WebSocketService';
 import { useTheme } from '../contexts/ThemeContext';
-import { getThemeColors, getThemeClasses } from '../utils/themeUtils';
+import { getThemeClasses } from '../utils/themeUtils';
 
 interface EmergencyDetailsModalProps {
   emergency: Emergency | null;
@@ -17,7 +17,6 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
   onAction 
 }) => {
   const { isDarkMode } = useTheme();
-  const colors = getThemeColors(isDarkMode);
   const classes = getThemeClasses(isDarkMode);
 
   if (!isOpen || !emergency) {
@@ -349,12 +348,135 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                      </div>
                    )}
                      </div>
-                   )}
+                 )}
                </div>
              </div>
            )}
 
-                     {/* Contactos de Emergencia */}
+          {/* Perfil Médico */}
+          {emergency.medicalProfile && Object.keys(emergency.medicalProfile).length > 0 && (
+            <div>
+              <span className={`text-sm ${classes.textSecondary}`}>Perfil Médico:</span>
+              <div className={`${classes.bgSecondary} p-4 rounded mt-1 border ${classes.borderPrimary} space-y-3`}>
+                
+                {/* Información Personal Médica */}
+                {(emergency.medicalProfile.fullName || emergency.medicalProfile.age) && (
+                  <div>
+                    <div className={`text-sm font-semibold ${classes.textPrimary} mb-2`}>👤 Datos Personales:</div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                      {emergency.medicalProfile.fullName && (
+                        <div>
+                          <span className={`font-medium ${classes.textSecondary}`}>Nombre Completo:</span>
+                          <span className={`ml-2 ${classes.textPrimary}`}>{emergency.medicalProfile.fullName}</span>
+                        </div>
+                      )}
+                      {emergency.medicalProfile.age && (
+                        <div>
+                          <span className={`font-medium ${classes.textSecondary}`}>Edad:</span>
+                          <span className={`ml-2 ${classes.textPrimary}`}>{emergency.medicalProfile.age}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Información Médica Crítica */}
+                {(emergency.medicalProfile.bloodType || emergency.medicalProfile.allergies || emergency.medicalProfile.medicalConditions) && (
+                  <div>
+                    <div className={`text-sm font-semibold ${classes.textPrimary} mb-2`}>🏥 Información Médica Crítica:</div>
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                        {emergency.medicalProfile.bloodType && (
+                          <div>
+                            <span className={`font-medium ${classes.textSecondary}`}>Tipo de Sangre:</span>
+                            <span className={`ml-2 font-semibold text-red-500`}>{emergency.medicalProfile.bloodType}</span>
+                          </div>
+                        )}
+                        {emergency.medicalProfile.allergies && (
+                          <div className="md:col-span-2">
+                            <span className={`font-medium ${classes.textSecondary}`}>Alergias:</span>
+                            <div className={`ml-2 mt-1 p-2 rounded text-xs ${isDarkMode ? 'bg-red-900/50' : 'bg-red-50'} border ${isDarkMode ? 'border-red-700' : 'border-red-200'}`}>
+                              {emergency.medicalProfile.allergies}
+                            </div>
+                          </div>
+                        )}
+                        {emergency.medicalProfile.medicalConditions && (
+                          <div className="md:col-span-2">
+                            <span className={`font-medium ${classes.textSecondary}`}>Condiciones Médicas:</span>
+                            <div className={`ml-2 mt-1 p-2 rounded text-xs ${isDarkMode ? 'bg-orange-900/50' : 'bg-orange-50'} border ${isDarkMode ? 'border-orange-700' : 'border-orange-200'}`}>
+                              {emergency.medicalProfile.medicalConditions}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Medicamentos */}
+                {emergency.medicalProfile.medications && (
+                  <div>
+                    <div className={`text-sm font-semibold ${classes.textPrimary} mb-2`}>💊 Medicamentos:</div>
+                    <div className={`ml-2 p-2 rounded text-xs ${isDarkMode ? 'bg-blue-900/50' : 'bg-blue-50'} border ${isDarkMode ? 'border-blue-700' : 'border-blue-200'}`}>
+                      {emergency.medicalProfile.medications}
+                    </div>
+                  </div>
+                )}
+
+                {/* Información de Seguro y Doctor */}
+                {(emergency.medicalProfile.insuranceInfo || emergency.medicalProfile.doctorName || emergency.medicalProfile.doctorContact) && (
+                  <div>
+                    <div className={`text-sm font-semibold ${classes.textPrimary} mb-2`}>🏥 Información de Seguro y Doctor:</div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                      {emergency.medicalProfile.insuranceInfo && (
+                        <div className="md:col-span-2">
+                          <span className={`font-medium ${classes.textSecondary}`}>Seguro Médico:</span>
+                          <span className={`ml-2 ${classes.textPrimary}`}>{emergency.medicalProfile.insuranceInfo}</span>
+                        </div>
+                      )}
+                      {emergency.medicalProfile.doctorName && (
+                        <div>
+                          <span className={`font-medium ${classes.textSecondary}`}>Doctor:</span>
+                          <span className={`ml-2 ${classes.textPrimary}`}>{emergency.medicalProfile.doctorName}</span>
+                        </div>
+                      )}
+                      {emergency.medicalProfile.doctorContact && (
+                        <div>
+                          <span className={`font-medium ${classes.textSecondary}`}>Contacto Doctor:</span>
+                          <span className={`ml-2 font-mono ${classes.textPrimary}`}>{emergency.medicalProfile.doctorContact}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Contacto de Emergencia Médico */}
+                {emergency.medicalProfile.emergencyContact && (
+                  <div>
+                    <div className={`text-sm font-semibold ${classes.textPrimary} mb-2`}>🚨 Contacto de Emergencia Médico:</div>
+                    <div className={`${isDarkMode ? 'bg-red-900/50' : 'bg-red-50'} p-3 rounded border ${isDarkMode ? 'border-red-700' : 'border-red-200'}`}>
+                      <div className="text-sm">
+                        <span className={`font-medium ${classes.textSecondary}`}>Contacto:</span>
+                        <span className={`ml-2 ${classes.textPrimary}`}>{emergency.medicalProfile.emergencyContact}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Notas Adicionales */}
+                {emergency.medicalProfile.additionalNotes && (
+                  <div>
+                    <div className={`text-sm font-semibold ${classes.textPrimary} mb-2`}>📝 Notas Adicionales:</div>
+                    <div className={`ml-2 p-2 rounded text-xs ${isDarkMode ? 'bg-gray-700/50' : 'bg-gray-100'} border ${isDarkMode ? 'border-gray-600' : 'border-gray-300'}`}>
+                      {emergency.medicalProfile.additionalNotes}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Contactos de Emergencia */}
            {(emergency.contacts && emergency.contacts.length > 0) || emergency.userProfile?.emergencyContactName || emergency.userProfile?.emergencyContactPhone ? (
              <div>
                <span className={`text-sm ${classes.textSecondary}`}>Contactos de Emergencia:</span>

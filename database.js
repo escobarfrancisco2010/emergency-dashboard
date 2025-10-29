@@ -39,6 +39,7 @@ class EmergencyDatabase {
         accuracy REAL,
         address TEXT,
         user_profile TEXT,
+        medical_profile TEXT,
         contacts TEXT,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP,
         updated_at TEXT DEFAULT CURRENT_TIMESTAMP
@@ -82,7 +83,8 @@ class EmergencyDatabase {
     const columnsToAdd = [
       { name: 'attended_at', type: 'TEXT' },
       { name: 'attendance_notes', type: 'TEXT' },
-      { name: 'attending_operator', type: 'TEXT' }
+      { name: 'attending_operator', type: 'TEXT' },
+      { name: 'medical_profile', type: 'TEXT' }
     ];
 
     // Verificar qué columnas ya existen
@@ -117,8 +119,8 @@ class EmergencyDatabase {
       const sql = `
         INSERT INTO emergencies (
           id, trigger_type, status, activated_at, latitude, longitude, 
-          accuracy, address, user_profile, contacts
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          accuracy, address, user_profile, medical_profile, contacts
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
       const params = [
@@ -131,6 +133,7 @@ class EmergencyDatabase {
         emergency.location?.accuracy,
         JSON.stringify(emergency.location?.address),
         JSON.stringify(emergency.userProfile),
+        JSON.stringify(emergency.medicalProfile),
         JSON.stringify(emergency.contacts)
       ];
 
@@ -338,6 +341,7 @@ class EmergencyDatabase {
         address: row.address ? JSON.parse(row.address) : null
       },
       userProfile: row.user_profile ? JSON.parse(row.user_profile) : null,
+      medicalProfile: row.medical_profile ? JSON.parse(row.medical_profile) : null,
       contacts: row.contacts ? JSON.parse(row.contacts) : null
     };
   }
