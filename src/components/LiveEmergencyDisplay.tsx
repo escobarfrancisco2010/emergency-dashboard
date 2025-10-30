@@ -356,12 +356,12 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   };
 
   return (
-    <div className={`space-y-8 w-full ${className}`}>
+    <div className={`space-y-6 w-full max-w-7xl mx-auto ${className}`}>
       {/* Encabezado de la Sección */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-white mb-2">Emergencias en Tiempo Real</h2>
-          <p className="text-slate-400">Monitoreo y gestión de alertas activas</p>
+          <h2 className="text-xl font-bold text-white mb-1">Emergencias en Tiempo Real</h2>
+          <p className="text-sm text-slate-400">Monitoreo y gestión de alertas activas</p>
         </div>
         <div className="flex items-center space-x-3">
           {/* Botón de Notificaciones Nuevas */}
@@ -383,55 +383,55 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       </div>
 
       {/* Estadísticas en Tiempo Real */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <div 
-          className="bg-white/5 backdrop-blur-sm rounded-2xl p-8 border border-white/10 shadow-xl hover:bg-white/10 hover:border-white/20 transition-all duration-200 cursor-pointer group"
+          className="bg-white/5 backdrop-blur-sm rounded-xl p-6 border border-white/10 shadow-xl hover:bg-white/10 hover:border-white/20 transition-all duration-200 cursor-pointer group"
           onClick={() => onViewHistory && onViewHistory()}
         >
           <div className="text-center">
-            <p className="text-slate-400 text-base font-medium mb-3 group-hover:text-white transition-colors">Total</p>
-            <p className="text-4xl font-bold text-white group-hover:scale-105 transition-transform">{stats.total}</p>
-            <p className="text-sm text-slate-500 mt-3 group-hover:text-slate-400 transition-colors">Click para ver historial</p>
+            <p className="text-slate-400 text-sm font-medium mb-2 group-hover:text-white transition-colors">Total</p>
+            <p className="text-3xl font-bold text-white group-hover:scale-105 transition-transform">{stats.total}</p>
+            <p className="text-xs text-slate-500 mt-2 group-hover:text-slate-400 transition-colors">Click para ver historial</p>
           </div>
         </div>
         <div 
-          className="bg-white/5 backdrop-blur-sm rounded-2xl p-8 border border-white/10 shadow-xl hover:bg-red-500/10 hover:border-red-500/20 transition-all duration-200 cursor-pointer group"
+          className="bg-white/5 backdrop-blur-sm rounded-xl p-6 border border-white/10 shadow-xl hover:bg-red-500/10 hover:border-red-500/20 transition-all duration-200 cursor-pointer group"
           onClick={() => onViewHistory && onViewHistory('active')}
         >
           <div className="text-center">
-            <p className="text-slate-400 text-base font-medium mb-3 group-hover:text-red-400 transition-colors">Activas</p>
-            <p className="text-4xl font-bold text-red-400 group-hover:scale-105 transition-transform">{stats.active}</p>
-            <p className="text-sm text-slate-500 mt-3 group-hover:text-red-400/70 transition-colors">Click para ver activas</p>
+            <p className="text-slate-400 text-sm font-medium mb-2 group-hover:text-red-400 transition-colors">Activas</p>
+            <p className="text-3xl font-bold text-red-400 group-hover:scale-105 transition-transform">{stats.active}</p>
+            <p className="text-xs text-slate-500 mt-2 group-hover:text-red-400/70 transition-colors">Click para ver activas</p>
           </div>
         </div>
         <div
-          className="bg-white/5 backdrop-blur-sm rounded-2xl p-8 border border-white/10 shadow-xl hover:bg-orange-500/10 hover:border-orange-500/20 transition-all duration-200 cursor-pointer group"
+          className="bg-white/5 backdrop-blur-sm rounded-xl p-6 border border-white/10 shadow-xl hover:bg-orange-500/10 hover:border-orange-500/20 transition-all duration-200 cursor-pointer group"
           onClick={() => onViewHistory && onViewHistory('attending')}
         >
           <div className="text-center">
-            <p className="text-slate-400 text-base font-medium mb-3 group-hover:text-orange-400 transition-colors">Atendiendo</p>
-            <p className="text-4xl font-bold text-orange-400 group-hover:scale-105 transition-transform">{stats.attending}</p>
-            <p className="text-sm text-slate-500 mt-3 group-hover:text-orange-400/70 transition-colors">Click para ver en atención</p>
+            <p className="text-slate-400 text-sm font-medium mb-2 group-hover:text-orange-400 transition-colors">Atendiendo</p>
+            <p className="text-3xl font-bold text-orange-400 group-hover:scale-105 transition-transform">{stats.attending}</p>
+            <p className="text-xs text-slate-500 mt-2 group-hover:text-orange-400/70 transition-colors">Click para ver en atención</p>
           </div>
         </div>
         <div 
-          className="bg-white/5 backdrop-blur-sm rounded-2xl p-8 border border-white/10 shadow-xl hover:bg-green-500/10 hover:border-green-500/20 transition-all duration-200 cursor-pointer group"
+          className="bg-white/5 backdrop-blur-sm rounded-xl p-6 border border-white/10 shadow-xl hover:bg-green-500/10 hover:border-green-500/20 transition-all duration-200 cursor-pointer group"
           onClick={() => onViewHistory && onViewHistory('resolved')}
         >
           <div className="text-center">
-            <p className="text-slate-400 text-base font-medium mb-3 group-hover:text-green-400 transition-colors">Resueltas</p>
-            <p className="text-4xl font-bold text-green-400 group-hover:scale-105 transition-transform">{stats.resolved}</p>
-            <p className="text-sm text-slate-500 mt-3 group-hover:text-green-400/70 transition-colors">Click para ver resueltas</p>
+            <p className="text-slate-400 text-sm font-medium mb-2 group-hover:text-green-400 transition-colors">Resueltas</p>
+            <p className="text-3xl font-bold text-green-400 group-hover:scale-105 transition-transform">{stats.resolved}</p>
+            <p className="text-xs text-slate-500 mt-2 group-hover:text-green-400/70 transition-colors">Click para ver resueltas</p>
           </div>
         </div>
         <div 
-          className="bg-white/5 backdrop-blur-sm rounded-2xl p-8 border border-white/10 shadow-xl hover:bg-slate-500/10 hover:border-slate-500/20 transition-all duration-200 cursor-pointer group"
+          className="bg-white/5 backdrop-blur-sm rounded-xl p-6 border border-white/10 shadow-xl hover:bg-slate-500/10 hover:border-slate-500/20 transition-all duration-200 cursor-pointer group"
           onClick={() => onViewHistory && onViewHistory('cancelled')}
         >
           <div className="text-center">
-            <p className="text-slate-400 text-base font-medium mb-3 group-hover:text-slate-300 transition-colors">Canceladas</p>
-            <p className="text-4xl font-bold text-slate-400 group-hover:scale-105 transition-transform">{stats.cancelled}</p>
-            <p className="text-sm text-slate-500 mt-3 group-hover:text-slate-300/70 transition-colors">Click para ver canceladas</p>
+            <p className="text-slate-400 text-sm font-medium mb-2 group-hover:text-slate-300 transition-colors">Canceladas</p>
+            <p className="text-3xl font-bold text-slate-400 group-hover:scale-105 transition-transform">{stats.cancelled}</p>
+            <p className="text-xs text-slate-500 mt-2 group-hover:text-slate-300/70 transition-colors">Click para ver canceladas</p>
           </div>
         </div>
       </div>

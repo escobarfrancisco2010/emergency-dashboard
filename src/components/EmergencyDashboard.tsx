@@ -47,33 +47,33 @@ const EmergencyDashboard: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 w-full">
+    <div className="space-y-4 w-full">
       {/* Navegación */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center space-x-2">
           <button
             onClick={() => setViewMode('live')}
-            className={`px-6 py-3 rounded-xl font-semibold transition-all duration-200 ${
+            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all duration-200 ${
               viewMode === 'live'
                 ? 'bg-blue-500 text-white shadow-lg'
                 : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'
             }`}
           >
-            🚨 Emergencias Activas
+            🚨 Emergencias
           </button>
           <button
             onClick={handleViewMap}
-            className={`px-6 py-3 rounded-xl font-semibold transition-all duration-200 ${
+            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all duration-200 ${
               viewMode === 'map'
                 ? 'bg-green-500 text-white shadow-lg'
                 : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'
             }`}
           >
-            🗺️ Mapa en Tiempo Real
+            🗺️ Mapa
           </button>
           <button
             onClick={handleViewAnalytics}
-            className={`px-6 py-3 rounded-xl font-semibold transition-all duration-200 ${
+            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all duration-200 ${
               viewMode === 'analytics'
                 ? 'bg-orange-500 text-white shadow-lg'
                 : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'
@@ -83,13 +83,13 @@ const EmergencyDashboard: React.FC = () => {
           </button>
           <button
             onClick={() => setViewMode('history')}
-            className={`px-6 py-3 rounded-xl font-semibold transition-all duration-200 ${
+            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all duration-200 ${
               viewMode === 'history'
                 ? 'bg-purple-500 text-white shadow-lg'
                 : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'
             }`}
           >
-            📋 Historial Completo
+            📋 Historial
           </button>
         </div>
 

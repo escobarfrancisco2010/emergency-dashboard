@@ -45,23 +45,23 @@ const AppContent: React.FC = () => {
     <div className={`min-h-screen ${isDarkMode ? 'bg-gray-900' : 'bg-gradient-to-br from-slate-900 via-gray-900 to-black'} font-montserrat`}>
       {/* Header Principal */}
       <header className={`fixed top-0 left-0 right-0 z-50 ${isDarkMode ? 'bg-gray-800' : 'bg-white/5'} backdrop-blur-sm border-b ${isDarkMode ? 'border-gray-700' : 'border-white/10'}`}>
-        <div className="max-w-full mx-auto px-6 py-5">
+        <div className="max-w-full mx-auto px-4 py-3">
           <div className="flex justify-between items-center">
             {/* Título y Subtítulo */}
             <div className="flex-shrink-0">
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan-400 via-pink-400 to-fuchsia-500 bg-clip-text text-transparent mb-1 break-words">
+              <h1 className="text-2xl font-bold bg-gradient-to-r from-cyan-400 via-pink-400 to-fuchsia-500 bg-clip-text text-transparent mb-0.5 break-words">
                 Sistema de Emergencias
               </h1>
-              <p className={`${isDarkMode ? 'text-gray-300' : 'text-slate-400'} font-medium`}>Panel de Control en Tiempo Real</p>
+              <p className={`${isDarkMode ? 'text-gray-300' : 'text-slate-400'} text-sm font-medium`}>Panel de Control en Tiempo Real</p>
             </div>
             
             {/* Controles del Header */}
-            <div className="flex items-center space-x-6">
+            <div className="flex items-center space-x-3">
               {/* Estado de Conexión */}
               <ConnectionStatus />
               
               {/* Grupo de controles de usuario */}
-              <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-2">
                 {/* Campanita de Notificaciones */}
                 <NotificationBell />
                 
@@ -144,7 +144,7 @@ const AppContent: React.FC = () => {
       </header>
 
       {/* Contenido Principal */}
-      <main className="max-w-full mx-auto px-6 py-8 pt-32">
+      <main className="max-w-full mx-auto px-4 py-6 pt-24">
         <div className="w-full">
           {currentView === 'dashboard' && <EmergencyDashboard />}
           {currentView === 'users' && hasPermission('users.view') && (
