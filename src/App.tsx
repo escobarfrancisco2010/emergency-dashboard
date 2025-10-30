@@ -45,8 +45,8 @@ const AppContent: React.FC = () => {
     <div className={`min-h-screen ${isDarkMode ? 'bg-gray-900' : 'bg-gradient-to-br from-slate-900 via-gray-900 to-black'} font-montserrat`}>
       {/* Header Principal */}
       <header className={`fixed top-0 left-0 right-0 z-50 ${isDarkMode ? 'bg-gray-800' : 'bg-white/5'} backdrop-blur-sm border-b ${isDarkMode ? 'border-gray-700' : 'border-white/10'}`}>
-        <div className="max-w-full mx-auto px-4 py-3">
-          <div className="flex justify-between items-center">
+        <div className="max-w-full mx-auto px-6 py-3">
+          <div className="flex justify-between items-center gap-6">
             {/* Título y Subtítulo */}
             <div className="flex-shrink-0">
               <h1 className="text-2xl font-bold bg-gradient-to-r from-cyan-400 via-pink-400 to-fuchsia-500 bg-clip-text text-transparent mb-0.5 break-words">
@@ -55,30 +55,32 @@ const AppContent: React.FC = () => {
               <p className={`${isDarkMode ? 'text-gray-300' : 'text-slate-400'} text-sm font-medium`}>Panel de Control en Tiempo Real</p>
             </div>
             
-            {/* Controles del Header */}
-            <div className="flex items-center space-x-3">
+            {/* Central: Controles y Navegación */}
+            <div className="flex items-center space-x-4 flex-1 justify-center">
               {/* Estado de Conexión */}
               <ConnectionStatus />
               
-              {/* Grupo de controles de usuario */}
+              {/* Divider */}
+              <div className="w-px h-8 bg-white/10"></div>
+              
+              {/* Navegación de Administración */}
               <div className="flex items-center space-x-2">
-                {/* Campanita de Notificaciones */}
-                <NotificationBell />
-                
-                {/* Botón de Tema */}
                 <button
-                  onClick={toggleTheme}
-                  className={`p-2.5 rounded-xl ${isDarkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-white/10 hover:bg-white/20'} transition-colors`}
-                  title={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                  onClick={() => setCurrentView('dashboard')}
+                  className={`px-4 py-2 rounded-lg transition-colors text-sm ${
+                    currentView === 'dashboard'
+                      ? 'bg-blue-500 text-white'
+                      : `${classes.bgSecondary} ${classes.textSecondary} hover:${classes.textPrimary}`
+                  }`}
+                  title="Dashboard Principal"
                 >
-                  {isDarkMode ? <Sun /> : <Moon />}
+                  📊 Dashboard
                 </button>
-                
-                {/* Navegación de Administración */}
+
                 {hasPermission('users.view') && (
                   <button
                     onClick={() => setCurrentView('users')}
-                    className={`px-4 py-2 rounded-xl transition-colors ${
+                    className={`px-4 py-2 rounded-lg transition-colors text-sm ${
                       currentView === 'users'
                         ? 'bg-purple-500 text-white'
                         : `${classes.bgSecondary} ${classes.textSecondary} hover:${classes.textPrimary}`
@@ -92,7 +94,7 @@ const AppContent: React.FC = () => {
                 {hasPermission('system.audit') && (
                   <button
                     onClick={() => setCurrentView('audit')}
-                    className={`px-4 py-2 rounded-xl transition-colors ${
+                    className={`px-4 py-2 rounded-lg transition-colors text-sm ${
                       currentView === 'audit'
                         ? 'bg-yellow-500 text-white'
                         : `${classes.bgSecondary} ${classes.textSecondary} hover:${classes.textPrimary}`
@@ -102,42 +104,48 @@ const AppContent: React.FC = () => {
                     📋 Logs
                   </button>
                 )}
+              </div>
+            </div>
 
-                <button
-                  onClick={() => setCurrentView('dashboard')}
-                  className={`px-4 py-2 rounded-xl transition-colors ${
-                    currentView === 'dashboard'
-                      ? 'bg-blue-500 text-white'
-                      : `${classes.bgSecondary} ${classes.textSecondary} hover:${classes.textPrimary}`
-                  }`}
-                  title="Dashboard Principal"
-                >
-                  📊 Dashboard
-                </button>
+            {/* Derecha: Usuario y Acciones */}
+            <div className="flex items-center space-x-4 flex-shrink-0">
+              {/* Campanita de Notificaciones */}
+              <NotificationBell />
+              
+              {/* Botón de Tema */}
+              <button
+                onClick={toggleTheme}
+                className={`p-2.5 rounded-lg ${isDarkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-white/10 hover:bg-white/20'} transition-colors`}
+                title={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              >
+                {isDarkMode ? <Sun /> : <Moon />}
+              </button>
+              
+              {/* Divider */}
+              <div className="w-px h-8 bg-white/10"></div>
 
-                {/* Información del Usuario */}
-                <div className="flex items-center justify-center space-x-3 bg-blue-500/20 px-4 py-2 rounded-xl border border-blue-500/30">
-                  <div className="text-xl">{currentUser.avatar || '👤'}</div>
-                  <div className="text-left">
-                    <div className="text-blue-300 text-sm font-medium">
-                      {currentUser.firstName} {currentUser.lastName}
-                    </div>
-                    <div className="text-blue-400 text-xs">
-                      @{currentUser.username} • {currentUser.role}
-                    </div>
+              {/* Información del Usuario */}
+              <div className="flex items-center space-x-2 bg-blue-500/20 px-3 py-2 rounded-lg border border-blue-500/30">
+                <div className="text-lg">{currentUser.avatar || '👤'}</div>
+                <div className="text-left">
+                  <div className="text-blue-300 text-xs font-medium">
+                    {currentUser.firstName} {currentUser.lastName}
+                  </div>
+                  <div className="text-blue-400 text-xs">
+                    {currentUser.role}
                   </div>
                 </div>
-                
-                {/* Botón de Cerrar Sesión */}
-                <button
-                  onClick={logout}
-                  className="flex items-center justify-center space-x-2 bg-red-500/20 px-4 py-2 rounded-xl border border-red-500/30 hover:bg-red-500/30 transition-colors"
-                  title="Cerrar sesión"
-                >
-                  <PowerOff />
-                  <span className="text-red-300 text-sm font-medium">Salir</span>
-                </button>
               </div>
+              
+              {/* Botón de Cerrar Sesión */}
+              <button
+                onClick={logout}
+                className="flex items-center justify-center space-x-2 bg-red-500/20 px-3 py-2 rounded-lg border border-red-500/30 hover:bg-red-500/30 transition-colors"
+                title="Cerrar sesión"
+              >
+                <PowerOff />
+                <span className="text-red-300 text-xs font-medium">Salir</span>
+              </button>
             </div>
           </div>
         </div>
