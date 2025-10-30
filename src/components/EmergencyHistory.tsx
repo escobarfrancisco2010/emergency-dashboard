@@ -64,8 +64,8 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
     try {
       console.log('🔄 Cargando emergencias desde API...');
       
-      // Usar URL absoluta para asegurar que funcione
-      const response = await fetch('http://localhost:3000/api/emergencies');
+      // Usar URL relativa que funcionará en producción
+      const response = await fetch('/api/emergencies');
       console.log('📡 Respuesta de API:', response.status, response.statusText);
       
       if (response.ok) {

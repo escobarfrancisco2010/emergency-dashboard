@@ -243,7 +243,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       webSocketService.off('emergency_attended', handleEmergencyAttended);
       webSocketService.off('location_update', handleLocationUpdate);
     };
-  }, [emergencies]);
+  }, []); // [] para que solo se ejecute una vez al montar
 
   const updateStats = (emergencyList: Emergency[]) => {
     setStats({
