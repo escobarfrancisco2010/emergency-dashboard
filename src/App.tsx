@@ -85,7 +85,7 @@ const AppContent: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden relative z-10">
 
         {/* Header Superior Glassmorphism */}
-        <header className={`sticky top-0 z-[1000] px-6 h-16 flex items-center justify-between border-b transition-all duration-300
+        <header className={`sticky top-0 z-[1000] px-4 sm:px-6 h-20 sm:h-16 flex items-center justify-between border-b transition-all duration-300
           ${isDarkMode ? 'bg-white/[0.01] border-white/5' : 'bg-white/20 border-slate-200/50'} backdrop-blur-3xl shadow-xl shadow-black/5`}>
 
           <div className="flex items-center gap-3">

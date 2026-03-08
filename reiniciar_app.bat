@@ -2,10 +2,14 @@
 title Reiniciando Emergency Dashboard
 
 echo ===================================================
-echo [!] Limpiando Servidores Existentes...
+echo [!] Limpiando Servidores y Ventanas Existentes...
 echo ===================================================
-echo Cerrando puertos 3000, 3001 y 3002...
+echo Cerrando procesos y terminales anteriores...
 
+:: Cerrar ventanas por titulo de forma mas fiable usando PowerShell
+powershell -Command "Get-Process | Where-Object { $_.MainWindowTitle -like 'Emergency Backend*' -or $_.MainWindowTitle -like 'Emergency Frontend*' } | Stop-Process -Force" >nul 2>&1
+
+:: Cerrar procesos por puerto (para asegurar que el puerto quede libre inmediatamente)
 FOR /F "tokens=5" %%T IN ('netstat -a -n -o ^| findstr "LISTENING" ^| findstr ":3000 "') DO taskkill /F /PID %%T >nul 2>&1
 FOR /F "tokens=5" %%T IN ('netstat -a -n -o ^| findstr "LISTENING" ^| findstr ":3001 "') DO taskkill /F /PID %%T >nul 2>&1
 FOR /F "tokens=5" %%T IN ('netstat -a -n -o ^| findstr "LISTENING" ^| findstr ":3002 "') DO taskkill /F /PID %%T >nul 2>&1

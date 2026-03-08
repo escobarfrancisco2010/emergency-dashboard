@@ -305,7 +305,6 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
         try {
           if (!emergency.location?.latitude || !emergency.location?.longitude) return;
 
-          // Verificar que el mapa tenga un contenedor válido (evita errores de Leaflet)
           const container = map.getContainer();
           if (!container) return;
 
@@ -317,7 +316,6 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
             y: rect.top + window.scrollY + point.y
           });
         } catch (error) {
-          // Si hay error en la proyección (ej. mapa moviéndose/destruyéndose), ignorar
           console.debug('Error actualizando posición de popup:', error);
         }
       };
@@ -335,8 +333,8 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
 
     return ReactDOM.createPortal(
       <div
-        className={`absolute z-[99999] pointer-events-auto transition-opacity duration-200 emergency-popup ${isDarkMode ? 'dark-leaflet-popup' : ''}`}
-        style={{ left: position.x, top: position.y, transform: 'translate(-50%, calc(-100% - 25px))' }}
+        className={`fixed z-[999999] pointer-events-auto transition-all duration-300 animate-fade-in`}
+        style={{ left: position.x, top: position.y, transform: 'translate(-50%, calc(-100% - 35px))' }}
         onMouseEnter={() => {
           if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
         }}
@@ -346,85 +344,138 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
           }, 300);
         }}
       >
-        <div className={`p-3 min-w-[280px] rounded-xl ${classes.bgSecondary} shadow-2xl border border-white/5 backdrop-blur-md relative`}>
-          {/* Header del Popup */}
-          <div className="flex items-start justify-between mb-4 border-b border-white/10 pb-3">
-            <div className="flex items-center space-x-2">
-              <span className="text-2xl">{emergency.status === 'active' ? '🚨' : '📍'}</span>
-              <div>
-                <h4 className={`font-bold text-base ${classes.textPrimary} leading-none`}>
-                  Emergencia #{emergency.id.split('_')[1]}
-                </h4>
-                <p className={`text-xs mt-1 ${classes.textSecondary}`}>{formatTime(emergency.activatedAt)}</p>
-              </div>
-            </div>
+        <div className={`rounded-full sm:rounded-2xl ${isDarkMode ? 'bg-slate-900/80 border-white/10' : 'bg-white/90 border-slate-200'} backdrop-blur-2xl border shadow-2xl relative overflow-hidden group`}>
+          {/* Ghost Glass Overlay Pattern */}
+          <div className="absolute inset-0 opacity-[0.05] pointer-events-none technical-mesh"></div>
+
+          {/* Shine effect animation */}
+          <div className="absolute inset-0 pointer-events-none overflow-hidden">
+            <div className="absolute top-0 -left-full w-1/2 h-full bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shine"></div>
           </div>
 
-          {/* Estado y Tiempo para Activas/Atendiendo */}
-          {(emergency.status === 'active' || emergency.status === 'attending') && (
-            <div className={`mb-4 px-3 py-2 ${isDarkMode ? 'bg-red-500/10 border-red-500/20' : 'bg-red-50 border-red-100'} border rounded-lg flex items-center justify-between`}>
-              <span className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-red-400/80' : 'text-red-500'}`}>T. Transcurrido</span>
-              <span className="text-red-500 font-mono font-bold text-lg leading-none">
+          {/* VISTA MÓVIL/TABLET: Una sola línea horizontal (Lindo y Delgado) */}
+          <div className="flex md:hidden items-center gap-2.5 p-1.5 px-3 min-w-[220px] relative z-10">
+            <div className={`flex items-center justify-center w-5 h-5 rounded-full ${emergency.status === 'active' ? 'bg-red-500 animate-pulse' : 'bg-blue-500'} text-white text-[10px]`}>
+              🚨
+            </div>
+
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-red-500 font-mono font-black text-xs leading-none">
                 <EmergencyTimer activatedAt={emergency.activatedAt} />
               </span>
-            </div>
-          )}
-
-          {/* Resumen de Información */}
-          <div className={`space-y-2 mb-4 text-sm p-3 rounded-xl border ${isDarkMode ? 'bg-black/20 border-white/5' : 'bg-slate-50 border-slate-200'}`}>
-            <div className="flex items-center">
-              <span className={`text-[11px] uppercase font-bold ${classes.textTertiary} w-16 shrink-0`}>Tipo:</span>
-              <span className={`font-semibold ${classes.textPrimary} truncate flex-1`}>
-                {formatTriggerType(emergency.triggerType)}
+              <span className="text-[9px] font-mono opacity-40 font-bold uppercase tracking-widest">
+                {emergency.id.split('-')[0].toUpperCase()}
               </span>
             </div>
-            <div className="flex items-center">
-              <span className={`text-[11px] uppercase font-bold ${classes.textTertiary} w-16 shrink-0`}>Estado:</span>
-              <span className={`font-bold ${getStatusColor(emergency.status)} bg-transparent border-none p-0 text-sm flex-1`}>
-                {getStatusText(emergency.status)}
-              </span>
-            </div>
-          </div>
 
-          {/* Detalles Usuario y Ubicación (Acordeón Simple / Sección) */}
-          <div className={`space-y-2 mb-4 text-xs ${classes.textSecondary}`}>
-            {emergency.userProfile?.name && (
-              <div className="flex items-center space-x-2 truncate">
-                <span className="opacity-70">👤</span>
-                <span className={`font-medium ${classes.textPrimary} truncate`}>{emergency.userProfile.name}</span>
-                {emergency.userProfile?.phone && (
-                  <span className={`ml-auto font-mono ${classes.textTertiary}`}>{emergency.userProfile.phone}</span>
-                )}
-              </div>
-            )}
-            {emergency.location.address && (
-              <div className="flex items-start space-x-2">
-                <span className="opacity-70 mt-0.5">🗺️</span>
-                <span className="truncate whitespace-normal line-clamp-2">
-                  {typeof emergency.location.address === 'string'
-                    ? emergency.location.address
-                    : emergency.location.address.street || emergency.location.address.fullAddress || 'Dirección no disponible'}
-                </span>
-              </div>
-            )}
-          </div>
+            <div className="flex-1"></div>
 
-          {/* Botones de Acción Integrados */}
-          <div className="flex items-center gap-2 mt-2 pt-3 border-t border-white/10">
             <button
               onClick={() => {
                 setActivePopup(null);
                 if (onManageEmergency) onManageEmergency(emergency);
               }}
-              className="flex-1 bg-blue-500/90 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-xs font-semibold transition-all shadow-sm flex items-center justify-center gap-1"
+              className="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest transition-all active:scale-95"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-              Gestionar
+              GO
             </button>
           </div>
 
-          {/* Triángulo inferior simulando popup */}
-          <div className="absolute left-1/2 -bottom-2 w-4 h-4 border-b border-r border-white/10 transform -translate-x-1/2 rotate-45 shadow-sm" style={{ backgroundColor: isDarkMode ? '#1e293b' : 'white' }}></div>
+          {/* VISTA DESKTOP: Estructura original Multi-línea (Solo en MD y superior) */}
+          <div className="hidden md:block p-4 min-w-[320px] relative z-10">
+            {/* Top Border Reflection */}
+            <div className="absolute top-0 left-4 right-4 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+
+            {/* Header del Popup */}
+            <div className="flex items-start justify-between mb-3 border-b border-white/10 pb-3">
+              <div className="flex items-center gap-3">
+                <div className={`p-2 rounded-xl ${emergency.status === 'active' ? 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.4)]' : 'bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.4)]'} text-white`}>
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h4 className={`font-black text-xs uppercase tracking-[0.2em] font-mono ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                      {emergency.id.split('-')[0].toUpperCase()}
+                    </h4>
+                    {emergency.status === 'active' && (
+                      <span className="flex h-1.5 w-1.5 rounded-full bg-red-500 animate-ping"></span>
+                    )}
+                  </div>
+                  <p className={`text-[10px] mt-0.5 font-mono opacity-50 font-bold uppercase`}>{formatTime(emergency.activatedAt)}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Estado y Tiempo */}
+            {(emergency.status === 'active' || emergency.status === 'attending') && (
+              <div className={`mb-3 px-3 py-2 ${isDarkMode ? 'bg-red-500/10 border-red-500/20' : 'bg-red-50 border-red-100'} border rounded-xl flex items-center justify-between`}>
+                <span className={`text-[9px] font-black uppercase tracking-wider ${isDarkMode ? 'text-red-400/80' : 'text-red-600'}`}>LIFE_TIME</span>
+                <span className="text-red-500 font-mono font-black text-lg leading-none">
+                  <EmergencyTimer activatedAt={emergency.activatedAt} />
+                </span>
+              </div>
+            )}
+
+            {/* Resumen Técnico */}
+            <div className={`space-y-2 mb-3 text-[11px] p-3 rounded-xl border backdrop-blur-md ${isDarkMode ? 'bg-black/30 border-white/5' : 'bg-white/40 border-slate-200'}`}>
+              <div className="flex items-center justify-between">
+                <span className={`uppercase font-black opacity-40 font-mono tracking-tighter`}>TRIGGER</span>
+                <span className={`font-black ${isDarkMode ? 'text-blue-400' : 'text-blue-600'} uppercase tracking-widest bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/10 text-right`}>
+                  {formatTriggerType(emergency.triggerType).replace(/ /g, '_').toUpperCase()}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className={`uppercase font-black opacity-40 font-mono tracking-tighter`}>STATUS_ID</span>
+                <span className={`font-black ${getStatusColor(emergency.status)} bg-transparent border-none p-0 flex-1 text-right uppercase tracking-wider`}>
+                  {getStatusText(emergency.status)}
+                </span>
+              </div>
+            </div>
+
+            {/* Detalles Usuario y Ubicación */}
+            <div className="space-y-2.5 mb-4 text-xs p-1">
+              {emergency.userProfile?.name && (
+                <div className="flex items-center gap-3">
+                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-black border ${isDarkMode ? 'bg-slate-800/50 border-white/10 text-white' : 'bg-slate-100 border-slate-200 text-slate-800'}`}>
+                    {(emergency.userProfile.fullName || emergency.userProfile.name || '?')[0].toUpperCase()}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className={`text-[12px] font-bold truncate ${classes.textPrimary}`}>
+                      {emergency.userProfile.fullName || emergency.userProfile.name || 'ANONYMOUS_OPERATOR'}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {emergency.location.address && (
+                <div className="flex items-start gap-2 pt-1">
+                  <svg className="w-3.5 h-3.5 text-red-500/70 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
+                  </svg>
+                  <span className={`text-[11px] leading-relaxed font-medium ${classes.textSecondary} line-clamp-2`}>
+                    {typeof emergency.location.address === 'string'
+                      ? emergency.location.address
+                      : emergency.location.address.street || emergency.location.address.fullAddress || 'UNNAMED_LOCATION'}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={() => {
+                setActivePopup(null);
+                if (onManageEmergency) onManageEmergency(emergency);
+              }}
+              className="w-full bg-blue-600 hover:bg-blue-500 text-white px-3 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all shadow-[0_0_20px_rgba(37,99,235,0.3)] hover:shadow-[0_0_30px_rgba(37,99,235,0.5)] flex items-center justify-center gap-2"
+            >
+              ACCESS_CONSOLE
+            </button>
+          </div>
+
+          {/* Triángulo inferior (Arrow) */}
+          <div className={`absolute left-1/2 -bottom-2 w-4 h-4 border-b border-r ${isDarkMode ? 'bg-slate-900 border-white/10' : 'bg-white border-slate-200'} transform -translate-x-1/2 rotate-45 z-0`}></div>
         </div>
       </div>,
       document.body

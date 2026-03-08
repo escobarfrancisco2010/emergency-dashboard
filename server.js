@@ -181,12 +181,19 @@ async function handleRequestInitialData(ws) {
 
     // Obtener estadísticas completas
     const stats = await db.getStats();
-    console.log('📊 Estadísticas para datos iniciales:', stats);
+
+    // Obtener historial de notificaciones persistidas
+    const notifications = await db.getNotifications(50);
+    console.log('📊 Estadísticas y notificaciones para datos iniciales:', {
+      stats,
+      notificationsCount: notifications.length
+    });
 
     // Enviar datos iniciales
     const message = {
       type: 'dashboard_connected',
       activeEmergencies: allEmergencies, // Reuse prop for backward compat
+      notifications: notifications,
       total: stats.total,
       active: stats.active,
       attending: stats.attending,
@@ -196,7 +203,7 @@ async function handleRequestInitialData(ws) {
     };
 
     ws.send(JSON.stringify(message));
-    console.log('📤 Datos iniciales enviados al dashboard');
+    console.log('📤 Datos iniciales enviados al dashboard con historial de notificaciones');
 
   } catch (error) {
     console.error('❌ Error enviando datos iniciales:', error);
@@ -205,7 +212,8 @@ async function handleRequestInitialData(ws) {
 
 // Manejar mensajes del dashboard
 function handleDashboardMessage(data, ws) {
-  console.log('Mensaje recibido del dashboard:', data.type);
+  console.log('📬 [WebSocket] Mensaje recibido del dashboard:', JSON.stringify(data));
+  console.log('➡️ Procesando tipo:', data.type);
 
   switch (data.type) {
     case 'request_initial_data':
@@ -231,6 +239,10 @@ function handleDashboardMessage(data, ws) {
     case 'simulate_emergency':
       console.log('🧪 Solicitud de simulación de emergencia desde dashboard');
       handleEmergencyActivated(data, ws);
+      break;
+
+    case 'emergency_comment':
+      handleEmergencyComment(data);
       break;
 
     default:
@@ -291,9 +303,20 @@ async function handleEmergencyActivated(data, ws) {
 
     // Notificar al dashboard
     console.log('📡 Notificando al dashboard web...');
+    const notification = {
+      type: 'emergency',
+      title: 'Nueva Emergencia',
+      message: `${emergency.triggerType === 'panic_button' ? '🚨' : '⚠️'} Alerta activada por ${emergency.userProfile?.fullName || 'Usuario'}`,
+      emergency: emergency,
+      timestamp: emergency.activatedAt
+    };
+
+    await db.createNotification(notification);
+
     notifyDashboard({
       type: 'emergency_activated',
       emergency: emergency,
+      notification: notification,
       total: stats.total,
       active: stats.active,
       attending: stats.attending,
@@ -371,9 +394,20 @@ async function handleEmergencyResolved(data) {
       ]);
 
       // Notificar al dashboard
+      const notification = {
+        type: 'success',
+        title: 'Emergencia Resuelta',
+        message: `La alerta ${emergency.id.split('-')[0]} ha sido finalizada correctamente por ${emergency.attendingOperator || 'el sistema'}.`,
+        emergency: emergency,
+        timestamp: emergency.resolvedAt
+      };
+
+      await db.createNotification(notification);
+
       notifyDashboard({
         type: 'emergency_resolved',
         emergency: emergency,
+        notification: notification,
         total: stats.total,
         active: stats.active,
         attending: stats.attending,
@@ -480,9 +514,20 @@ async function handleEmergencyCancelled(data) {
       ]);
 
       // Notificar al dashboard
+      const notification = {
+        type: 'error',
+        title: 'Emergencia Anulada',
+        message: `La alerta ${emergency.id.split('-')[0]} fue cancelada: ${emergency.cancellationReason || 'Sin motivo'}.`,
+        emergency: emergency,
+        timestamp: emergency.cancelledAt
+      };
+
+      await db.createNotification(notification);
+
       notifyDashboard({
         type: 'emergency_cancelled',
         emergency: emergency,
+        notification: notification,
         total: stats.total,
         active: stats.active,
         attending: stats.attending,
@@ -557,9 +602,20 @@ async function handleEmergencyAttended(data) {
       ]);
 
       // Notificar al dashboard
+      const notification = {
+        type: 'info',
+        title: 'Gestión Iniciada',
+        message: `El operador ${emergency.assignedOperator} ha comenzado a atender la alerta ${emergency.id.split('-')[0]}.`,
+        emergency: emergency,
+        timestamp: emergency.attendingAt
+      };
+
+      await db.createNotification(notification);
+
       notifyDashboard({
         type: 'emergency_attended',
         emergency: emergency,
+        notification: notification,
         total: stats.total,
         active: stats.active,
         attending: stats.attending,
@@ -642,6 +698,75 @@ async function handleEmergencyAssigned(data) {
   }
 }
 
+// Manejar comentario de operador
+async function handleEmergencyComment(data) {
+  console.log('💬 [Server] Intentando procesar comentario:', data);
+  const { emergencyId, text, notes, operator } = data;
+  const commentText = text || notes; // Aceptar ambos campos
+
+  if (!commentText) {
+    console.error('❌ [Server] Error: El comentario no tiene texto');
+    return;
+  }
+
+  const emergency = activeEmergencies.get(emergencyId);
+  console.log('🔍 [Server] Emergencia en cache encontrada:', !!emergency);
+
+  if (emergency) {
+    if (!emergency.comments) {
+      emergency.comments = [];
+    }
+
+    const newComment = {
+      text: commentText,
+      operator: operator || 'Operador Central',
+      timestamp: new Date().toISOString()
+    };
+
+    emergency.comments.push(newComment);
+
+    try {
+      await db.updateEmergency(emergency);
+
+      // Notificar a todos los dashboards conectados de la actualización técnica
+      notifyDashboard({
+        type: 'comment_added',
+        emergencyId: emergencyId,
+        comment: newComment,
+        emergency: emergency // Enviar emergencia completa con historial
+      });
+
+      console.log(`✅ Comentario guardado para ${emergencyId}: "${commentText}"`);
+    } catch (error) {
+      console.error('❌ Error guardando comentario en BD:', error);
+    }
+  } else {
+    // Si no está en cache, intentar cargar de BD
+    try {
+      const dbEmergency = await db.getEmergencyById(emergencyId);
+      if (dbEmergency) {
+        if (!dbEmergency.comments) dbEmergency.comments = [];
+        const newComment = {
+          text: commentText,
+          operator: operator || 'Operador Central',
+          timestamp: new Date().toISOString()
+        };
+        dbEmergency.comments.push(newComment);
+        await db.updateEmergency(dbEmergency);
+
+        notifyDashboard({
+          type: 'comment_added',
+          emergencyId: emergencyId,
+          comment: newComment,
+          emergency: dbEmergency
+        });
+      }
+    } catch (err) {
+      console.error('❌ Error al procesar comentario para emergencia historial:', err);
+    }
+  }
+}
+
 // Cargar emergencias activas desde la base de datos
 async function loadActiveEmergenciesFromDB() {
   try {
@@ -668,6 +793,19 @@ async function loadActiveEmergenciesFromDB() {
 }
 
 // Notificar a todos los dashboards conectados
+// Notificar a todos los dashboards conectados
+async function saveAndNotify(notification) {
+  try {
+    await db.createNotification(notification);
+    notifyDashboard({
+      type: 'new_notification',
+      notification: notification
+    });
+  } catch (error) {
+    console.error('❌ Error en saveAndNotify:', error);
+  }
+}
+
 function notifyDashboard(data) {
   console.log('📡 Notificando a', dashboardConnections.size, 'conexiones del dashboard');
   console.log('📨 Tipo de mensaje:', data.type);
@@ -916,6 +1054,18 @@ app.get('/api/analytics/response-times', async (req, res) => {
       error: 'Error interno del servidor',
       details: error.message
     });
+  }
+});
+
+// Obtener historial de notificaciones persistidas
+app.get('/api/notifications', async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 50;
+    const notifications = await db.getNotifications(limit);
+    res.json(notifications || []);
+  } catch (error) {
+    console.error('❌ Error obteniendo notificaciones:', error);
+    res.status(500).json({ error: error.message });
   }
 });
 

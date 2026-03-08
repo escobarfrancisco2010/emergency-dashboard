@@ -22,6 +22,7 @@ interface NotificationContextType {
     focusedEmergencyId: string | null;
     focusTrigger: number;
     setFocusedEmergencyId: (id: string | null) => void;
+    setNotificationsHistory: (notifications: ToastNotification[]) => void;
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
@@ -111,6 +112,15 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         setUnreadCount(0);
     }, []);
 
+    const setNotificationsHistory = useCallback((notifications: any[]) => {
+        const formatted = notifications.map(n => ({
+            ...n,
+            timestamp: new Date(n.timestamp)
+        })) as ToastNotification[];
+        setHistory(formatted);
+        // Opcionalmente podrías contar las no leídas si el servidor las enviara
+    }, []);
+
     return (
         <NotificationContext.Provider value={{
             toasts,
@@ -123,7 +133,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             clearHistory,
             focusedEmergencyId,
             focusTrigger,
-            setFocusedEmergencyId
+            setFocusedEmergencyId,
+            setNotificationsHistory
         }}>
             {children}
         </NotificationContext.Provider>

@@ -55,6 +55,47 @@
   scrollbar-color: #4b5563 #1f2937;
 }
 
+/* Scrollbar ultra-fino para textareas elegantes */
+textarea.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+
+textarea.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(107, 114, 128, 0.4);
+}
+
+textarea.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 114, 128, 0.8);
+}
+
+/* Utilidad para ocultar el scroll visualmente manteniendo la funcionalidad */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Animaciones para la Cronología de Alertas */
+.chronology-item {
+  transition: all 3.5s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.chronology-item-hidden {
+  opacity: 0;
+  transform: translateX(-15px);
+  filter: blur(4px);
+}
+
+.chronology-item-visible {
+  opacity: 1;
+  transform: translateX(0);
+  filter: blur(0);
+}
+
 /* Estilos para el mapa de emergencias */
 .emergency-map {
   z-index: 1;
@@ -215,4 +256,44 @@ body:not(.dark) .custom-scrollbar::-webkit-scrollbar-thumb:hover {
 
 .animate-progress-bar {
   animation: progress-bar 5s linear forwards;
+}
+
+/* Ghost Glass Technical Utilities */
+.technical-mesh {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@keyframes ghost-slide-in {
+  0% {
+    transform: translateX(120%) scale(0.9);
+    opacity: 0;
+    filter: blur(10px);
+  }
+
+  100% {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.animate-ghost-slide {
+  animation: ghost-slide-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes glass-shine {
+  0% {
+    transform: translateX(-100%) skewX(-15deg);
+  }
+
+  100% {
+    transform: translateX(200%) skewX(-15deg);
+  }
+}
+
+.animate-shine {
+  animation: glass-shine 3s infinite ease-in-out;
 }

@@ -211,8 +211,17 @@ class WebSocketService {
         this.emit('emergency_cancelled', mobileCancelled);
         break;
 
+      case 'emergency_attended':
+        this.emit('emergency_attended', data);
+        break;
+
+      case 'comment_added':
+        this.emit('comment_added', data);
+        break;
+
       default:
         console.log('Tipo de mensaje no manejado:', data.type);
+        this.emit(data.type, data); // Emitir por defecto para flexibilidad
     }
   }
 

@@ -59,6 +59,20 @@ class EmergencyDatabase {
       )
     `;
 
+    const createNotificationsTable = `
+      CREATE TABLE IF NOT EXISTS notifications (
+        id TEXT PRIMARY KEY,
+        type TEXT NOT NULL,
+        title TEXT NOT NULL,
+        message TEXT NOT NULL,
+        emergency_id TEXT,
+        timestamp TEXT NOT NULL,
+        is_read INTEGER DEFAULT 0,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (emergency_id) REFERENCES emergencies (id)
+      )
+    `;
+
     this.db.run(createEmergenciesTable, (err) => {
       if (err) {
         console.error('❌ Error creando tabla emergencias:', err.message);
@@ -76,6 +90,14 @@ class EmergencyDatabase {
         console.log('✅ Tabla historial de ubicación creada/verificada');
       }
     });
+
+    this.db.run(createNotificationsTable, (err) => {
+      if (err) {
+        console.error('❌ Error creando tabla notificaciones:', err.message);
+      } else {
+        console.log('✅ Tabla notificaciones creada/verificada');
+      }
+    });
   }
 
   // Agregar columnas faltantes a la tabla emergencias
@@ -84,7 +106,8 @@ class EmergencyDatabase {
       { name: 'attended_at', type: 'TEXT' },
       { name: 'attendance_notes', type: 'TEXT' },
       { name: 'attending_operator', type: 'TEXT' },
-      { name: 'medical_profile', type: 'TEXT' }
+      { name: 'medical_profile', type: 'TEXT' },
+      { name: 'comments', type: 'TEXT' }
     ];
 
     // Verificar qué columnas ya existen
@@ -119,8 +142,8 @@ class EmergencyDatabase {
       const sql = `
         INSERT INTO emergencies (
           id, trigger_type, status, activated_at, latitude, longitude, 
-          accuracy, address, user_profile, medical_profile, contacts
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          accuracy, address, user_profile, medical_profile, contacts, comments
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
       const params = [
@@ -134,7 +157,8 @@ class EmergencyDatabase {
         JSON.stringify(emergency.location?.address),
         JSON.stringify(emergency.userProfile),
         JSON.stringify(emergency.medicalProfile),
-        JSON.stringify(emergency.contacts)
+        JSON.stringify(emergency.contacts),
+        JSON.stringify(emergency.comments || [])
       ];
 
       this.db.run(sql, params, function (err) {
@@ -167,6 +191,7 @@ class EmergencyDatabase {
           longitude = ?,
           accuracy = ?,
           address = ?,
+          comments = ?,
           updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `;
@@ -185,6 +210,7 @@ class EmergencyDatabase {
         emergency.location?.longitude,
         emergency.location?.accuracy,
         JSON.stringify(emergency.location?.address),
+        JSON.stringify(emergency.comments || []),
         emergency.id
       ];
 
@@ -289,6 +315,102 @@ class EmergencyDatabase {
     });
   }
 
+  // =============================================
+  // MÉTODOS DE NOTIFICACIONES
+  // =============================================
+
+  // Guardar nueva notificación
+  createNotification(notification) {
+    return new Promise((resolve, reject) => {
+      const sql = `
+        INSERT INTO notifications (
+          id, type, title, message, emergency_id, timestamp
+        ) VALUES (?, ?, ?, ?, ?, ?)
+      `;
+
+      const params = [
+        notification.id || Math.random().toString(36).substr(2, 9),
+        notification.type,
+        notification.title,
+        notification.message,
+        notification.emergency_id || notification.emergency?.id,
+        notification.timestamp || new Date().toISOString()
+      ];
+
+      this.db.run(sql, params, function (err) {
+        if (err) {
+          console.error('❌ Error guardando notificación:', err.message);
+          reject(err);
+        } else {
+          resolve(this.lastID);
+        }
+      });
+    });
+  }
+
+  // Obtener historial de notificaciones
+  getNotifications(limit = 50) {
+    return new Promise((resolve, reject) => {
+      const sql = `
+        SELECT n.*, e.id as e_id, e.trigger_type, e.user_profile, e.latitude, e.longitude, e.accuracy, e.address, e.status as e_status, e.activated_at
+        FROM notifications n
+        LEFT JOIN emergencies e ON n.emergency_id = e.id
+        ORDER BY n.timestamp DESC
+        LIMIT ?
+      `;
+
+      this.db.all(sql, [limit], (err, rows) => {
+        if (err) {
+          console.error('❌ Error obteniendo notificaciones:', err.message);
+          reject(err);
+        } else {
+          const notifications = rows.map(row => ({
+            id: row.id,
+            type: row.type,
+            title: row.title,
+            message: row.message,
+            timestamp: row.timestamp,
+            is_read: !!row.is_read,
+            emergency: row.emergency_id ? {
+              id: row.e_id,
+              triggerType: row.trigger_type,
+              status: row.e_status,
+              activatedAt: row.activated_at,
+              userProfile: row.user_profile ? JSON.parse(row.user_profile) : null,
+              location: {
+                latitude: row.latitude,
+                longitude: row.longitude,
+                accuracy: row.accuracy,
+                address: row.address ? JSON.parse(row.address) : null
+              }
+            } : null
+          }));
+          resolve(notifications);
+        }
+      });
+    });
+  }
+
+  // Marcar todas como leídas
+  markAllNotificationsRead() {
+    return new Promise((resolve, reject) => {
+      this.db.run("UPDATE notifications SET is_read = 1", [], function (err) {
+        if (err) reject(err);
+        else resolve(this.changes);
+      });
+    });
+  }
+
+  // Limpiar historial de notificaciones
+  clearNotifications() {
+    return new Promise((resolve, reject) => {
+      this.db.run("DELETE FROM notifications", [], function (err) {
+        if (err) reject(err);
+        else resolve(this.changes);
+      });
+    });
+  }
+
   // Obtener estadísticas
   getStats() {
     return new Promise((resolve, reject) => {
@@ -342,7 +464,8 @@ class EmergencyDatabase {
       },
       userProfile: row.user_profile ? JSON.parse(row.user_profile) : null,
       medicalProfile: row.medical_profile ? JSON.parse(row.medical_profile) : null,
-      contacts: row.contacts ? JSON.parse(row.contacts) : null
+      contacts: row.contacts ? JSON.parse(row.contacts) : null,
+      comments: row.comments ? JSON.parse(row.comments) : []
     };
   }
 

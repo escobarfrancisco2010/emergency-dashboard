@@ -72,15 +72,15 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
                 className={`fixed lg:sticky top-0 left-0 h-screen z-[1100] flex flex-col transition-all duration-300 ease-in-out border-r shrink-0 backdrop-blur-3xl
           ${isDarkMode ? 'bg-white/[0.01] border-white/5 shadow-black/20' : 'bg-white/40 border-slate-200/50 shadow-slate-200/40'}
           ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-          ${isCollapsed ? 'w-64 lg:w-20' : 'w-64'}
+          ${isCollapsed ? 'w-20 lg:w-20' : 'w-20 lg:w-64'}
           shadow-2xl lg:shadow-none
         `}
             >
                 {/* Logo / Header Sidebar */}
-                <div className={`flex items-center h-16 border-b transition-all duration-300 ${isDarkMode ? 'border-white/5' : 'border-slate-200/50'} shrink-0 ${isCollapsed ? 'justify-center px-0' : 'justify-between px-4'}`}>
+                <div className={`flex items-center h-16 border-b transition-all duration-300 ${isDarkMode ? 'border-white/5' : 'border-slate-200/50'} shrink-0 justify-center px-0 lg:${isCollapsed ? 'justify-center px-0' : 'justify-between px-4'}`}>
                     <div className="flex items-center gap-2 overflow-hidden min-w-0">
                         {/* Logo - Siempre visible, escala según colapso */}
-                        <div className={`flex items-center justify-center shrink-0 transition-all duration-300 ${isCollapsed ? 'w-12 h-12' : 'w-8 h-8'}`}>
+                        <div className={`flex items-center justify-center shrink-0 transition-all duration-300 ${isCollapsed ? 'w-12 h-12' : 'w-8 h-8 lg:w-8 lg:h-8'} ${!isCollapsed ? 'w-12 h-12 lg:w-8 lg:h-8' : ''}`}>
                             <img
                                 src="/assets/logo_v3.PNG"
                                 alt="Logo"
@@ -88,9 +88,9 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
                             />
                         </div>
 
-                        {/* Título - Solo visible si no está colapsado */}
+                        {/* Título - Solo visible si no está colapsado y es desktop */}
                         {!isCollapsed && (
-                            <div className="flex flex-col min-w-0 overflow-hidden leading-tight animate-fade-in">
+                            <div className="hidden lg:flex flex-col min-w-0 overflow-hidden leading-tight animate-fade-in">
                                 <span className={`text-[10px] font-black uppercase tracking-tighter whitespace-nowrap ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
                                     Emergency Response
                                 </span>
@@ -122,14 +122,6 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
                             »
                         </button>
                     )}
-
-                    {/* Botón cerrar (solo visible mobile) */}
-                    <button
-                        onClick={() => setIsOpen(false)}
-                        className="lg:hidden p-2 rounded-lg hover:bg-slate-500/10 text-slate-400 transition-colors"
-                    >
-                        ✕
-                    </button>
                 </div>
 
                 {/* Navigation Items */}
@@ -163,7 +155,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
                                     {item.icon}
                                 </span>
 
-                                <span className={`font-medium whitespace-nowrap overflow-hidden transition-all duration-300 ${isCollapsed ? 'w-0 opacity-0 hidden lg:block lg:w-0' : 'w-auto opacity-100'
+                                <span className={`font-medium whitespace-nowrap overflow-hidden transition-all duration-300 ${isCollapsed ? 'w-0 opacity-0 hidden lg:block lg:w-0' : 'hidden lg:block w-auto opacity-100'
                                     }`}>
                                     {item.label}
                                 </span>
@@ -188,7 +180,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
                         <div className="w-9 h-9 flex-shrink-0 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold text-sm shadow-inner">
                             {currentUser?.avatar || currentUser?.firstName?.[0] || 'U'}
                         </div>
-                        <div className={`ml-3 text-left overflow-hidden transition-all duration-300 ${isCollapsed ? 'w-0 opacity-0 lg:hidden' : 'w-full opacity-100'}`}>
+                        <div className={`ml-3 text-left overflow-hidden transition-all duration-300 hidden lg:block ${isCollapsed ? 'w-0 opacity-0' : 'w-full opacity-100'}`}>
                             <div className={`text-sm font-semibold truncate ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
                                 {currentUser?.firstName} {currentUser?.lastName}
                             </div>
@@ -200,7 +192,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
 
                     {/* Desktop/Mobile Hover Tooltip/Popup */}
                     <div className={`
-                        absolute bottom-full left-3 mb-3 w-[calc(100%-1.5rem)] p-4 rounded-xl shadow-2xl border z-[999999]
+                        absolute bottom-full left-3 mb-3 w-[260px] p-4 rounded-xl shadow-2xl border z-[999999]
                         transition-all duration-300 opacity-0 invisible group-hover:opacity-100 group-hover:visible backdrop-blur-3xl animate-fade-in
                         ${isDarkMode ? 'bg-slate-900/60 border-white/10' : 'bg-white/80 border-slate-200'}
                         ${isCollapsed ? 'lg:left-full lg:mb-0 lg:ml-4 lg:-bottom-2 lg:w-max lg:min-w-[200px]' : ''}

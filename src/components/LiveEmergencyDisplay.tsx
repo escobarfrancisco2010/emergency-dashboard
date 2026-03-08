@@ -6,6 +6,7 @@ import EmergencyActions from './EmergencyActions';
 import EmergencyMap from './EmergencyMap';
 import { useTheme } from '../contexts/ThemeContext';
 import { useNotifications } from '../contexts/NotificationContext';
+import { useUser } from '../contexts/UserContext';
 
 interface LiveEmergencyDisplayProps {
   className?: string;
@@ -15,7 +16,8 @@ interface LiveEmergencyDisplayProps {
 
 const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className = '', onViewHistory, onEmergenciesUpdate }) => {
   const { isDarkMode } = useTheme();
-  const { addToast, focusedEmergencyId, focusTrigger, setFocusedEmergencyId } = useNotifications();
+  const { addToast, focusedEmergencyId, focusTrigger, setFocusedEmergencyId, setNotificationsHistory } = useNotifications();
+  const { currentUser } = useUser();
   const [emergencies, setEmergencies] = useState<Emergency[]>([]);
   const [isConnected, setIsConnected] = useState(false);
   const [selectedEmergency, setSelectedEmergency] = useState<Emergency | null>(null);
@@ -80,6 +82,9 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       if (data.activeEmergencies) {
         setEmergencies(data.activeEmergencies);
       }
+      if (data.notifications) {
+        setNotificationsHistory(data.notifications);
+      }
     };
 
     const handleEmergencyActivated = (data: any) => {
@@ -92,13 +97,17 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         // Mostrar notificación
         notificationService.notifyNewEmergency(data.emergency);
 
-        // Nuevo: Mostrar Toast estilo Waze
-        addToast({
-          type: 'emergency',
-          title: '🚨 NUEVA ALERTA',
-          message: `Emergencia activada en ${data.emergency.location?.address?.city || 'ubicación actual'}. Por favor atienda de inmediato.`,
-          emergency: data.emergency
-        });
+        // Nuevo: Mostrar Toast estilo Waze con datos enriquecidos si vienen del server
+        if (data.notification) {
+          addToast(data.notification);
+        } else {
+          addToast({
+            type: 'emergency',
+            title: '🚨 NUEVA ALERTA',
+            message: `Emergencia activada en ${data.emergency.location?.address?.city || 'ubicación actual'}. Por favor atienda de inmediato.`,
+            emergency: data.emergency
+          });
+        }
       }
     };
 
@@ -144,6 +153,17 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         if (selectedEmergency && selectedEmergency.id === data.emergency.id) {
           setSelectedEmergency(data.emergency);
         }
+
+        // Mostrar notificación de cancelación si viene del server
+        if (data.notification) {
+          addToast(data.notification);
+        }
+      }
+    };
+
+    const handleNewNotification = (data: any) => {
+      if (data.notification) {
+        addToast(data.notification);
       }
     };
 
@@ -162,9 +182,13 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
           onEmergenciesUpdate([...emergencies]);
         }
 
-        // Sincronizar modal
         if (selectedEmergency && selectedEmergency.id === data.emergency.id) {
           setSelectedEmergency(data.emergency);
+        }
+
+        // Mostrar notificación de gestión iniciada si viene del server
+        if (data.notification) {
+          addToast(data.notification);
         }
       }
     };
@@ -186,6 +210,22 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       }
     };
 
+    const handleCommentAdded = (data: any) => {
+      if (data.emergency) {
+        setEmergencies(prev =>
+          prev.map(emergency =>
+            emergency.id === data.emergency.id
+              ? data.emergency
+              : emergency
+          )
+        );
+
+        if (selectedEmergency && selectedEmergency.id === data.emergency.id) {
+          setSelectedEmergency(data.emergency);
+        }
+      }
+    };
+
     // Registrar listeners
     webSocketService.on('connected', handleConnected);
     webSocketService.on('disconnected', handleDisconnected);
@@ -195,6 +235,8 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
     webSocketService.on('emergency_cancelled', handleEmergencyCancelled);
     webSocketService.on('emergency_attended', handleEmergencyAttended);
     webSocketService.on('location_update', handleLocationUpdate);
+    webSocketService.on('comment_added', handleCommentAdded);
+    webSocketService.on('new_notification', handleNewNotification);
 
     // Cleanup
     return () => {
@@ -206,6 +248,8 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       webSocketService.off('emergency_cancelled', handleEmergencyCancelled);
       webSocketService.off('emergency_attended', handleEmergencyAttended);
       webSocketService.off('location_update', handleLocationUpdate);
+      webSocketService.off('comment_added', handleCommentAdded);
+      webSocketService.off('new_notification', handleNewNotification);
     };
   }, []); // [] para que solo se ejecute una vez al montar
 
@@ -316,21 +360,24 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
   const handleEmergencyAction = async (action: string, data: any) => {
     try {
-      console.log('Ejecutando acción:', action, data);
+      console.log('🚀 [Dashboard] Ejecutando acción:', action, data);
 
       // 1. Enviar acción al servidor a través de WebSocket
       const message = {
-        type: `emergency_${action}`,
+        type: action === 'comment' ? 'emergency_comment' : `emergency_${action}`,
         emergencyId: data.emergencyId,
+        text: data.text || '',
         notes: data.notes || '',
-        operator: data.operator || 'Operador Dashboard',
+        operator: data.operator || (currentUser ? `@${currentUser.username}` : 'Operador Dashboard'),
         timestamp: new Date().toISOString()
       };
+
+      console.log('📡 [Dashboard] Enviando mensaje WebSocket:', message);
 
       try {
         webSocketService.sendMessage(message);
       } catch (wsError) {
-        console.warn('WebSocket no disponible, operando localmente');
+        console.warn('⚠️ [Dashboard] WebSocket no disponible, operando localmente');
       }
 
       // 2. Actualización Optimista Local
@@ -351,6 +398,13 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
             updated.attendingAt = new Date().toISOString();
           } else if (action === 'assign') {
             updated.assignedOperator = data.operator;
+          } else if (action === 'comment') {
+            if (!updated.comments) updated.comments = [];
+            updated.comments = [...updated.comments, {
+              text: data.text || data.notes,
+              operator: data.operator || 'Operador Dashboard',
+              timestamp: new Date().toISOString()
+            }];
           }
 
           // Sincronizar también la emergencia seleccionada si el modal está abierto
@@ -462,38 +516,38 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       </div>
 
       {/* Contenedor Flotante de la UI z-[500] (debajo de popups 700 y tooltips 650) */}
-      <div className="absolute inset-0 flex flex-col pointer-events-none p-4 overflow-hidden z-[500]">
+      <div className="absolute inset-0 flex flex-col pointer-events-none pt-4 px-4 pb-0 overflow-hidden z-[500]">
 
         {/* Encabezado Flotante */}
-        <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 pointer-events-auto backdrop-blur-3xl p-4 rounded-[2rem] border shadow-[0_10px_40px_rgba(0,0,0,0.15)] shrink-0 transition-all duration-300 ${isDarkMode
+        <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 sm:mb-4 pointer-events-auto backdrop-blur-3xl p-2.5 sm:p-4 rounded-2xl sm:rounded-[2rem] border shadow-[0_10px_40px_rgba(0,0,0,0.15)] shrink-0 transition-all duration-300 ${isDarkMode
           ? 'bg-white/[0.02] border-white/10'
           : 'bg-white/[0.05] border-white/60'
           }`}>
-          <div>
-            <h2 className={`text-lg font-bold mb-0.5 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Emergencias en Tiempo Real</h2>
-            <p className={`text-xs ${isDarkMode ? 'text-slate-300' : 'text-slate-500'}`}>Monitoreo y gestión de alertas</p>
+          <div className="flex flex-col">
+            <h2 className={`text-sm sm:text-lg font-bold leading-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Emergencias en Tiempo Real</h2>
+            <p className={`text-[10px] sm:text-xs ${isDarkMode ? 'text-slate-300' : 'text-slate-500'}`}>Monitoreo y gestión de alertas</p>
           </div>
-          <div className="flex items-center space-x-3 mt-4 sm:mt-0">
+          <div className="flex items-center space-x-2 sm:space-x-3 mt-2 sm:mt-0">
             {/* Botón de Notificaciones Nuevas */}
             {newEmergencyCount > 0 && (
               <button
                 onClick={handleViewAllNewEmergencies}
-                className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-semibold animate-pulse flex items-center space-x-2"
+                className="bg-red-500 hover:bg-red-600 text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg font-semibold animate-pulse flex items-center space-x-2 text-[10px] sm:text-xs"
               >
                 <span>🚨</span>
-                <span>Ver {newEmergencyCount} Nueva{newEmergencyCount > 1 ? 's' : ''}</span>
+                <span>Ver {newEmergencyCount}</span>
               </button>
             )}
 
-            <div className={`w-3 h-3 rounded-full ${isConnected ? 'bg-green-400' : 'bg-red-400'}`}></div>
-            <span className={`text-sm font-medium ${isConnected ? 'text-green-400' : 'text-red-400'}`}>
+            <div className={`w-2 h-2 sm:w-3 sm:h-3 rounded-full ${isConnected ? 'bg-green-400' : 'bg-red-400'}`}></div>
+            <span className={`text-[10px] sm:text-sm font-medium ${isConnected ? 'text-green-400' : 'text-red-400'}`}>
               {isConnected ? 'Conectado' : 'Desconectado'}
             </span>
           </div>
         </div>
 
         {/* Estadísticas en Tiempo Real Flotantes */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 pointer-events-auto shrink-0 mb-4">
+        <div className="grid grid-cols-5 gap-1 sm:gap-3 pointer-events-auto shrink-0 mb-2 sm:mb-4">
           {[
             { id: 'total', label: 'Total', value: stats.total, color: 'slate' },
             { id: 'active', label: 'Activas', value: stats.active, color: 'red' },
@@ -503,7 +557,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
           ].map((stat) => (
             <div
               key={stat.id}
-              className={`backdrop-blur-3xl rounded-3xl p-4 border transition-all duration-500 cursor-pointer group shadow-[0_8px_32px_rgba(0,0,0,0.05)] relative overflow-hidden ${isDarkMode
+              className={`backdrop-blur-3xl rounded-xl sm:rounded-3xl p-1.5 sm:p-4 border transition-all duration-500 cursor-pointer group shadow-[0_8px_32px_rgba(0,0,0,0.05)] relative overflow-hidden ${isDarkMode
                 ? 'bg-white/[0.01] border-white/5 hover:bg-white/[0.05] hover:border-white/20'
                 : 'bg-white/[0.05] border-white/40 hover:bg-white/[0.15]'
                 } ${stat.color === 'red' ? 'hover:shadow-red-500/5' :
@@ -514,14 +568,19 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
             >
               <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
               <div className="text-center">
-                <p className={`text-xs font-medium mb-1 transition-colors ${isDarkMode ? 'text-slate-300' : 'text-slate-500'
+                <p className={`text-[8px] sm:text-xs font-medium mb-0 sm:mb-1 transition-colors ${isDarkMode ? 'text-slate-300' : 'text-slate-500'
                   } ${stat.color === 'red' ? 'group-hover:text-red-500' :
                     stat.color === 'orange' ? 'group-hover:text-orange-500' :
                       stat.color === 'green' ? 'group-hover:text-green-500' : 'group-hover:text-blue-500'
                   }`}>
-                  {stat.label}
+                  {stat.label === 'Canceladas' ? (
+                    <>
+                      <span className="sm:hidden">Canc.</span>
+                      <span className="hidden sm:inline">Canceladas</span>
+                    </>
+                  ) : stat.label}
                 </p>
-                <p className={`text-xl font-bold transition-transform group-hover:scale-105 ${stat.color === 'red' ? 'text-red-500' :
+                <p className={`text-sm sm:text-xl font-bold font-mono transition-transform group-hover:scale-105 ${stat.color === 'red' ? 'text-red-500' :
                   stat.color === 'orange' ? 'text-orange-500' :
                     stat.color === 'green' ? 'text-green-500' :
                       (isDarkMode ? 'text-white' : 'text-slate-900')
@@ -537,15 +596,15 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         <div className="flex-1 min-h-[20px]"></div>
 
         {/* Panel de Alertas Activas (Flotante Expandible en la base) - Diseño Ultra-Transparente */}
-        <div className={`mt-auto w-full backdrop-blur-sm border rounded-[2rem] shadow-[0_20px_80px_rgba(0,0,0,0.15)] flex flex-col overflow-hidden pointer-events-auto transition-all duration-700 ease-in-out relative ${isDarkMode
-          ? 'bg-black/5 border-white/5'
-          : 'bg-white/5 border-white/10'
-          } ${isPanelExpanded ? 'max-h-[110px]' : 'max-h-[48px]'}`}>
+        <div className={`mt-auto w-full backdrop-blur-md border border-b-0 rounded-t-[2rem] shadow-[0_-10px_40px_rgba(0,0,0,0.15)] flex flex-col overflow-hidden pointer-events-auto transition-all duration-700 ease-in-out relative ${isDarkMode
+          ? 'bg-black/20 border-white/5'
+          : 'bg-white/10 border-white/20'
+          } ${isPanelExpanded ? 'max-h-[300px] sm:max-h-[110px]' : 'max-h-[60px] sm:max-h-[48px]'}`}>
 
           {/* Header del Panel */}
           <div
             onClick={() => setIsPanelExpanded(!isPanelExpanded)}
-            className={`w-full px-6 py-2 flex flex-row items-center justify-between border-b relative overflow-hidden cursor-pointer transition-all duration-300 shrink-0 h-[48px] ${isDarkMode
+            className={`w-full px-6 py-2 flex flex-row items-center justify-between border-b relative overflow-hidden cursor-pointer transition-all duration-300 shrink-0 h-[60px] sm:h-[48px] ${isDarkMode
               ? 'text-white border-white/5 bg-white/[0.01] hover:bg-white/[0.03]'
               : 'text-slate-900 border-slate-200/10 bg-white/[0.01] hover:bg-white/[0.05]'
               }`}

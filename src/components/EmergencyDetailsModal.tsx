@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Emergency } from '../services/WebSocketService';
 import { useTheme } from '../contexts/ThemeContext';
+import { useUser } from '../contexts/UserContext';
 import { getThemeClasses } from '../utils/themeUtils';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -12,6 +13,40 @@ L.Icon.Default.mergeOptions({
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
+
+// Componente interno para manejar la animación de revelado al hacer scroll
+const ChronologyItem: React.FC<{ children: React.ReactNode, isLast?: boolean }> = ({ children, isLast }) => {
+  const { isDarkMode } = useTheme();
+  const [isVisible, setIsVisible] = React.useState(false);
+  const domRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => setIsVisible(entry.isIntersecting));
+    }, { threshold: 0.1 });
+
+    const currentRef = domRef.current;
+    if (currentRef) observer.observe(currentRef);
+
+    return () => {
+      if (currentRef) observer.unobserve(currentRef);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={domRef}
+      className={`chronology-item relative ${isVisible ? 'chronology-item-visible' : 'chronology-item-hidden'}`}
+    >
+      {!isLast && (
+        <div className={`absolute left-[22.5px] top-[56px] bottom-[-32px] w-0 border-l-[1.5px] border-solid ${isDarkMode ? 'border-blue-500/25' : 'border-blue-600/20'} pointer-events-none z-0`}></div>
+      )}
+      <div className="relative z-10">
+        {children}
+      </div>
+    </div>
+  );
+};
 
 // Componente para manejar el cambio de vista del mapa
 const MapCenterer: React.FC<{ coords: [number, number] }> = ({ coords }) => {
@@ -36,11 +71,13 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
   onAction
 }) => {
   const { isDarkMode } = useTheme();
+  const { currentUser } = useUser();
   const classes = getThemeClasses(isDarkMode);
 
   const [showAnimation, setShowAnimation] = useState(false);
   const [notes, setNotes] = useState('');
   const [isMapExpanded, setIsMapExpanded] = useState(false);
+  const [isChronologyExpanded, setIsChronologyExpanded] = useState(false);
 
   // Safe internal state for emergency during exit animation
   const [activeEmergency, setActiveEmergency] = useState<Emergency | null>(null);
@@ -99,14 +136,15 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
 
   const formatTime = (timestamp: string) => {
     if (!timestamp) return '--';
-    return new Date(timestamp).toLocaleString('es-ES', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit'
-    });
+    const date = new Date(timestamp);
+    const day = date.getDate().toString().padStart(2, '0');
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const year = date.getFullYear();
+    const hours = date.getHours().toString().padStart(2, '0');
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+    const seconds = date.getSeconds().toString().padStart(2, '0');
+
+    return `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`;
   };
 
   const getStatusColor = (status: string) => {
@@ -147,24 +185,44 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
           ${isDarkMode ? 'bg-slate-950 border-blue-500/10' : 'bg-white border-blue-200/50'}
           ${showAnimation && isOpen ? 'translate-x-0' : 'translate-x-full'}`}
         style={{
-          width: '33.33vw',
+          width: '40vw',
           transitionDuration: '1200ms'
         }}
       >
         <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col bg-transparent">
           {/* Header Ghost Glass Ultra-Fino */}
-          <div className={`sticky top-0 z-[1070] flex justify-between items-center px-8 py-4 border-b transition-all duration-300 ${isDarkMode ? 'bg-slate-900/5 border-white/5' : 'bg-white/5 border-slate-200/20'} backdrop-blur-[100px]`}>
+          <div className={`sticky top-0 z-[1070] flex justify-between items-center px-8 py-5 border-b transition-all duration-300 ${isDarkMode ? 'bg-slate-900/5 border-white/5' : 'bg-white/5 border-slate-200/20'} backdrop-blur-[100px]`}>
             <div className="flex items-center space-x-6">
               <div className="flex flex-col">
-                <h1 className={`text-lg font-bold tracking-tight ${isDarkMode ? 'text-white/90' : 'text-slate-900'}`}>
-                  Detalle de la Emergencia <span className={`font-mono text-base opacity-20 ml-2 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>#{emergency.id.split('_')[1]}</span>
-                </h1>
-                <div className="flex items-center space-x-4 mt-0.5">
-                  <span className={`flex items-center text-[9px] font-bold uppercase tracking-[0.3em] ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
-                    <span className="w-1 h-1 rounded-full bg-blue-500/50 mr-2"></span>
-                    ID_OP: {emergency.assignedOperator || 'SEC_01'}
+                <h1 className={`text-xl font-bold tracking-tight flex items-center gap-3 ${isDarkMode ? 'text-white/95' : 'text-slate-900'}`}>
+                  <span>Detalle de la Emergencia</span>
+                  <span className={`font-mono text-lg opacity-20 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                    #{emergency.id.split('_')[1]}
                   </span>
-                  <div className={`text-[9px] font-mono px-2 py-0.5 rounded-md border ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/5' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
+                </h1>
+                <div className="flex items-center space-x-5 mt-1">
+                  <span className={`flex items-center px-3 py-1 rounded-md border text-[10px] font-bold uppercase tracking-[0.3em] whitespace-nowrap
+                    ${emergency.status === 'active' ? 'bg-red-500/5 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(239,68,68,0.05)]' :
+                      emergency.status === 'attending' ? 'bg-orange-500/5 border-orange-500/20 text-orange-500' :
+                        emergency.status === 'resolved' ? 'bg-green-500/5 border-green-500/20 text-green-500' :
+                          'bg-slate-500/5 border-slate-500/20 text-slate-400'
+                    }`}>
+                    <span className={`w-1.5 h-1.5 rounded-full mr-2.5 
+                      ${emergency.status === 'active' ? 'bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.5)]' :
+                        emergency.status === 'attending' ? 'bg-orange-500' :
+                          emergency.status === 'resolved' ? 'bg-green-500' :
+                            'bg-slate-500'
+                      }`}></span>
+                    {
+                      ({
+                        'active': 'Activa',
+                        'attending': 'En Proceso',
+                        'resolved': 'Resuelta',
+                        'cancelled': 'Anulada'
+                      } as Record<string, string>)[emergency.status] || 'Desconocido'
+                    }
+                  </span>
+                  <div className={`text-[10px] font-mono px-3 py-1 rounded-md border ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
                     T+ {currentDuration}
                   </div>
                 </div>
@@ -180,17 +238,17 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
 
           <div className="p-6 flex flex-col gap-8 flex-1">
             {/* Compact State Info - Technical Monochromatic */}
-            <div className={`${isDarkMode ? 'bg-blue-950/20 border-blue-500/10' : 'bg-slate-50 border-slate-200'} rounded-xl border overflow-hidden`}>
-              <div className="p-4 flex flex-col gap-4">
-                <div className="flex items-center space-x-3">
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-lg border ${emergency.status === 'active' ? 'bg-red-500/10 text-red-500 border-red-500/20' :
-                      'bg-white/5 text-slate-400 border-white/5'
+            <div className={`${isDarkMode ? 'bg-blue-900/10 border-blue-500/20' : 'bg-blue-50 border-blue-100'} rounded-2xl border overflow-hidden`}>
+              <div className="p-6 flex flex-col gap-6">
+                <div className="flex items-center space-x-4">
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl border ${emergency.status === 'active' ? 'bg-red-500/10 text-red-500 border-red-500/20' :
+                    'bg-blue-500/10 text-blue-400 border-blue-500/20'
                     }`}>
                     {getStatusIcon(emergency.status)}
                   </div>
                   <div>
-                    <div className={`text-[8px] uppercase tracking-widest font-bold opacity-40 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Estatus</div>
-                    <div className={`text-sm font-bold ${isDarkMode ? 'text-white/90' : 'text-slate-900'} uppercase tracking-tight`}>
+                    <div className={`text-[10px] uppercase tracking-widest font-bold opacity-40 ${isDarkMode ? 'text-blue-100' : 'text-blue-900'}`}>Estatus de Alerta</div>
+                    <div className={`text-lg font-bold ${isDarkMode ? 'text-white' : 'text-blue-900'} uppercase tracking-tight`}>
                       {
                         ({
                           'active': 'Alerta Activa',
@@ -203,23 +261,23 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                   </div>
                 </div>
 
-                <div className={`grid grid-cols-2 gap-x-4 gap-y-3 pt-3 border-t ${isDarkMode ? 'border-white/5' : 'border-slate-200'}`}>
+                <div className={`grid grid-cols-2 gap-x-6 gap-y-5 pt-6 border-t ${isDarkMode ? 'border-blue-500/20' : 'border-blue-100'}`}>
                   <div>
-                    <span className={`text-[7px] uppercase tracking-[0.2em] font-bold opacity-30 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Canal</span>
-                    <div className={`font-medium text-[10px] ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>{emergency.triggerType}</div>
+                    <span className={`text-[9px] uppercase tracking-[0.2em] font-bold opacity-30 ${isDarkMode ? 'text-blue-100' : 'text-blue-900'}`}>Canal</span>
+                    <div className={`font-semibold text-xs mt-1 ${isDarkMode ? 'text-blue-300' : 'text-blue-700'}`}>{emergency.triggerType}</div>
                   </div>
                   <div>
-                    <span className={`text-[7px] uppercase tracking-[0.2em] font-bold opacity-30 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Apertura</span>
-                    <div className={`font-mono text-[9px] ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>{formatTime(emergency.activatedAt)}</div>
+                    <span className={`text-[9px] uppercase tracking-[0.2em] font-bold opacity-30 ${isDarkMode ? 'text-blue-100' : 'text-blue-900'}`}>Apertura</span>
+                    <div className={`font-mono text-[11px] mt-1 ${isDarkMode ? 'text-blue-400' : 'text-blue-500'}`}>{formatTime(emergency.activatedAt)}</div>
                   </div>
                   <div>
-                    <span className={`text-[7px] uppercase tracking-[0.2em] font-bold opacity-30 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Última Ubic.</span>
-                    <div className={`font-mono text-[9px] ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>{formatTime(emergency.lastLocationUpdate)}</div>
+                    <span className={`text-[9px] uppercase tracking-[0.2em] font-bold opacity-30 ${isDarkMode ? 'text-blue-100' : 'text-blue-900'}`}>Última Ubic.</span>
+                    <div className={`font-mono text-[11px] mt-1 ${isDarkMode ? 'text-blue-400' : 'text-blue-500'}`}>{formatTime(emergency.lastLocationUpdate)}</div>
                   </div>
                   {emergency.status !== 'active' && (
                     <div>
-                      <span className={`text-[7px] uppercase tracking-[0.2em] font-bold opacity-30 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Cierre</span>
-                      <div className={`font-mono text-[9px] ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>{formatTime(emergency.resolvedAt || emergency.cancelledAt || '')}</div>
+                      <span className={`text-[9px] uppercase tracking-[0.2em] font-bold opacity-30 ${isDarkMode ? 'text-blue-100' : 'text-blue-900'}`}>Cierre</span>
+                      <div className={`font-mono text-[11px] mt-1 ${isDarkMode ? 'text-blue-400' : 'text-blue-500'}`}>{formatTime(emergency.resolvedAt || emergency.cancelledAt || '')}</div>
                     </div>
                   )}
                 </div>
@@ -229,16 +287,16 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
             {/* Ubicación Geográfica - Sobrio y Desplegable */}
             {emergency.location && (
               <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between border-b pb-3 border-zinc-100 dark:border-zinc-800">
-                  <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-zinc-500' : 'text-zinc-500'}`}>
-                    <span className="mr-2 opacity-50">📍</span> Ubicación de la Emergencia
+                <div className="flex items-center justify-between border-b pb-3 border-blue-900/20">
+                  <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
+                    <span className="mr-2 opacity-70">📍</span> Ubicación de la Emergencia
                   </h3>
                   <button
                     onClick={() => setIsMapExpanded(!isMapExpanded)}
                     className={`text-[10px] font-bold uppercase tracking-widest px-4 py-1.5 rounded-full transition-all border ${isMapExpanded
-                      ? 'bg-zinc-900 text-white border-zinc-800'
-                      : (isDarkMode ? 'bg-zinc-800 text-zinc-300 border-zinc-700' : 'bg-zinc-100 text-zinc-600 border-zinc-200')
-                      } hover:scale-105 active:scale-95 shadow-sm`}
+                      ? 'bg-blue-600 text-white border-blue-500'
+                      : (isDarkMode ? 'bg-slate-900 text-blue-400 border-blue-900/60' : 'bg-blue-50 text-blue-700 border-blue-200')
+                      } hover:scale-105 active:scale-95 shadow-sm font-bold`}
                   >
                     {isMapExpanded ? 'Ocultar Mapa' : 'Visualizar Mapa'}
                   </button>
@@ -247,7 +305,7 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                 <div className="flex flex-col gap-5">
                   {/* Mapa Desplegable */}
                   {isMapExpanded && (
-                    <div className={`h-[320px] rounded-2xl overflow-hidden border ${isDarkMode ? 'border-zinc-800' : 'border-zinc-200'} shadow-inner relative z-10 animate-in fade-in slide-in-from-top-2 duration-300`}>
+                    <div className={`h-[320px] rounded-2xl overflow-hidden border ${isDarkMode ? 'border-blue-900/50' : 'border-blue-100'} shadow-inner relative z-10 animate-in fade-in slide-in-from-top-2 duration-300`}>
                       <MapContainer
                         center={[emergency.location.latitude, emergency.location.longitude]}
                         zoom={16}
@@ -263,7 +321,7 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                         <Marker
                           position={[emergency.location.latitude, emergency.location.longitude]}
                           icon={L.divIcon({
-                            html: `<div class="w-8 h-8 rounded-full border-2 border-white bg-zinc-900 shadow-xl flex items-center justify-center text-xs">⚫</div>`,
+                            html: `<div class="w-8 h-8 rounded-full border-2 border-white bg-blue-900 shadow-xl flex items-center justify-center text-xs">⚫</div>`,
                             className: 'custom-div-icon',
                             iconSize: [32, 32],
                             iconAnchor: [16, 32]
@@ -274,54 +332,49 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                     </div>
                   )}
 
-                  {/* Datos de Ubicación Monocromáticos */}
-                  <div className={`${isDarkMode ? 'bg-zinc-900/40 border-zinc-800' : 'bg-zinc-50/30 border-zinc-100'} p-7 rounded-2xl border`}>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      <div className="space-y-6">
-                        <div className="grid grid-cols-2 gap-6">
-                          <div>
-                            <span className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-zinc-600' : 'text-zinc-400'}`}>Latitud</span>
-                            <div className={`font-mono text-base font-bold ${isDarkMode ? 'text-zinc-300' : 'text-zinc-700'}`}>{emergency.location.latitude.toFixed(6)}</div>
-                          </div>
-                          <div>
-                            <span className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-zinc-600' : 'text-zinc-400'}`}>Longitud</span>
-                            <div className={`font-mono text-base font-bold ${isDarkMode ? 'text-zinc-300' : 'text-zinc-700'}`}>{emergency.location.longitude.toFixed(6)}</div>
-                          </div>
+                  {/* Datos de Ubicación en Formato Filas */}
+                  <div className={`${isDarkMode ? 'bg-slate-900/40 border-blue-900/40' : 'bg-blue-50/20 border-blue-100'} p-8 rounded-3xl border flex flex-col gap-8`}>
+                    {/* Fila: Coordenadas */}
+                    <div className="pb-8 border-b border-blue-900/20">
+                      <span className={`block text-[11px] font-bold uppercase mb-3 ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Geolocalización GPS</span>
+                      <div className="flex flex-col gap-2">
+                        <div className={`w-full text-[10px] font-mono px-3 py-1.5 rounded-md border flex justify-between items-center ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-slate-200/50 text-slate-600 border-slate-200'}`}>
+                          <span className="opacity-60 uppercase">Latitud</span>
+                          <span className="font-bold text-blue-500">{emergency.location.latitude.toFixed(6)}</span>
                         </div>
-                        <div>
-                          <span className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-zinc-600' : 'text-zinc-400'}`}>Punto de Referencia</span>
-                          <div className={`text-base mt-2 leading-relaxed font-medium ${isDarkMode ? 'text-zinc-100' : 'text-zinc-800'}`}>
-                            {typeof emergency.location.address === 'string'
-                              ? emergency.location.address
-                              : (emergency.location.address?.fullAddress || 'N/A')}
-                          </div>
+                        <div className={`w-full text-[10px] font-mono px-3 py-1.5 rounded-md border flex justify-between items-center ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-slate-200/50 text-slate-600 border-slate-200'}`}>
+                          <span className="opacity-60 uppercase">Longitud</span>
+                          <span className="font-bold text-blue-500">{emergency.location.longitude.toFixed(6)}</span>
                         </div>
                       </div>
+                    </div>
 
-                      <div className={`md:border-l md:pl-8 ${isDarkMode ? 'border-zinc-800' : 'border-zinc-100'} space-y-6`}>
-                        <div className="grid grid-cols-2 gap-5">
-                          <div>
-                            <span className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-zinc-600' : 'text-zinc-400'}`}>Ciudad</span>
-                            <div className={`text-sm font-bold ${isDarkMode ? 'text-zinc-300' : 'text-zinc-700'}`}>
-                              {typeof emergency.location.address === 'object' && emergency.location.address !== null
-                                ? (emergency.location.address.city || 'Desconocida')
-                                : 'N/A'}
-                            </div>
-                          </div>
-                          <div>
-                            <span className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-zinc-600' : 'text-zinc-400'}`}>Zona / Barrio</span>
-                            <div className={`text-sm font-bold ${isDarkMode ? 'text-zinc-300' : 'text-zinc-700'}`}>
-                              {typeof emergency.location.address === 'object' && emergency.location.address !== null
-                                ? (emergency.location.address.neighborhood || 'N/A')
-                                : 'N/A'}
-                            </div>
-                          </div>
+                    {/* Fila: Dirección */}
+                    <div className="pb-6 border-b border-blue-900/20">
+                      <span className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Punto de Referencia Exacto</span>
+                      <div className={`text-lg mt-2 leading-relaxed font-bold ${isDarkMode ? 'text-blue-100' : 'text-blue-800'}`}>
+                        {typeof emergency.location.address === 'string'
+                          ? emergency.location.address
+                          : (emergency.location.address?.fullAddress || 'Localizando dirección...')}
+                      </div>
+                    </div>
+
+                    {/* Fila: Ciudad y Zona */}
+                    <div className="grid grid-cols-2 gap-8">
+                      <div>
+                        <span className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Jurisdicción / Ciudad</span>
+                        <div className={`text-base font-bold ${isDarkMode ? 'text-blue-300' : 'text-blue-700'} mt-1`}>
+                          {typeof emergency.location.address === 'object' && emergency.location.address !== null
+                            ? (emergency.location.address.city || 'Desconocida')
+                            : 'Identificando...'}
                         </div>
-                        <div>
-                          <span className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-zinc-600' : 'text-zinc-400'}`}>Módulo de Activación</span>
-                          <div className={`text-xs font-bold mt-2 inline-flex items-center px-3 py-1 rounded-full ${isDarkMode ? 'bg-zinc-800 text-zinc-400' : 'bg-zinc-100 text-zinc-600'}`}>
-                            Dispositivo Móvil (Trig: {emergency.triggerType})
-                          </div>
+                      </div>
+                      <div className="border-l border-blue-900/20 pl-8">
+                        <span className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Barrio / Zona</span>
+                        <div className={`text-base font-bold ${isDarkMode ? 'text-blue-300' : 'text-blue-700'} mt-1`}>
+                          {typeof emergency.location.address === 'object' && emergency.location.address !== null
+                            ? (emergency.location.address.neighborhood || 'N/A')
+                            : 'N/A'}
                         </div>
                       </div>
                     </div>
@@ -332,199 +385,126 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
 
             {/* Perfil del Usuario - Estilo Técnico Monocromático */}
             {emergency.userProfile && Object.keys(emergency.userProfile).length > 0 && (
-              <div className="flex flex-col gap-4">
-                <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-zinc-500' : 'text-zinc-500'} mb-2`}>
-                  <span className="mr-2 opacity-50">👤</span> Registro de Identidad
+              <div className="flex flex-col gap-6">
+                <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
+                  <span className="mr-3 opacity-60">👤</span> Registro de Identidad Operativo
                 </h3>
 
-                <div className={`${isDarkMode ? 'bg-zinc-900/40 border-zinc-800' : 'bg-white border-zinc-100'} p-8 rounded-2xl shadow-sm border flex flex-col gap-8`}>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-                    {/* Identificación */}
-                    <div className="space-y-6">
-                      <div className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-zinc-600' : 'text-zinc-400'}`}>Identificación Civil</div>
-                      <div className="space-y-5">
-                        <div>
-                          <span className={`block text-[10px] font-bold uppercase ${isDarkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>Nombre Completo</span>
-                          <span className={`text-lg font-bold ${isDarkMode ? 'text-zinc-100' : 'text-zinc-900'}`}>{emergency.userProfile.firstName || emergency.userProfile.fullName || 'N/A'} {emergency.userProfile.lastName || ''}</span>
-                        </div>
-                        <div className={`p-4 rounded-xl border ${isDarkMode ? 'bg-zinc-800/40 border-zinc-700' : 'bg-zinc-100/50 border-zinc-200 shadow-sm'}`}>
-                          <span className={`block text-[10px] font-bold uppercase ${isDarkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>Documento de Identidad (CI)</span>
-                          <span className={`text-xl font-mono font-bold ${isDarkMode ? 'text-zinc-200' : 'text-zinc-800'}`}>{emergency.userProfile.documentNumber || 'N/A'}</span>
-                        </div>
+                <div className={`${isDarkMode ? 'bg-slate-900/40 border-blue-900/40' : 'bg-blue-50/10 border-blue-100'} p-10 rounded-3xl shadow-sm border flex flex-col gap-10`}>
+                  {/* Fila 1: Nombre */}
+                  <div className="pb-8 border-b border-blue-900/20">
+                    <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Nombre Completo del Usuario</span>
+                    <span className={`text-2xl font-bold ${isDarkMode ? 'text-blue-50' : 'text-blue-900'} tracking-tight`}>
+                      {emergency.userProfile.fullName ||
+                        `${emergency.userProfile.firstName || ''} ${emergency.userProfile.lastName || ''}`.trim() ||
+                        emergency.userProfile.name ||
+                        'Nombre no registrado'}
+                    </span>
+                  </div>
+
+                  {/* Fila 2: Documento y Teléfono */}
+                  <div className="grid grid-cols-2 gap-12 pb-8 border-b border-blue-900/20">
+                    <div>
+                      <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Documento (CI)</span>
+                      <span className={`text-2xl font-mono font-bold ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>{emergency.userProfile.documentNumber || 'N/A'}</span>
+                    </div>
+                    <div className="border-l border-blue-900/20 pl-10">
+                      <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Móvil Principal</span>
+                      <span className={`text-2xl font-mono font-bold ${isDarkMode ? 'text-blue-50' : 'text-blue-900'}`}>{emergency.userProfile.phoneNumber || 'N/A'}</span>
+                    </div>
+                  </div>
+
+                  {/* Fila 3: Email */}
+                  <div className="pb-8 border-b border-blue-900/20">
+                    <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Correo Electrónico</span>
+                    <span className={`text-lg font-bold ${isDarkMode ? 'text-blue-300' : 'text-blue-700'} break-all`}>{emergency.userProfile.email || 'N/A'}</span>
+                  </div>
+
+                  {/* Fila 4: Telemetría */}
+                  <div className="pt-2">
+                    <span className={`block text-[11px] font-bold uppercase mb-3 ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Telemetría Dispositivo</span>
+                    <div className="flex flex-col gap-2">
+                      <div className={`w-full text-[10px] font-mono px-3 py-1.5 rounded-md border flex justify-between items-center ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-slate-200/50 text-slate-600 border-slate-200'}`}>
+                        <span className="opacity-60 uppercase">Estado Batería</span>
+                        <span className="font-bold text-blue-500">🔋 94%</span>
+                      </div>
+                      <div className={`w-full text-[10px] font-mono px-3 py-1.5 rounded-md border flex justify-between items-center ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-slate-200/50 text-slate-600 border-slate-200'}`}>
+                        <span className="opacity-60 uppercase">Conexión Red</span>
+                        <span className="font-bold text-blue-500">📶 4G/LTE</span>
                       </div>
                     </div>
+                  </div>
+                </div>
 
-                    {/* Columna 2: Contacto */}
-                    <div className="space-y-5">
-                      <div className={`text-xs font-bold uppercase tracking-widest ${isDarkMode ? 'text-zinc-500' : 'text-zinc-500'}`}> Canales de Contacto</div>
-                      <div className="space-y-4">
-                        <div>
-                          <span className={`block text-xs font-bold uppercase ${isDarkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>Móvil Principal</span>
-                          <span className={`text-lg font-mono font-bold ${isDarkMode ? 'text-zinc-100' : 'text-zinc-900'}`}>{emergency.userProfile.phoneNumber || 'N/A'}</span>
-                        </div>
-                        <div>
-                          <span className={`block text-xs font-bold uppercase ${isDarkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>Correo Electrónico</span>
-                          <span className={`text-base font-bold ${isDarkMode ? 'text-zinc-200' : 'text-zinc-800'} break-all`}>{emergency.userProfile.email || 'N/A'}</span>
-                        </div>
+                {/* Contacto de Auxilio - Reducir color */}
+                {(emergency.userProfile.emergencyContactName || emergency.userProfile.emergencyContactPhone) && (
+                  <div className={`p-8 rounded-3xl border ${isDarkMode ? 'bg-blue-950/10 border-blue-900/40' : 'bg-blue-50/50 border-blue-100'} flex flex-col md:flex-row md:items-center justify-between gap-8 mt-4 shadow-sm`}>
+                    <div className="flex items-center space-x-6">
+                      <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl ${isDarkMode ? 'bg-blue-500/10' : 'bg-blue-100'}`}>
+                        🛡️
+                      </div>
+                      <div>
+                        <div className={`text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Contacto de Auxilio Registrado</div>
+                        <div className={`text-xl font-bold ${isDarkMode ? 'text-zinc-100' : 'text-zinc-900'}`}>{emergency.userProfile.emergencyContactName}</div>
                       </div>
                     </div>
+                    <div className={`px-10 py-4 rounded-2xl text-2xl font-mono font-bold border ${isDarkMode ? 'bg-slate-950 text-white border-blue-900/60 shadow-2xl' : 'bg-white text-blue-700 border-blue-200'}`}>
+                      {emergency.userProfile.emergencyContactPhone}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
-                    {/* Hardware */}
-                    <div className="space-y-6">
-                      <div className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-zinc-600' : 'text-zinc-400'}`}>Telemetría Dispositivo</div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className={`p-3 rounded-xl border ${isDarkMode ? 'bg-zinc-800/40 border-zinc-700' : 'bg-zinc-100/50 border-zinc-200'}`}>
-                          <span className={`block text-[10px] font-bold uppercase ${isDarkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>Batería</span>
-                          <span className={`text-base font-bold ${isDarkMode ? 'text-zinc-200' : 'text-zinc-800'}`}>-- %</span>
-                        </div>
-                        <div className={`p-3 rounded-xl border ${isDarkMode ? 'bg-zinc-800/40 border-zinc-700' : 'bg-zinc-100/50 border-zinc-200'}`}>
-                          <span className={`block text-[10px] font-bold uppercase ${isDarkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>Red</span>
-                          <span className={`text-base font-bold ${isDarkMode ? 'text-zinc-200' : 'text-zinc-800'}`}>4G/LTE</span>
-                        </div>
+            {/* Perfil Médico - Formato Filas Técnicas */}
+            {emergency.medicalProfile && Object.keys(emergency.medicalProfile).length > 0 && (
+              <div className="flex flex-col gap-6">
+                <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
+                  <span className="mr-3 opacity-60">🏥</span> Historial y Perfil Médico
+                </h3>
+                <div className={`${isDarkMode ? 'bg-slate-900/40 border-blue-900/40' : 'bg-blue-50/10 border-blue-100'} p-10 rounded-3xl border flex flex-col gap-8 shadow-sm`}>
+                  {/* Fila: Tipo de Sangre y Alergias Críticas */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 pb-8 border-b border-blue-900/20">
+                    <div className={`p-6 rounded-2xl border ${isDarkMode ? 'bg-red-500/5 border-red-500/20' : 'bg-red-50/50 border-red-100'}`}>
+                      <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Tipo de Sangre</span>
+                      <span className={`text-3xl font-bold ${isDarkMode ? 'text-white' : 'text-blue-900'}`}>{emergency.medicalProfile.bloodType || 'N/A'}</span>
+                    </div>
+                    <div>
+                      <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Alergias Conocidas</span>
+                      <div className={`text-lg font-bold ${isDarkMode ? 'text-orange-400' : 'text-orange-600'}`}>
+                        {emergency.medicalProfile.allergies || 'Ninguna registrada'}
                       </div>
                     </div>
                   </div>
 
-                  {/* Contacto de Auxilio - Reducir color */}
-                  {(emergency.userProfile.emergencyContactName || emergency.userProfile.emergencyContactPhone) && (
-                    <div className={`p-6 rounded-2xl border ${isDarkMode ? 'bg-zinc-900/40 border-zinc-800' : 'bg-white border-zinc-200'} flex flex-col md:flex-row md:items-center justify-between gap-6`}>
-                      <div className="flex items-center space-x-5">
-                        <span className="text-2xl opacity-40">🛡️</span>
-                        <div>
-                          <div className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-zinc-500' : 'text-zinc-500'}`}>Contacto de Auxilio Registrado</div>
-                          <div className={`text-lg font-bold ${isDarkMode ? 'text-zinc-100' : 'text-zinc-900'}`}>{emergency.userProfile.emergencyContactName}</div>
-                        </div>
-                      </div>
-                      <div className={`px-8 py-3 rounded-xl text-xl font-mono font-bold border shadow-sm ${isDarkMode ? 'bg-zinc-900 text-white border-zinc-700' : 'bg-white text-zinc-900 border-zinc-200'}`}>
-                        {emergency.userProfile.emergencyContactPhone}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Perfil Médico - Distribución Reforzada */}
-            {emergency.medicalProfile && Object.keys(emergency.medicalProfile).length > 0 && (
-              <div className="flex flex-col gap-4">
-                <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-zinc-500' : 'text-zinc-500'} mb-4`}>
-                  <span className="mr-2 opacity-50">🏥</span> Historial y Perfil Médico
-                </h3>
-                <div className={`${isDarkMode ? 'bg-zinc-900/40 border-zinc-800' : 'bg-white border-zinc-200'} p-7 rounded-2xl border flex flex-col gap-6 backdrop-blur-[2px] shadow-sm`}>
-
-                  {/* Información Personal Médica */}
-                  {(emergency.medicalProfile.fullName || emergency.medicalProfile.age) && (
+                  {/* Fila: Condiciones y Medicamentos */}
+                  <div className="space-y-8 pb-8 border-b border-blue-900/20">
                     <div>
-                      <div className={`text-base font-semibold ${classes.textPrimary} mb-2`}>👤 Datos Personales:</div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-base">
-                        {emergency.medicalProfile.fullName && (
-                          <div>
-                            <span className={`font-medium ${classes.textSecondary}`}>Nombre Completo:</span>
-                            <span className={`ml-2 ${classes.textPrimary}`}>{emergency.medicalProfile.fullName}</span>
-                          </div>
-                        )}
-                        {emergency.medicalProfile.age && (
-                          <div>
-                            <span className={`font-medium ${classes.textSecondary}`}>Edad:</span>
-                            <span className={`ml-2 ${classes.textPrimary}`}>{emergency.medicalProfile.age}</span>
-                          </div>
-                        )}
-                      </div>
+                      <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Condiciones Médicas Preexistentes</span>
+                      <p className={`text-lg font-bold leading-relaxed ${isDarkMode ? 'text-blue-50' : 'text-blue-900'}`}>
+                        {emergency.medicalProfile.medicalConditions || 'Sin condiciones reportadas'}
+                      </p>
                     </div>
-                  )}
-
-                  {/* Información Médica Crítica */}
-                  {(emergency.medicalProfile.bloodType || emergency.medicalProfile.allergies || emergency.medicalProfile.medicalConditions) && (
                     <div>
-                      <div className={`text-base font-semibold ${classes.textPrimary} mb-2`}>🏥 Información Médica Crítica:</div>
-                      <div className="flex flex-col gap-2">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-base">
-                          {emergency.medicalProfile.bloodType && (
-                            <div>
-                              <span className={`font-medium ${classes.textSecondary}`}>Tipo de Sangre:</span>
-                              <span className={`ml-2 font-semibold ${isDarkMode ? 'text-zinc-100' : 'text-zinc-900'}`}>{emergency.medicalProfile.bloodType}</span>
-                            </div>
-                          )}
-                          {emergency.medicalProfile.allergies && (
-                            <div className="md:col-span-2">
-                              <span className={`font-medium ${classes.textSecondary}`}>Alergias:</span>
-                              <div className={`p-4 rounded-xl border ${isDarkMode ? 'bg-zinc-800/40 border-zinc-700 text-zinc-400' : 'bg-zinc-50 border-zinc-200 text-zinc-900'}`}>
-                                {emergency.medicalProfile.allergies}
-                              </div>
-                            </div>
-                          )}
-                          {emergency.medicalProfile.medicalConditions && (
-                            <div className="md:col-span-2">
-                              <span className={`font-medium ${classes.textSecondary}`}>Condiciones Médicas:</span>
-                              <div className={`p-4 rounded-xl border ${isDarkMode ? 'bg-zinc-800/40 border-zinc-700 text-zinc-400' : 'bg-zinc-50 border-zinc-200 text-zinc-900'}`}>
-                                {emergency.medicalProfile.medicalConditions}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                      <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Medicamentos Actuales</span>
+                      <p className={`text-lg font-medium opacity-80 ${isDarkMode ? 'text-blue-300' : 'text-blue-700'}`}>
+                        {emergency.medicalProfile.medications || 'No consume medicamentos'}
+                      </p>
                     </div>
-                  )}
+                  </div>
 
-                  {/* Medicamentos */}
-                  {emergency.medicalProfile.medications && (
+                  {/* Fila: Seguro y Doctor Operativo */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
                     <div>
-                      <div className={`text-base font-semibold ${classes.textPrimary} mb-2`}>💊 Medicamentos:</div>
-                      <div className={`ml-2 p-2 rounded text-base ${isDarkMode ? 'bg-zinc-800/40' : 'bg-zinc-50'} border ${isDarkMode ? 'border-zinc-700' : 'border-zinc-200'}`}>
-                        {emergency.medicalProfile.medications}
-                      </div>
+                      <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Seguro Médico</span>
+                      <span className={`text-lg font-bold ${isDarkMode ? 'text-blue-100' : 'text-blue-900'}`}>{emergency.medicalProfile.insuranceInfo || 'N/A'}</span>
                     </div>
-                  )}
-
-                  {/* Información de Seguro y Doctor */}
-                  {(emergency.medicalProfile.insuranceInfo || emergency.medicalProfile.doctorName || emergency.medicalProfile.doctorContact) && (
-                    <div>
-                      <div className={`text-base font-semibold ${classes.textPrimary} mb-2`}>🏥 Información de Seguro y Doctor:</div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-base">
-                        {emergency.medicalProfile.insuranceInfo && (
-                          <div className="md:col-span-2">
-                            <span className={`font-medium ${classes.textSecondary}`}>Seguro Médico:</span>
-                            <span className={`ml-2 ${classes.textPrimary}`}>{emergency.medicalProfile.insuranceInfo}</span>
-                          </div>
-                        )}
-                        {emergency.medicalProfile.doctorName && (
-                          <div>
-                            <span className={`font-medium ${classes.textSecondary}`}>Doctor:</span>
-                            <span className={`ml-2 ${classes.textPrimary}`}>{emergency.medicalProfile.doctorName}</span>
-                          </div>
-                        )}
-                        {emergency.medicalProfile.doctorContact && (
-                          <div>
-                            <span className={`font-medium ${classes.textSecondary}`}>Contacto Doctor:</span>
-                            <span className={`ml-2 font-mono ${classes.textPrimary}`}>{emergency.medicalProfile.doctorContact}</span>
-                          </div>
-                        )}
-                      </div>
+                    <div className="lg:border-l lg:border-blue-900/20 lg:pl-10">
+                      <span className={`block text-[11px] font-bold uppercase mb-1 ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Médico de Referencia</span>
+                      <div className={`text-lg font-bold ${isDarkMode ? 'text-blue-50' : 'text-blue-900'}`}>{emergency.medicalProfile.doctorName || 'N/A'}</div>
+                      <div className="text-base font-mono opacity-50">{emergency.medicalProfile.doctorContact}</div>
                     </div>
-                  )}
-
-                  {/* Contacto de Emergencia Médico */}
-                  {emergency.medicalProfile.emergencyContact && (
-                    <div>
-                      <div className={`text-base font-semibold ${classes.textPrimary} mb-2`}>🚨 Contacto de Emergencia Médico:</div>
-                      <div className={`${isDarkMode ? 'bg-zinc-800/40' : 'bg-zinc-50'} p-3 rounded border ${isDarkMode ? 'border-zinc-700' : 'border-zinc-200'}`}>
-                        <div className="text-base">
-                          <span className={`font-medium ${classes.textSecondary}`}>Contacto:</span>
-                          <span className={`ml-2 ${classes.textPrimary}`}>{emergency.medicalProfile.emergencyContact}</span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Notas Adicionales */}
-                  {emergency.medicalProfile.additionalNotes && (
-                    <div>
-                      <div className={`text-base font-semibold ${classes.textPrimary} mb-2`}>📝 Notas Adicionales:</div>
-                      <div className={`ml-2 p-2 rounded text-base ${isDarkMode ? 'bg-zinc-800/40' : 'bg-zinc-100'} border ${isDarkMode ? 'border-zinc-700' : 'border-zinc-300'}`}>
-                        {emergency.medicalProfile.additionalNotes}
-                      </div>
-                    </div>
-                  )}
+                  </div>
                 </div>
               </div>
             )}
@@ -532,18 +512,16 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
             {/* Contactos de Emergencia */}
             {(emergency.contacts && emergency.contacts.length > 0) || emergency.userProfile?.emergencyContactName || emergency.userProfile?.emergencyContactPhone ? (
               <div className="flex flex-col gap-4">
-                <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-zinc-500' : 'text-zinc-500'} mb-4`}>
-                  <span className="mr-2 opacity-50">📱</span> Contactos de Emergencia
+                <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'} mb-4`}>
+                  <span className="mr-2 opacity-70">📱</span> Contactos de Emergencia
                 </h3>
-                <div className={`${isDarkMode ? 'bg-zinc-900/40 border-zinc-800' : 'bg-white border-zinc-200'} p-7 rounded-xl border flex flex-col gap-4`}>
-
-
+                <div className={`${isDarkMode ? 'bg-slate-900/40 border-blue-900/40' : 'bg-blue-50/10 border-blue-100'} p-7 rounded-xl border flex flex-col gap-4 shadow-sm`}>
 
                   {/* Contacto de Emergencia del Perfil */}
                   {(emergency.userProfile?.emergencyContactName || emergency.userProfile?.emergencyContactPhone) && (
-                    <div className={`${isDarkMode ? 'bg-zinc-50/5 border-zinc-200' : 'bg-white border-zinc-200'} p-3 rounded border`}>
+                    <div className={`${isDarkMode ? 'bg-blue-950/40 border-blue-800' : 'bg-white border-blue-100 shadow-sm'} p-4 rounded-xl border`}>
                       <div className="text-base">
-                        <div className={`font-semibold ${classes.textPrimary} mb-1`}>
+                        <div className={`font-semibold ${isDarkMode ? 'text-blue-50' : 'text-blue-900'} mb-1`}>
                           🚨 {emergency.userProfile.emergencyContactName || 'Contacto de Emergencia'}
                         </div>
                         {emergency.userProfile.emergencyContactPhone && (
@@ -598,11 +576,11 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
             {/* Notas de Cierre */}
             {emergency.resolutionNotes && (
               <div className="flex flex-col gap-4">
-                <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-zinc-500' : 'text-zinc-500'} mb-4`}>
-                  <span className="mr-2 opacity-50">📝</span> Notas de Cierre
+                <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'} mb-4`}>
+                  <span className="mr-2 opacity-70">📝</span> Notas de Cierre
                 </h3>
-                <div className={`${isDarkMode ? 'bg-zinc-800/40' : 'bg-zinc-50'} p-4 rounded-xl border ${isDarkMode ? 'border-zinc-700' : 'border-zinc-200'}`}>
-                  <p className={`text-base ${isDarkMode ? 'text-zinc-100' : 'text-zinc-800'}`}>{emergency.resolutionNotes}</p>
+                <div className={`${isDarkMode ? 'bg-blue-900/10 border-blue-900/40' : 'bg-blue-50/50 border-blue-100'} p-5 rounded-2xl border shadow-sm`}>
+                  <p className={`text-base leading-relaxed ${isDarkMode ? 'text-blue-50' : 'text-blue-900'}`}>{emergency.resolutionNotes}</p>
                 </div>
               </div>
             )}
@@ -610,102 +588,195 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
             {/* Razón de Cancelación */}
             {emergency.cancellationReason && (
               <div className="flex flex-col gap-4">
-                <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-zinc-500' : 'text-zinc-500'} mb-4`}>
-                  <span className="mr-2 opacity-50">🚫</span> Razón de Cancelación
+                <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'} mb-4`}>
+                  <span className="mr-2 opacity-70">🚫</span> Razón de Cancelación
                 </h3>
-                <div className={`${isDarkMode ? 'bg-zinc-800/40 border-zinc-700' : 'bg-zinc-50 border-zinc-200'} p-4 rounded-xl border`}>
-                  <p className={`text-base ${isDarkMode ? 'text-zinc-300' : 'text-zinc-800'}`}>{emergency.cancellationReason}</p>
+                <div className={`${isDarkMode ? 'bg-red-950/10 border-red-900/30' : 'bg-red-50 border-red-100'} p-5 rounded-2xl border shadow-sm`}>
+                  <p className={`text-base leading-relaxed ${isDarkMode ? 'text-red-400' : 'text-red-900'}`}>{emergency.cancellationReason}</p>
                 </div>
               </div>
             )}
 
             {/* Historial del Evento - Sobrio y Monocromático */}
-            <div className="flex flex-col gap-4">
-              <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-zinc-500' : 'text-zinc-500'}`}>
-                <span className="mr-2 opacity-50">⏳</span> Cronología de la Alerta
+            <div className="flex flex-col gap-6">
+              <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
+                <span className="mr-3 opacity-60">⏳</span> Cronología de la Alerta
               </h3>
-              <div className={`${isDarkMode ? 'bg-zinc-900/40 border-zinc-800' : 'bg-white border-zinc-200'} p-10 rounded-2xl border relative overflow-hidden`}>
-                <div className="absolute left-[47px] top-10 bottom-10 w-px bg-zinc-200 dark:bg-zinc-800"></div>
-                <div className="space-y-10 relative z-10">
-                  {/* Activación */}
-                  <div className="flex items-start space-x-8">
-                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border shadow-sm ${isDarkMode ? 'bg-zinc-800 border-zinc-700 text-zinc-400' : 'bg-white border-zinc-200 text-zinc-600'}`}>🚨</div>
-                    <div>
-                      <div className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>Inicio de Alerta</div>
-                      <div className={`text-base font-bold ${isDarkMode ? 'text-zinc-100' : 'text-zinc-900'}`}>{formatTime(emergency.activatedAt)}</div>
-                      <div className={`text-xs mt-1 ${isDarkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>Recepción de señal vía {emergency.triggerType}</div>
-                    </div>
-                  </div>
+              <div className={`${isDarkMode ? 'bg-slate-900/40 border-blue-900/40' : 'bg-blue-50/10 border-blue-100'} p-8 rounded-2xl border relative overflow-hidden`}>
+                <div className="space-y-12 relative z-10">
+                  {(() => {
+                    const items: React.ReactNode[] = [];
 
-                  {/* Atención */}
-                  {emergency.attendingAt && (
-                    <div className="flex items-start space-x-8">
-                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border shadow-sm ${isDarkMode ? 'bg-zinc-800 border-zinc-700 text-zinc-400' : 'bg-white border-zinc-200 text-zinc-600'}`}>👨‍🚒</div>
-                      <div>
-                        <div className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>Respuesta / Atención</div>
-                        <div className={`text-base font-bold ${isDarkMode ? 'text-zinc-100' : 'text-zinc-900'}`}>{formatTime(emergency.attendingAt)}</div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Resolución */}
-                  {(emergency.resolvedAt || emergency.cancelledAt) && (
-                    <div className="flex items-start space-x-8">
-                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border shadow-sm ${emergency.resolvedAt ? (isDarkMode ? 'bg-zinc-800 border-zinc-700 text-zinc-400' : 'bg-white border-zinc-200 text-zinc-600') : (isDarkMode ? 'bg-zinc-800 border-zinc-700 text-zinc-400' : 'bg-white border-zinc-200 text-zinc-600')}`}>
-                        {emergency.resolvedAt ? '✔️' : '✖️'}
-                      </div>
-                      <div>
-                        <div className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-zinc-500' : 'text-zinc-400'}`}>Fin de Alerta</div>
-                        <div className={`text-base font-bold ${isDarkMode ? 'text-zinc-100' : 'text-zinc-900'}`}>
-                          {formatTime(emergency.resolvedAt || emergency.cancelledAt || '')}
+                    // 1. Activación
+                    items.push(
+                      <ChronologyItem key="activation" isLast={!emergency.attendingAt && (!emergency.comments || emergency.comments.length === 0) && !emergency.resolvedAt && !emergency.cancelledAt}>
+                        <div className="flex items-start space-x-6">
+                          <div className={`w-[46px] h-[46px] rounded-xl flex items-center justify-center shrink-0 border shadow-sm ${isDarkMode ? 'bg-slate-900 border-blue-900/50 text-blue-400 shadow-blue-900/20' : 'bg-white border-blue-200 text-blue-600 shadow-blue-100'}`}>
+                            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                          </div>
+                          <div className="pt-1 flex-1">
+                            <div className="flex justify-between items-baseline gap-4 mb-1">
+                              <div className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'} truncate`}>Inicio de Alerta</div>
+                              <div className={`text-sm font-mono font-bold whitespace-nowrap shrink-0 ${isDarkMode ? 'text-white' : 'text-black'}`}>{formatTime(emergency.activatedAt)}</div>
+                            </div>
+                            <div className={`text-base font-bold ${isDarkMode ? 'text-blue-50' : 'text-blue-900'}`}>Alerta Activada</div>
+                            <div className={`text-sm mt-1 opacity-60 ${isDarkMode ? 'text-blue-300' : 'text-blue-500'}`}>Vía {emergency.triggerType}</div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                  )}
+                      </ChronologyItem>
+                    );
+
+                    // 2. Atención
+                    if (emergency.attendingAt) {
+                      items.push(
+                        <ChronologyItem key="attending" isLast={(!emergency.comments || emergency.comments.length === 0) && !emergency.resolvedAt && !emergency.cancelledAt}>
+                          <div className="flex items-start space-x-6">
+                            <div className={`w-[46px] h-[46px] rounded-xl flex items-center justify-center shrink-0 border shadow-sm ${isDarkMode ? 'bg-slate-900 border-blue-900/50 text-blue-400 shadow-blue-900/20' : 'bg-white border-blue-200 text-blue-600 shadow-blue-100'}`}>
+                              <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                            </div>
+                            <div className="pt-1 flex-1">
+                              <div className="flex justify-between items-baseline gap-4 mb-1">
+                                <div className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'} truncate`}>Respuesta / Atención</div>
+                                <div className={`text-sm font-mono font-bold whitespace-nowrap shrink-0 ${isDarkMode ? 'text-white' : 'text-black'}`}>{formatTime(emergency.attendingAt)}</div>
+                              </div>
+                              <div className={`text-base font-bold ${isDarkMode ? 'text-blue-50' : 'text-blue-900'}`}>En curso por Operador</div>
+                            </div>
+                          </div>
+                        </ChronologyItem>
+                      );
+                    }
+
+                    // 3. Comentarios
+                    if (emergency.comments && emergency.comments.length > 0) {
+                      emergency.comments.forEach((comment, idx) => {
+                        items.push(
+                          <ChronologyItem
+                            key={`comment-${idx}`}
+                            isLast={idx === emergency.comments!.length - 1 && !emergency.resolvedAt && !emergency.cancelledAt}
+                          >
+                            <div className="flex items-start space-x-6">
+                              <div className={`w-[46px] h-[46px] rounded-xl flex items-center justify-center shrink-0 border shadow-sm ${isDarkMode ? 'bg-slate-900 border-blue-900/30 text-blue-500/40 shadow-blue-900/10' : 'bg-white border-blue-100 text-blue-400 shadow-blue-50'}`}>
+                                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                              </div>
+                              <div className="pt-1 flex-1">
+                                <div className="flex justify-between items-baseline gap-4 mb-1">
+                                  <div className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'} truncate`}>Gestión: {comment.operator}</div>
+                                  <div className={`text-sm font-mono font-bold whitespace-nowrap shrink-0 ${isDarkMode ? 'text-white' : 'text-black'}`}>{formatTime(comment.timestamp)}</div>
+                                </div>
+                                <div className={`mt-3 py-4 px-5 rounded-2xl border font-mono text-sm break-all leading-relaxed shadow-sm
+                                  ${isDarkMode
+                                    ? 'bg-slate-950/40 border-white/5 text-white/95'
+                                    : 'bg-slate-100 border-black/5 text-slate-900'}`}>
+                                  {comment.text}
+                                </div>
+                              </div>
+                            </div>
+                          </ChronologyItem>
+                        );
+                      });
+                    }
+
+                    // 4. Resolución
+                    if (emergency.resolvedAt || emergency.cancelledAt) {
+                      items.push(
+                        <ChronologyItem key="resolution" isLast={true}>
+                          <div className="flex items-start space-x-6">
+                            <div className={`w-[46px] h-[46px] rounded-xl flex items-center justify-center shrink-0 border shadow-sm ${emergency.resolvedAt ? (isDarkMode ? 'bg-slate-900 border-green-900/40 text-green-500 shadow-green-900/10' : 'bg-white border-green-200 text-green-600 shadow-green-50') : (isDarkMode ? 'bg-slate-900 border-red-900/40 text-red-500 shadow-red-900/10' : 'bg-white border-red-200 text-red-600 shadow-red-50')}`}>
+                              {emergency.resolvedAt ?
+                                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> :
+                                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                              }
+                            </div>
+                            <div className="pt-1 flex-1">
+                              <div className="flex justify-between items-baseline gap-4 mb-1">
+                                <div className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'} truncate`}>Finalización</div>
+                                <div className={`text-sm font-mono font-bold whitespace-nowrap shrink-0 ${isDarkMode ? 'text-white' : 'text-black'}`}>
+                                  {formatTime(emergency.resolvedAt || emergency.cancelledAt || '')}
+                                </div>
+                              </div>
+                              <div className={`text-base font-bold ${emergency.resolvedAt ? (isDarkMode ? 'text-green-400' : 'text-green-700') : (isDarkMode ? 'text-red-400' : 'text-red-700')}`}>
+                                {emergency.resolvedAt ? 'Emergencia Resuelta' : 'Emergencia Anulada'}
+                              </div>
+                              <div className={`mt-3 py-4 px-5 rounded-2xl border font-mono text-sm break-all leading-relaxed shadow-sm
+                                ${emergency.resolvedAt
+                                  ? (isDarkMode ? 'bg-slate-950/40 border-green-500/20 text-white/95' : 'bg-green-50/50 border-green-600/10 text-slate-900')
+                                  : (isDarkMode ? 'bg-slate-950/40 border-red-500/20 text-white/95' : 'bg-red-50/50 border-red-600/10 text-slate-900')
+                                }`}>
+                                {emergency.resolutionNotes || emergency.cancellationReason}
+                              </div>
+                            </div>
+                          </div>
+                        </ChronologyItem>
+                      );
+                    }
+
+                    // Lógica de colapso
+                    if (items.length > 5) {
+                      if (!isChronologyExpanded) {
+                        return (
+                          <>
+                            {items.slice(0, 3)}
+                            <div className="relative py-2 flex justify-center">
+                              {/* Línea extendida para el botón */}
+                              <div className={`absolute left-[22.5px] top-[-48px] bottom-[-24px] w-0 border-l-[1.5px] border-solid ${isDarkMode ? 'border-blue-500/25' : 'border-blue-600/20'} pointer-events-none z-0`}></div>
+                              <button
+                                onClick={() => setIsChronologyExpanded(true)}
+                                className={`relative z-10 ml-[46px] self-start px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all shadow-sm flex items-center gap-2 
+                                  ${isDarkMode ? 'bg-slate-800 hover:bg-slate-700 text-blue-400 border border-blue-900/50' : 'bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200'}`}
+                              >
+                                <span>Ver {items.length - 4} eventos más...</span>
+                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" /></svg>
+                              </button>
+                            </div>
+                            {items[items.length - 1]}
+                          </>
+                        );
+                      } else {
+                        return (
+                          <>
+                            {items.slice(0, items.length - 1)}
+                            <div className="relative py-2 flex justify-center">
+                              {/* Línea extendida para el botón de contraer */}
+                              <div className={`absolute left-[22.5px] top-[-48px] bottom-[-24px] w-0 border-l-[1.5px] border-solid ${isDarkMode ? 'border-blue-500/25' : 'border-blue-600/20'} pointer-events-none z-0`}></div>
+                              <button
+                                onClick={() => setIsChronologyExpanded(false)}
+                                className={`relative z-10 ml-[46px] self-start px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all shadow-sm flex items-center gap-2 
+                                  ${isDarkMode ? 'bg-slate-800/60 hover:bg-slate-800 text-blue-400/70 border border-blue-900/30' : 'bg-blue-50 hover:bg-blue-100 text-blue-700/70 border border-blue-200'}`}
+                              >
+                                <span>Ver menos eventos</span>
+                                <svg className="w-3 h-3 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" /></svg>
+                              </button>
+                            </div>
+                            {items[items.length - 1]}
+                          </>
+                        );
+                      }
+                    }
+
+                    return <>{items}</>;
+                  })()}
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Pie de Página Fijo Compacto */}
-        <div className={`p-6 border-t shrink-0 ${isDarkMode ? 'bg-slate-900/5 backdrop-blur-[100px] border-blue-900/50' : 'bg-blue-50/30 border-blue-100'}`}>
-
-          {/* Listado de Comentarios Historificados */}
-          {(emergency.comments && emergency.comments.length > 0) && (
-            <div className="mb-4 flex flex-col gap-2">
-              <label className={`block text-[8px] font-bold uppercase tracking-[0.2em] opacity-40 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                Histórico de Gestión
-              </label>
-              <div className={`max-h-[120px] overflow-y-auto p-3 rounded-lg border space-y-3 custom-scrollbar ${isDarkMode ? 'bg-slate-950/40 border-blue-900/40' : 'bg-white border-blue-100 shadow-sm'}`}>
-                {emergency.comments.map((comment, idx) => (
-                  <div key={idx} className="flex flex-col gap-0.5 border-l border-blue-500/30 pl-3 py-0.5">
-                    <div className="flex justify-between items-center">
-                      <span className={`text-[9px] font-bold ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>{comment.operator}</span>
-                      <span className={`text-[8px] font-mono opacity-40 ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>{formatTime(comment.timestamp)}</span>
-                    </div>
-                    <p className={`text-xs ${isDarkMode ? 'text-white/70' : 'text-slate-700'}`}>{comment.text}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
+        <div className={`p-5 border-t shrink-0 ${isDarkMode ? 'bg-slate-950 border-blue-900/50' : 'bg-blue-50/30 border-blue-100'}`}>
           {/* Input de Nueva Gestión Compacto */}
           <div className="mb-4">
-            <label htmlFor="emergency-notes" className={`block text-[8px] font-bold uppercase tracking-[0.2em] mb-2 opacity-40 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-              Registro de Gestión:
+            <label htmlFor="emergency-notes" className={`block text-[10px] font-bold uppercase tracking-[0.2em] mb-2 opacity-50 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+              Nuevo Comentario de Gestión:
             </label>
             <div className="relative">
               <textarea
                 id="emergency-notes"
-                rows={1}
+                rows={2}
                 readOnly={emergency.status === 'resolved' || emergency.status === 'cancelled'}
-                className={`w-full rounded-xl border py-2 px-4 text-xs outline-none transition-all focus:ring-1 focus:ring-blue-500/30 ${(emergency.status === 'resolved' || emergency.status === 'cancelled')
+                className={`w-full rounded-2xl border p-4 text-sm outline-none transition-all focus:ring-2 focus:ring-blue-500/30 scrollbar-hide resize-none ${(emergency.status === 'resolved' || emergency.status === 'cancelled')
                   ? (isDarkMode ? 'bg-slate-950 border-blue-900/30 text-slate-500 cursor-not-allowed' : 'bg-slate-50 text-slate-400 cursor-not-allowed')
-                  : (isDarkMode ? 'bg-slate-950/60 border-blue-900/50 text-white/90 focus:border-blue-500/50' : 'bg-white border-blue-200 text-slate-900 focus:border-blue-400')
+                  : (isDarkMode ? 'bg-slate-950/80 border-blue-900/60 text-white/95 focus:border-blue-500/50' : 'bg-white border-blue-200 text-slate-900 focus:border-blue-400')
                   }`}
-                placeholder={emergency.status === 'resolved' || emergency.status === 'cancelled' ? "Registro Finalizado" : "Ingrese detalles..."}
+                placeholder={emergency.status === 'resolved' || emergency.status === 'cancelled' ? "Registro Finalizado" : "Describa el procedimiento aquí..."}
                 value={(emergency.status === 'resolved' || emergency.status === 'cancelled') ? (emergency.resolutionNotes || emergency.cancellationReason || 'Cierre registrado') : notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
@@ -713,20 +784,24 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                 <button
                   onClick={() => {
                     if (notes.trim()) {
-                      onAction?.('comment', { emergencyId: emergency.id, text: notes });
+                      onAction?.('comment', {
+                        emergencyId: emergency.id,
+                        text: notes,
+                        operator: currentUser ? `@${currentUser.username}` : 'Operador Dashboard'
+                      });
                       setNotes('');
                     }
                   }}
-                  className="absolute top-1/2 -translate-y-1/2 right-2 px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-md transition-all shadow-md active:scale-95 text-[8px] font-bold uppercase tracking-wider"
+                  className="absolute bottom-4 right-4 px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-all shadow-lg active:scale-95 text-[10px] font-bold uppercase tracking-wider"
                 >
-                  Cargar
+                  Cargar Nota
                 </button>
               )}
             </div>
           </div>
 
-          <div className="flex flex-wrap justify-end gap-2 text-xs">
-            {/* Botones de Gestión Operativa Compactos */}
+          <div className="flex flex-wrap justify-end gap-3">
+            {/* Botones de Gestión Operativa Generosos */}
             {(emergency.status === 'active' || emergency.status === 'attending') && onAction && (
               <>
                 {emergency.status === 'active' && (
@@ -734,31 +809,49 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                     onClick={() => {
                       onAction('attend', { emergencyId: emergency.id, notes: 'Inicio gestión' });
                     }}
-                    className={`px-5 py-2 bg-blue-600 text-white rounded-lg font-bold uppercase tracking-wider hover:bg-blue-500 transition-all border border-blue-400/20 flex items-center gap-2 active:scale-95 text-[10px]`}
+                    className={`px-5 py-2.5 bg-blue-600 text-white rounded-xl font-bold uppercase tracking-wider hover:bg-blue-500 transition-all border border-blue-400/20 flex items-center gap-3 active:scale-95 text-[10px] shadow-lg shadow-blue-500/10`}
                   >
-                    <span>Iniciar</span>
+                    <span>Iniciar Gestión</span>
                   </button>
                 )}
 
                 <button
+                  disabled={!notes.trim()}
                   onClick={() => {
-                    onAction('resolve', { emergencyId: emergency.id, notes: notes || 'Finalización' });
-                    setNotes('');
+                    if (notes.trim()) {
+                      onAction('resolve', {
+                        emergencyId: emergency.id,
+                        notes: notes.trim(),
+                        operator: currentUser ? `@${currentUser.username}` : '@operador'
+                      });
+                      setNotes('');
+                    }
                   }}
-                  className={`px-5 py-2 ${isDarkMode ? 'bg-slate-800 hover:bg-slate-700 text-blue-400 border-blue-900/50' : 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200'} rounded-lg font-bold uppercase tracking-wider transition-all border flex items-center gap-2 active:scale-95 text-[10px]`}
+                  className={`px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider transition-all border flex items-center gap-2.5 active:scale-95 text-[10px] shadow-sm 
+                    ${!notes.trim() ? 'opacity-30 cursor-not-allowed grayscale' : ''}
+                    ${isDarkMode ? 'bg-slate-800 hover:bg-slate-700 text-blue-400 border-blue-900/50' : 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200'}`}
                 >
-                  <span className="opacity-50">✅</span>
+                  <span className="opacity-70 text-xs">✅</span>
                   <span>Finalizar</span>
                 </button>
 
                 <button
+                  disabled={!notes.trim()}
                   onClick={() => {
-                    onAction('cancel', { emergencyId: emergency.id, notes: notes || 'Anulación' });
-                    setNotes('');
+                    if (notes.trim()) {
+                      onAction('cancel', {
+                        emergencyId: emergency.id,
+                        notes: notes.trim(),
+                        operator: currentUser ? `@${currentUser.username}` : '@operador'
+                      });
+                      setNotes('');
+                    }
                   }}
-                  className={`px-5 py-2 ${isDarkMode ? 'bg-slate-800 hover:bg-slate-700' : 'bg-red-900/10 hover:bg-red-900/20'} text-red-500/80 rounded-lg font-bold uppercase tracking-wider transition-all border border-red-900/20 flex items-center gap-2 active:scale-95 text-[10px]`}
+                  className={`px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider transition-all border flex items-center gap-2.5 active:scale-95 text-[10px] shadow-sm 
+                    ${!notes.trim() ? 'opacity-30 cursor-not-allowed grayscale' : ''}
+                    ${isDarkMode ? 'bg-slate-800 hover:bg-slate-700 border-red-900/30' : 'bg-red-900/10 hover:bg-red-900/20 border-red-900/30'} text-red-500`}
                 >
-                  <span className="opacity-50">❌</span>
+                  <span className="opacity-70 text-xs">❌</span>
                   <span>Anular</span>
                 </button>
               </>
@@ -766,10 +859,10 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
 
             <button
               onClick={onClose}
-              className={`px-5 py-2 rounded-lg font-bold uppercase tracking-wider transition-all border ${isDarkMode
+              className={`px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider transition-all border ${isDarkMode
                 ? 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700 hover:text-slate-200'
                 : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200 hover:text-slate-900'
-                } active:scale-95 text-[10px]`}
+                } active:scale-95 text-[10px] shadow-sm`}
             >
               Cerrar
             </button>
