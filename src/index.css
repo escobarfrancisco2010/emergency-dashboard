@@ -18,3 +18,42 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+
+/* Modificaciones personalizadas para el popup de Leaflet (Modo Oscuro) */
+.dark-leaflet-popup .leaflet-popup-content-wrapper {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0.75rem !important; /* Tailwind rounded-xl */
+}
+.dark-leaflet-popup .leaflet-popup-tip {
+  background-color: #1e293b !important; /* bg-slate-800 aproximado para que coordine con el fondo bgSecondary oscuro */
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.dark-leaflet-popup .leaflet-popup-content {
+  margin: 0 !important;
+}
+
+/* Ajustes globales para evitar fondo y borde blanco molesto de leaflet en ambos modos porque el div interno asume la carga visual */
+.emergency-popup .leaflet-popup-content-wrapper {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.emergency-popup .leaflet-popup-content {
+  margin: 0 !important;
+  width: 100% !important;
+}
+/* Ocultar el botoncito chiquito close nativo para no encimar nuestra UI */
+.emergency-popup .leaflet-popup-close-button {
+  display: none !important;
+}
+/* Modificador de la flecha tip para el modo oscuro */
+.dark-leaflet-popup .leaflet-popup-tip-container .leaflet-popup-tip {
+  background: #1e293b !important; /* slate-800 */
+}
+/* Modificador de la flecha tip para el modo claro */
+.emergency-popup:not(.dark-leaflet-popup) .leaflet-popup-tip-container .leaflet-popup-tip {
+  background: white !important;
+}

@@ -8,13 +8,13 @@ import { es } from 'date-fns/locale';
 import { useTheme } from '../contexts/ThemeContext';
 import { getThemeClasses } from '../utils/themeUtils';
 import { Emergency } from '../services/WebSocketService';
-import { 
-  analyticsService, 
-  AnalyticsData, 
-  TimeRangeData, 
-  ResponseTimeData, 
-  LocationHeatmapData, 
-  TriggerTypeData 
+import {
+  analyticsService,
+  AnalyticsData,
+  TimeRangeData,
+  ResponseTimeData,
+  LocationHeatmapData,
+  TriggerTypeData
 } from '../services/AnalyticsService';
 
 interface AnalyticsDashboardProps {
@@ -27,8 +27,8 @@ interface AnalyticsDashboardProps {
 const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [], onBack }) => {
   const { isDarkMode } = useTheme();
   const classes = getThemeClasses(isDarkMode);
-  
-  const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d'>('30d');
+
+  const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | '6m' | '1y'>('30d');
   const [analyticsData, setAnalyticsData] = useState<AnalyticsData>({
     timeRangeData: [],
     responseTimeData: [],
@@ -50,16 +50,47 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
     loadAnalyticsData();
   }, [timeRange]);
 
+  // Escuchar actualizaciones en tiempo real desde WebSocket (vía props inyectadas en LiveEmergencyDisplay)
+  useEffect(() => {
+    if (emergencies && (emergencies as any)._analyticsUpdate) {
+      console.log('⚡ Recibida actualización de analíticas en tiempo real vía WebSocket');
+      const update = (emergencies as any)._analyticsUpdate;
+
+      setAnalyticsData(prev => {
+        const newData = {
+          timeRangeData: update.timeRangeData || prev.timeRangeData,
+          responseTimeData: update.responseTimeData || prev.responseTimeData,
+          locationData: update.locationData || prev.locationData,
+          triggerTypeData: update.triggerTypeData || prev.triggerTypeData,
+          totalStats: update.totalStats || prev.totalStats
+        };
+
+        console.log('📊 Estado de analíticas actualizado localmente con datos del socket');
+        return newData;
+      });
+
+      setDataSource('real');
+      setError(null);
+
+      // Limpiar para evitar procesamiento doble
+      try {
+        delete (emergencies as any)._analyticsUpdate;
+      } catch (e) {
+        // En algunos casos el objeto podría estar congelado
+      }
+    }
+  }, [emergencies]);
+
   const loadAnalyticsData = async () => {
     setIsLoading(true);
     setError(null);
 
     try {
       console.log(`📊 Cargando analíticas para rango: ${timeRange}`);
-      
+
       // Intentar obtener datos reales desde la API
       const data = await analyticsService.getDashboardAnalytics(timeRange);
-      
+
       // Logging detallado de los datos recibidos
       console.log('📊 Datos recibidos de la API:', {
         totalEmergencies: data.totalStats.totalEmergencies,
@@ -76,7 +107,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
         console.log('✅ Datos reales de analíticas cargados:', data.totalStats);
         console.log('📊 Usando datos reales de la BD con', data.totalStats.totalEmergencies, 'emergencias');
         setDataSource('real');
-        
+
         // Si algunos arrays están vacíos, llenarlos con datos básicos
         const enhancedData = {
           ...data,
@@ -105,7 +136,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
             color: '#ef4444'
           }]
         };
-        
+
         setAnalyticsData(enhancedData);
       } else {
         console.log('⚠️ No hay datos reales en la BD, usando datos de ejemplo');
@@ -114,11 +145,11 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
         // Fallback a datos de ejemplo si no hay datos reales
         generateSampleData();
       }
-      
+
     } catch (error) {
       console.error('❌ Error cargando analíticas desde API:', error);
       console.log('🔄 La API no está disponible, intentando con datos locales...');
-      
+
       // Si el servidor no está corriendo, mostrar un mensaje más claro
       if (error instanceof Error && error.message.includes('fetch')) {
         setError('Servidor no disponible - Usando datos de ejemplo');
@@ -126,7 +157,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
       } else {
         setError('Error cargando datos de analíticas');
       }
-      
+
       // Fallback a procesamiento local si hay emergencias
       if (emergencies.length > 0) {
         console.log('🔄 Procesando emergencias localmente como fallback');
@@ -146,12 +177,17 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
   };
 
   const generateSampleData = () => {
-    const days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 90;
+    let days = 30;
+    if (timeRange === '7d') days = 7;
+    else if (timeRange === '30d') days = 30;
+    else if (timeRange === '90d') days = 90;
+    else if (timeRange === '6m') days = 180;
+    else if (timeRange === '1y') days = 365;
     const endDate = new Date();
     const startDate = subDays(endDate, days - 1);
-    
+
     const dateRange = eachDayOfInterval({ start: startDate, end: endDate });
-    
+
     const timeRangeData: TimeRangeData[] = dateRange.map(date => {
       const dayOffset = Math.floor(Math.random() * 10);
       return {
@@ -213,7 +249,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
   };
 
   return (
-    <div className={`space-y-8 p-8 ${classes.bgPrimary} rounded-2xl`}>
+    <div className={`space-y-8 p-8 animate-fade-in`}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -224,18 +260,20 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
             Análisis detallado del sistema de emergencias
           </p>
         </div>
-        
+
         <div className="flex items-center space-x-4">
           {/* Selector de rango de tiempo */}
           <select
             value={timeRange}
-            onChange={(e) => setTimeRange(e.target.value as '7d' | '30d' | '90d')}
+            onChange={(e) => setTimeRange(e.target.value as any)}
             disabled={isLoading}
-            className={`px-4 py-2 rounded-xl ${classes.bgSecondary} ${classes.textPrimary} border ${classes.borderPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500 ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+            className={`px-4 py-2 rounded-xl backdrop-blur-md ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-white/40 border-slate-200'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500 ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
             <option value="7d">Últimos 7 días</option>
             <option value="30d">Últimos 30 días</option>
             <option value="90d">Últimos 90 días</option>
+            <option value="6m">Últimos 6 meses</option>
+            <option value="1y">Último año</option>
           </select>
 
           {/* Indicador de carga */}
@@ -281,7 +319,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
           {onBack && (
             <button
               onClick={onBack}
-              className={`px-6 py-3 rounded-xl ${classes.bgSecondary} ${classes.textPrimary} hover:${classes.bgTertiary} transition-all duration-200 flex items-center space-x-2`}
+              className={`px-6 py-3 rounded-xl backdrop-blur-md transition-all duration-300 ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-slate-100 border-slate-200 hover:bg-slate-200'} ${classes.textPrimary} flex items-center space-x-2`}
             >
               <span>←</span>
               <span>Volver</span>
@@ -290,9 +328,11 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
         </div>
       </div>
 
-      {/* Estadísticas principales */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
+          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
+          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          }`}>
           <div className="flex items-center justify-between">
             <div>
               <p className={`text-sm ${classes.textSecondary} mb-1`}>Total Emergencias</p>
@@ -307,7 +347,10 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
           </div>
         </div>
 
-        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
+          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
+          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          }`}>
           <div className="flex items-center justify-between">
             <div>
               <p className={`text-sm ${classes.textSecondary} mb-1`}>Tiempo Respuesta Promedio</p>
@@ -322,7 +365,10 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
           </div>
         </div>
 
-        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
+          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
+          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          }`}>
           <div className="flex items-center justify-between">
             <div>
               <p className={`text-sm ${classes.textSecondary} mb-1`}>Tasa de Resolución</p>
@@ -337,7 +383,10 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
           </div>
         </div>
 
-        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
+          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
+          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          }`}>
           <div className="flex items-center justify-between">
             <div>
               <p className={`text-sm ${classes.textSecondary} mb-1`}>Tipo Más Común</p>
@@ -356,7 +405,10 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
       {/* Gráficos principales */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Tendencia de emergencias */}
-        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-xl ${isDarkMode
+          ? 'bg-white/[0.01] border-white/5 shadow-black/30'
+          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          }`}>
           <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
             📈 Tendencia de Emergencias
           </h3>
@@ -364,27 +416,32 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
             <AreaChart data={analyticsData.timeRangeData}>
               <defs>
                 <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={chartColors.primary} stopOpacity={0.3}/>
-                  <stop offset="95%" stopColor={chartColors.primary} stopOpacity={0}/>
+                  <stop offset="5%" stopColor={chartColors.primary} stopOpacity={0.3} />
+                  <stop offset="95%" stopColor={chartColors.primary} stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
               <XAxis dataKey="date" stroke={chartColors.text} />
               <YAxis stroke={chartColors.text} />
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
-                  border: `1px solid ${chartColors.grid}`,
-                  borderRadius: '8px',
-                  color: chartColors.text
+              <Tooltip
+                cursor={{ stroke: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)', strokeWidth: 1 }}
+                contentStyle={{
+                  backgroundColor: isDarkMode ? 'rgba(15, 23, 42, 0.55)' : 'rgba(255, 255, 255, 0.75)',
+                  backdropFilter: 'blur(20px)',
+                  border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)'}`,
+                  borderRadius: '16px',
+                  color: chartColors.text,
+                  boxShadow: isDarkMode ? '0 8px 32px rgba(0,0,0,0.4)' : '0 8px 32px rgba(0,0,0,0.1)',
                 }}
+                itemStyle={{ color: chartColors.text, fontSize: '13px' }}
+                labelStyle={{ color: chartColors.text, fontWeight: 700 }}
               />
-              <Area 
-                type="monotone" 
-                dataKey="total" 
-                stroke={chartColors.primary} 
-                fillOpacity={1} 
-                fill="url(#colorTotal)" 
+              <Area
+                type="monotone"
+                dataKey="total"
+                stroke={chartColors.primary}
+                fillOpacity={1}
+                fill="url(#colorTotal)"
                 strokeWidth={2}
               />
             </AreaChart>
@@ -392,28 +449,36 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
         </div>
 
         {/* Estados de emergencias */}
-        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-xl ${isDarkMode
+          ? 'bg-white/[0.01] border-white/5 shadow-black/30'
+          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          }`}>
           <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
             📊 Estados de Emergencias
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={analyticsData.timeRangeData.slice(-7)}>
-              <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
+              <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} strokeOpacity={0.4} />
               <XAxis dataKey="date" stroke={chartColors.text} />
               <YAxis stroke={chartColors.text} />
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
-                  border: `1px solid ${chartColors.grid}`,
-                  borderRadius: '8px',
-                  color: chartColors.text
+              <Tooltip
+                cursor={{ fill: 'rgba(255,255,255,0.03)', stroke: 'rgba(255,255,255,0.08)', strokeWidth: 1 }}
+                contentStyle={{
+                  backgroundColor: isDarkMode ? 'rgba(15, 23, 42, 0.55)' : 'rgba(255, 255, 255, 0.75)',
+                  backdropFilter: 'blur(20px)',
+                  border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)'}`,
+                  borderRadius: '16px',
+                  color: chartColors.text,
+                  boxShadow: isDarkMode ? '0 8px 32px rgba(0,0,0,0.4)' : '0 8px 32px rgba(0,0,0,0.1)',
                 }}
+                itemStyle={{ color: chartColors.text, fontSize: '13px' }}
+                labelStyle={{ color: chartColors.text, fontWeight: 700, marginBottom: '6px' }}
               />
-              <Legend />
-              <Bar dataKey="resolved" stackId="a" fill={chartColors.secondary} name="Resueltas" />
-              <Bar dataKey="attending" stackId="a" fill={chartColors.tertiary} name="En Atención" />
-              <Bar dataKey="active" stackId="a" fill={chartColors.quaternary} name="Activas" />
-              <Bar dataKey="cancelled" stackId="a" fill="#6b7280" name="Canceladas" />
+              <Legend wrapperStyle={{ paddingTop: '16px', color: chartColors.text, fontSize: '12px' }} />
+              <Bar dataKey="resolved" stackId="a" fill={chartColors.secondary} name="Resueltas" radius={[0, 0, 0, 0]} />
+              <Bar dataKey="attending" stackId="a" fill={chartColors.tertiary} name="En Atención" radius={[0, 0, 0, 0]} />
+              <Bar dataKey="active" stackId="a" fill={chartColors.quaternary} name="Activas" radius={[0, 0, 0, 0]} />
+              <Bar dataKey="cancelled" stackId="a" fill="#6b7280" name="Canceladas" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -422,7 +487,10 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
       {/* Gráficos adicionales */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Tiempo de respuesta */}
-        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-xl ${isDarkMode
+          ? 'bg-white/[0.01] border-white/5 shadow-black/30'
+          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          }`}>
           <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
             ⏱️ Tiempo de Respuesta Promedio
           </h3>
@@ -431,19 +499,24 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
               <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
               <XAxis dataKey="day" stroke={chartColors.text} />
               <YAxis stroke={chartColors.text} />
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
-                  border: `1px solid ${chartColors.grid}`,
-                  borderRadius: '8px',
-                  color: chartColors.text
+              <Tooltip
+                cursor={{ stroke: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)', strokeWidth: 1 }}
+                contentStyle={{
+                  backgroundColor: isDarkMode ? 'rgba(15, 23, 42, 0.55)' : 'rgba(255, 255, 255, 0.75)',
+                  backdropFilter: 'blur(20px)',
+                  border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)'}`,
+                  borderRadius: '16px',
+                  color: chartColors.text,
+                  boxShadow: isDarkMode ? '0 8px 32px rgba(0,0,0,0.4)' : '0 8px 32px rgba(0,0,0,0.1)',
                 }}
+                itemStyle={{ color: chartColors.text, fontSize: '13px' }}
+                labelStyle={{ color: chartColors.text, fontWeight: 700 }}
                 formatter={(value: any) => [`${value.toFixed(1)} min`, 'Tiempo Promedio']}
               />
-              <Line 
-                type="monotone" 
-                dataKey="avgResponseTime" 
-                stroke={chartColors.tertiary} 
+              <Line
+                type="monotone"
+                dataKey="avgResponseTime"
+                stroke={chartColors.tertiary}
                 strokeWidth={3}
                 dot={{ fill: chartColors.tertiary, strokeWidth: 2, r: 6 }}
               />
@@ -452,7 +525,10 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
         </div>
 
         {/* Tipos de emergencia */}
-        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-xl ${isDarkMode
+          ? 'bg-white/[0.01] border-white/5 shadow-black/30'
+          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          }`}>
           <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
             🏷️ Tipos de Emergencia
           </h3>
@@ -472,11 +548,12 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
               </Pie>
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
-                  border: `1px solid ${chartColors.grid}`,
-                  borderRadius: '8px',
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: isDarkMode ? 'rgba(15, 23, 42, 0.4)' : 'rgba(255, 255, 255, 0.6)',
+                  backdropFilter: 'blur(16px)',
+                  border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+                  borderRadius: '16px',
                   color: chartColors.text
                 }}
               />
@@ -486,7 +563,10 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
       </div>
 
       {/* Tabla de ubicaciones más frecuentes */}
-      <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+      <div className={`backdrop-blur-3xl rounded-[2rem] p-6 border shadow-2xl ${isDarkMode
+        ? 'bg-white/[0.01] border-white/5 shadow-black/40'
+        : 'bg-white/30 border-white/40 shadow-slate-200/40'
+        }`}>
         <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
           📍 Ubicaciones Más Frecuentes
         </h3>
@@ -502,15 +582,15 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
             </thead>
             <tbody>
               {analyticsData.locationData.map((location, index) => (
-                <tr key={index} className={`border-b ${classes.borderPrimary} hover:${classes.bgTertiary} transition-colors`}>
+                <tr key={index} className={`border-b border-white/5 transition-colors ${isDarkMode ? 'hover:bg-white/[0.02]' : 'hover:bg-white/40'}`}>
                   <td className={`py-3 px-4 ${classes.textPrimary} font-medium`}>{location.location}</td>
                   <td className={`py-3 px-4 ${classes.textSecondary}`}>{location.count}</td>
                   <td className={`py-3 px-4 ${classes.textSecondary}`}>{location.percentage}%</td>
                   <td className={`py-3 px-4`}>
                     <div className="flex items-center">
-                      <div className={`w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700 mr-2`}>
-                        <div 
-                          className="bg-blue-600 h-2 rounded-full" 
+                      <div className={`w-full ${isDarkMode ? 'bg-white/5' : 'bg-slate-100'} rounded-full h-2 mr-2 overflow-hidden`}>
+                        <div
+                          className="bg-blue-600 h-2 rounded-full"
                           style={{ width: `${location.percentage}%` }}
                         ></div>
                       </div>

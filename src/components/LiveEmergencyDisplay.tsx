@@ -1,8 +1,11 @@
-import React, { useState, useEffect } from 'react';
+/*  */import React, { useState, useEffect, useRef } from 'react';
 import { webSocketService, Emergency } from '../services/WebSocketService';
 import { notificationService } from '../services/NotificationService';
 import EmergencyDetailsModal from './EmergencyDetailsModal';
 import EmergencyActions from './EmergencyActions';
+import EmergencyMap from './EmergencyMap';
+import { useTheme } from '../contexts/ThemeContext';
+import { useNotifications } from '../contexts/NotificationContext';
 
 interface LiveEmergencyDisplayProps {
   className?: string;
@@ -11,12 +14,16 @@ interface LiveEmergencyDisplayProps {
 }
 
 const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className = '', onViewHistory, onEmergenciesUpdate }) => {
+  const { isDarkMode } = useTheme();
+  const { addToast, focusedEmergencyId, focusTrigger, setFocusedEmergencyId } = useNotifications();
   const [emergencies, setEmergencies] = useState<Emergency[]>([]);
   const [isConnected, setIsConnected] = useState(false);
   const [selectedEmergency, setSelectedEmergency] = useState<Emergency | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isActionsModalOpen, setIsActionsModalOpen] = useState(false);
   const [newEmergencyCount, setNewEmergencyCount] = useState(0);
+  const [isPanelExpanded, setIsPanelExpanded] = useState(false);
+  const [isMapExpanded, setIsMapExpanded] = useState(true);
+  const [localFocusTrigger, setLocalFocusTrigger] = useState(0);
   const [stats, setStats] = useState({
     total: 0,
     active: 0,
@@ -28,7 +35,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   useEffect(() => {
     // Verificar estado inicial de la conexión
     setIsConnected(webSocketService.isConnected());
-    
+
     // Si ya está conectado, solicitar datos iniciales
     if (webSocketService.isConnected()) {
       console.log('🔄 Conexión ya establecida, solicitando datos iniciales...');
@@ -45,12 +52,12 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         }
       }, 100);
     }
-    
+
     // Escuchar eventos del WebSocket
     const handleConnected = () => {
       console.log('🔌 Evento connected recibido');
       setIsConnected(true);
-      
+
       // Solicitar datos iniciales cuando se conecta
       setTimeout(() => {
         // Solución temporal: enviar mensaje directamente
@@ -68,82 +75,52 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       console.log('🔌 Evento disconnected recibido');
       setIsConnected(false);
     };
-    
+
     const handleDashboardConnected = (data: any) => {
       if (data.activeEmergencies) {
         setEmergencies(data.activeEmergencies);
-        
-        // Usar las estadísticas del servidor en lugar de calcularlas
-        if (data.total !== undefined && data.active !== undefined && 
-            data.resolved !== undefined && data.cancelled !== undefined) {
-          setStats({
-            total: data.total,
-            active: data.active,
-            attending: data.attending || 0,
-            resolved: data.resolved,
-            cancelled: data.cancelled
-          });
-        } else {
-          // Fallback: calcular desde las emergencias activas
-          updateStats(data.activeEmergencies);
-        }
       }
     };
 
     const handleEmergencyActivated = (data: any) => {
       if (data.emergency) {
         setEmergencies(prev => [...prev, data.emergency]);
-        
-        // Usar las estadísticas del servidor
-        if (data.total !== undefined && data.active !== undefined && 
-            data.resolved !== undefined && data.cancelled !== undefined) {
-          setStats({
-            total: data.total,
-            active: data.active,
-            attending: data.attending || 0,
-            resolved: data.resolved,
-            cancelled: data.cancelled
-          });
-        } else {
-          // Fallback: calcular desde las emergencias actuales
-          updateStats([...emergencies, data.emergency]);
-        }
-        
+
         // Incrementar contador de nuevas emergencias
         setNewEmergencyCount(prev => prev + 1);
-        
+
         // Mostrar notificación
         notificationService.notifyNewEmergency(data.emergency);
+
+        // Nuevo: Mostrar Toast estilo Waze
+        addToast({
+          type: 'emergency',
+          title: '🚨 NUEVA ALERTA',
+          message: `Emergencia activada en ${data.emergency.location?.address?.city || 'ubicación actual'}. Por favor atienda de inmediato.`,
+          emergency: data.emergency
+        });
       }
     };
 
     const handleEmergencyResolved = (data: any) => {
       if (data.emergency) {
-        setEmergencies(prev => 
-          prev.map(emergency => 
-            emergency.id === data.emergency.id 
-              ? data.emergency 
+        setEmergencies(prev =>
+          prev.map(emergency =>
+            emergency.id === data.emergency.id
+              ? data.emergency
               : emergency
           )
         );
-        
-        // Usar las estadísticas del servidor
-        if (data.total !== undefined && data.active !== undefined && 
-            data.resolved !== undefined && data.cancelled !== undefined) {
-          setStats({
-            total: data.total,
-            active: data.active,
-            attending: data.attending || 0,
-            resolved: data.resolved,
-            cancelled: data.cancelled
-          });
-        } else {
-          // Fallback: calcular desde las emergencias actuales
-          updateStats(emergencies.map(emergency => 
-            emergency.id === data.emergency.id 
-              ? data.emergency 
-              : emergency
-          ));
+
+        // Propagar actualización de analíticas si viene en el mensaje
+        if (data.analyticsUpdate && onEmergenciesUpdate) {
+          (emergencies as any)._analyticsUpdate = data.analyticsUpdate;
+          onEmergenciesUpdate([...emergencies]);
+        }
+
+        // Sincronizar modal de detalles si está abierto para esta emergencia
+        if (selectedEmergency && selectedEmergency.id === data.emergency.id) {
+          setSelectedEmergency(data.emergency);
         }
       }
     };
@@ -158,23 +135,14 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
           )
         );
 
-        // Usar las estadísticas del servidor
-        if (data.total !== undefined && data.active !== undefined &&
-            data.resolved !== undefined && data.cancelled !== undefined) {
-          setStats({
-            total: data.total,
-            active: data.active,
-            attending: data.attending || 0,
-            resolved: data.resolved,
-            cancelled: data.cancelled
-          });
-        } else {
-          // Fallback: calcular desde las emergencias actuales
-          updateStats(emergencies.map(emergency =>
-            emergency.id === data.emergency.id
-              ? data.emergency
-              : emergency
-          ));
+        if (data.analyticsUpdate && onEmergenciesUpdate) {
+          (emergencies as any)._analyticsUpdate = data.analyticsUpdate;
+          onEmergenciesUpdate([...emergencies]);
+        }
+
+        // Sincronizar modal
+        if (selectedEmergency && selectedEmergency.id === data.emergency.id) {
+          setSelectedEmergency(data.emergency);
         }
       }
     };
@@ -189,36 +157,32 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
           )
         );
 
-        // Usar las estadísticas del servidor
-        if (data.total !== undefined && data.active !== undefined &&
-            data.attending !== undefined && data.resolved !== undefined && data.cancelled !== undefined) {
-          setStats({
-            total: data.total,
-            active: data.active,
-            attending: data.attending || 0,
-            resolved: data.resolved,
-            cancelled: data.cancelled
-          });
-        } else {
-          // Fallback: calcular desde las emergencias actuales
-          updateStats(emergencies.map(emergency =>
-            emergency.id === data.emergency.id
-              ? data.emergency
-              : emergency
-          ));
+        if (data.analyticsUpdate && onEmergenciesUpdate) {
+          (emergencies as any)._analyticsUpdate = data.analyticsUpdate;
+          onEmergenciesUpdate([...emergencies]);
+        }
+
+        // Sincronizar modal
+        if (selectedEmergency && selectedEmergency.id === data.emergency.id) {
+          setSelectedEmergency(data.emergency);
         }
       }
     };
 
     const handleLocationUpdate = (data: any) => {
       if (data.emergency) {
-        setEmergencies(prev => 
-          prev.map(emergency => 
-            emergency.id === data.emergency.id 
-              ? data.emergency 
+        setEmergencies(prev =>
+          prev.map(emergency =>
+            emergency.id === data.emergency.id
+              ? { ...emergency, location: data.emergency.location }
               : emergency
           )
         );
+
+        // Sincronizar modal de detalles para ver movimiento en tiempo real
+        if (selectedEmergency && selectedEmergency.id === data.emergency.id) {
+          setSelectedEmergency(prev => prev ? { ...prev, location: data.emergency.location } : null);
+        }
       }
     };
 
@@ -245,6 +209,75 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
     };
   }, []); // [] para que solo se ejecute una vez al montar
 
+  useEffect(() => {
+    if (focusedEmergencyId && emergencies.length > 0) {
+      const emergencyToFocus = emergencies.find(e => e.id === focusedEmergencyId);
+      if (emergencyToFocus) {
+        setSelectedEmergency(emergencyToFocus);
+        setIsMapExpanded(true);
+        setLocalFocusTrigger(prev => prev + 1);
+        // setIsPanelExpanded(true); // Comentado: el usuario no quiere que se abra el panel de abajo
+
+        // Limpiar para poder enfocar de nuevo
+        setFocusedEmergencyId(null);
+      }
+    }
+  }, [focusedEmergencyId, focusTrigger, emergencies, setFocusedEmergencyId]); // Agregado focusTrigger a dependencias
+
+  // Ref de seguimiento para re-notificaciones (evitar bucles infinitos)
+  const lastReminderTimeRef = useRef<{ [key: string]: number }>({});
+
+  // Efecto de Re-notificación (cada 30 segundos si no es atendida)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const now = Date.now();
+      const unattended = emergencies.filter(e => e.status === 'active');
+
+      unattended.forEach(emergency => {
+        const lastTime = lastReminderTimeRef.current[emergency.id] || new Date(emergency.timestamp).getTime();
+
+        // Si han pasado más de 30 segundos desde la última notificación/creación
+        if (now - lastTime > 30000) {
+          console.log(`🔔 Re-notificando emergencia no atendida: ${emergency.id}`);
+
+          notificationService.notifyNewEmergency(emergency);
+          addToast({
+            type: 'emergency',
+            title: '⚠️ RE-NOTIFICACIÓN',
+            message: `Alerta #${emergency.id.split('_')[1]} sigue sin atención. Por favor proceda de inmediato.`,
+            emergency: emergency
+          });
+
+          lastReminderTimeRef.current[emergency.id] = now;
+        }
+
+        // 2. Alerta de Sistema (Cada 2 minutos si sigue "active" - Muy Crítico)
+        const startTime = new Date(emergency.timestamp).getTime();
+        const inactiveDuration = now - startTime;
+
+        if (inactiveDuration > 120000 && (now % 60000 < 10000)) { // Cada aprox 2 min
+          console.log(`🚨 ALERTA CRÍTICA: Emergencia ${emergency.id} sin atender por más de 2 minutos`);
+          addToast({
+            type: 'error',
+            title: '🆘 CRÍTICO: TIEMPO EXCEDIDO',
+            message: `La emergencia desde ${emergency.location?.address?.city || 'ubicación desconocida'} lleva 2 minutos sin respuesta.`,
+            emergency: emergency
+          });
+        }
+      });
+    }, 10000); // Revisar cada 10s
+
+    return () => clearInterval(interval);
+  }, [emergencies, addToast]);
+
+  // Efecto centralizado para actualizar estadísticas e historial
+  useEffect(() => {
+    updateStats(emergencies);
+    if (onEmergenciesUpdate) {
+      onEmergenciesUpdate(emergencies);
+    }
+  }, [emergencies, onEmergenciesUpdate]);
+
   const updateStats = (emergencyList: Emergency[]) => {
     setStats({
       total: emergencyList.length,
@@ -264,7 +297,9 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
   const handleViewDetails = (emergency: Emergency) => {
     setSelectedEmergency(emergency);
-    setIsModalOpen(true);
+    setLocalFocusTrigger(prev => prev + 1);
+    setIsModalOpen(false); // Asegurar que el modal no se abra
+    setIsPanelExpanded(false); // Nuevo: contraer el panel al ver una emergencia
   };
 
   const handleCloseModal = () => {
@@ -274,36 +309,81 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
   const handleOpenActions = (emergency: Emergency) => {
     setSelectedEmergency(emergency);
-    setIsActionsModalOpen(true);
+    setIsModalOpen(true);
   };
 
-  const handleCloseActions = () => {
-    setIsActionsModalOpen(false);
-    setSelectedEmergency(null);
-  };
+
 
   const handleEmergencyAction = async (action: string, data: any) => {
     try {
       console.log('Ejecutando acción:', action, data);
-      
-      // Enviar acción al servidor a través de WebSocket
+
+      // 1. Enviar acción al servidor a través de WebSocket
       const message = {
         type: `emergency_${action}`,
         emergencyId: data.emergencyId,
-        notes: data.notes,
-        operator: data.operator,
-        timestamp: data.timestamp
+        notes: data.notes || '',
+        operator: data.operator || 'Operador Dashboard',
+        timestamp: new Date().toISOString()
       };
-      
-      // Enviar mensaje al servidor
-      webSocketService.sendMessage(message);
-      
-      // Mostrar notificación de éxito
-      notificationService.showSuccess(`Emergencia ${action === 'resolve' ? 'resuelta' : action === 'cancel' ? 'cancelada' : 'atendida'} exitosamente`);
-      
+
+      try {
+        webSocketService.sendMessage(message);
+      } catch (wsError) {
+        console.warn('WebSocket no disponible, operando localmente');
+      }
+
+      // 2. Actualización Optimista Local
+      setEmergencies(prev => prev.map(e => {
+        if (e.id === data.emergencyId) {
+          const updated = { ...e };
+
+          if (action === 'resolve') {
+            updated.status = 'resolved';
+            updated.resolvedAt = new Date().toISOString();
+            updated.resolutionNotes = data.notes;
+          } else if (action === 'cancel') {
+            updated.status = 'cancelled';
+            updated.cancelledAt = new Date().toISOString();
+            updated.cancellationReason = data.notes;
+          } else if (action === 'attend') {
+            updated.status = 'attending';
+            updated.attendingAt = new Date().toISOString();
+          } else if (action === 'assign') {
+            updated.assignedOperator = data.operator;
+          }
+
+          // Sincronizar también la emergencia seleccionada si el modal está abierto
+          if (selectedEmergency && selectedEmergency.id === e.id) {
+            setSelectedEmergency(updated);
+          }
+
+          return updated;
+        }
+        return e;
+      }));
+
+      // 3. Mostrar notificación de éxito
+      const actionTexts: { [key: string]: string } = {
+        'resolve': 'resuelta',
+        'cancel': 'cancelada',
+        'attend': 'en proceso de atención',
+        'assign': 'asignada'
+      };
+
+      const successMsg = `Emergencia ${actionTexts[action] || 'actualizada'} exitosamente`;
+      notificationService.showSuccess(successMsg);
+
+      // Toast pequeño de confirmación
+      addToast({
+        type: 'success',
+        title: 'SISTEMA ACTUALIZADO',
+        message: `El estado de la emergencia ha sido cambiado a: ${action.toUpperCase()}`
+      });
+
     } catch (error) {
       console.error('Error ejecutando acción:', error);
-      notificationService.showError('Error ejecutando la acción');
+      notificationService.showError('Error al procesar la acción de emergencia');
     }
   };
 
@@ -356,252 +436,241 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   };
 
   return (
-    <div className={`space-y-6 w-full max-w-7xl mx-auto ${className}`}>
-      {/* Encabezado de la Sección */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-bold text-white mb-1">Emergencias en Tiempo Real</h2>
-          <p className="text-sm text-slate-400">Monitoreo y gestión de alertas activas</p>
+    <div className={`relative flex flex-col w-full h-full overflow-hidden ${className}`}>
+      {/* Mapa como Fondo Absoluto sin z-index para que Leaflet pane index (400-700) suba naturalmente */}
+      <div className="absolute inset-0">
+        <EmergencyMap
+          emergencies={emergencies}
+          height="100%"
+          onEmergencySelect={handleViewDetails}
+          onManageEmergency={handleOpenActions}
+          focusEmergencyId={selectedEmergency?.id}
+          focusTrigger={localFocusTrigger}
+        />
+        {/* Viñeta Oscura Sutil (Vignette) adaptada al modo */}
+        {isDarkMode ? (
+          <>
+            <div className="absolute inset-0 shadow-[inset_0_0_120px_40px_rgba(0,0,0,0.8)] pointer-events-none z-[450]"></div>
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-transparent to-slate-950/90 pointer-events-none z-[450]"></div>
+          </>
+        ) : (
+          <>
+            <div className="absolute inset-0 shadow-[inset_0_0_100px_30px_rgba(0,0,0,0.3)] pointer-events-none z-[450]"></div>
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-900/20 via-transparent to-slate-900/40 pointer-events-none z-[450]"></div>
+          </>
+        )}
+      </div>
+
+      {/* Contenedor Flotante de la UI z-[500] (debajo de popups 700 y tooltips 650) */}
+      <div className="absolute inset-0 flex flex-col pointer-events-none p-4 overflow-hidden z-[500]">
+
+        {/* Encabezado Flotante */}
+        <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 pointer-events-auto backdrop-blur-3xl p-4 rounded-[2rem] border shadow-[0_10px_40px_rgba(0,0,0,0.15)] shrink-0 transition-all duration-300 ${isDarkMode
+          ? 'bg-white/[0.02] border-white/10'
+          : 'bg-white/[0.05] border-white/60'
+          }`}>
+          <div>
+            <h2 className={`text-lg font-bold mb-0.5 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Emergencias en Tiempo Real</h2>
+            <p className={`text-xs ${isDarkMode ? 'text-slate-300' : 'text-slate-500'}`}>Monitoreo y gestión de alertas</p>
+          </div>
+          <div className="flex items-center space-x-3 mt-4 sm:mt-0">
+            {/* Botón de Notificaciones Nuevas */}
+            {newEmergencyCount > 0 && (
+              <button
+                onClick={handleViewAllNewEmergencies}
+                className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-semibold animate-pulse flex items-center space-x-2"
+              >
+                <span>🚨</span>
+                <span>Ver {newEmergencyCount} Nueva{newEmergencyCount > 1 ? 's' : ''}</span>
+              </button>
+            )}
+
+            <div className={`w-3 h-3 rounded-full ${isConnected ? 'bg-green-400' : 'bg-red-400'}`}></div>
+            <span className={`text-sm font-medium ${isConnected ? 'text-green-400' : 'text-red-400'}`}>
+              {isConnected ? 'Conectado' : 'Desconectado'}
+            </span>
+          </div>
         </div>
-        <div className="flex items-center space-x-3">
-          {/* Botón de Notificaciones Nuevas */}
-          {newEmergencyCount > 0 && (
-            <button
-              onClick={handleViewAllNewEmergencies}
-              className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-semibold animate-pulse flex items-center space-x-2"
+
+        {/* Estadísticas en Tiempo Real Flotantes */}
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 pointer-events-auto shrink-0 mb-4">
+          {[
+            { id: 'total', label: 'Total', value: stats.total, color: 'slate' },
+            { id: 'active', label: 'Activas', value: stats.active, color: 'red' },
+            { id: 'attending', label: 'Atendiendo', value: stats.attending, color: 'orange' },
+            { id: 'resolved', label: 'Resueltas', value: stats.resolved, color: 'green' },
+            { id: 'cancelled', label: 'Canceladas', value: stats.cancelled, color: 'slate' }
+          ].map((stat) => (
+            <div
+              key={stat.id}
+              className={`backdrop-blur-3xl rounded-3xl p-4 border transition-all duration-500 cursor-pointer group shadow-[0_8px_32px_rgba(0,0,0,0.05)] relative overflow-hidden ${isDarkMode
+                ? 'bg-white/[0.01] border-white/5 hover:bg-white/[0.05] hover:border-white/20'
+                : 'bg-white/[0.05] border-white/40 hover:bg-white/[0.15]'
+                } ${stat.color === 'red' ? 'hover:shadow-red-500/5' :
+                  stat.color === 'orange' ? 'hover:shadow-orange-500/5' :
+                    stat.color === 'green' ? 'hover:shadow-green-500/5' : ''
+                }`}
+              onClick={() => onViewHistory && onViewHistory(stat.id === 'total' ? undefined : stat.id)}
             >
-              <span>🚨</span>
-              <span>Ver {newEmergencyCount} Nueva{newEmergencyCount > 1 ? 's' : ''}</span>
-            </button>
-          )}
-          
-          <div className={`w-3 h-3 rounded-full ${isConnected ? 'bg-green-400' : 'bg-red-400'}`}></div>
-          <span className={`text-sm font-medium ${isConnected ? 'text-green-400' : 'text-red-400'}`}>
-            {isConnected ? 'Conectado' : 'Desconectado'}
-          </span>
-        </div>
-      </div>
-
-      {/* Estadísticas en Tiempo Real */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div 
-          className="bg-white/5 backdrop-blur-sm rounded-xl p-6 border border-white/10 shadow-xl hover:bg-white/10 hover:border-white/20 transition-all duration-200 cursor-pointer group"
-          onClick={() => onViewHistory && onViewHistory()}
-        >
-          <div className="text-center">
-            <p className="text-slate-400 text-sm font-medium mb-2 group-hover:text-white transition-colors">Total</p>
-            <p className="text-3xl font-bold text-white group-hover:scale-105 transition-transform">{stats.total}</p>
-            <p className="text-xs text-slate-500 mt-2 group-hover:text-slate-400 transition-colors">Click para ver historial</p>
-          </div>
-        </div>
-        <div 
-          className="bg-white/5 backdrop-blur-sm rounded-xl p-6 border border-white/10 shadow-xl hover:bg-red-500/10 hover:border-red-500/20 transition-all duration-200 cursor-pointer group"
-          onClick={() => onViewHistory && onViewHistory('active')}
-        >
-          <div className="text-center">
-            <p className="text-slate-400 text-sm font-medium mb-2 group-hover:text-red-400 transition-colors">Activas</p>
-            <p className="text-3xl font-bold text-red-400 group-hover:scale-105 transition-transform">{stats.active}</p>
-            <p className="text-xs text-slate-500 mt-2 group-hover:text-red-400/70 transition-colors">Click para ver activas</p>
-          </div>
-        </div>
-        <div
-          className="bg-white/5 backdrop-blur-sm rounded-xl p-6 border border-white/10 shadow-xl hover:bg-orange-500/10 hover:border-orange-500/20 transition-all duration-200 cursor-pointer group"
-          onClick={() => onViewHistory && onViewHistory('attending')}
-        >
-          <div className="text-center">
-            <p className="text-slate-400 text-sm font-medium mb-2 group-hover:text-orange-400 transition-colors">Atendiendo</p>
-            <p className="text-3xl font-bold text-orange-400 group-hover:scale-105 transition-transform">{stats.attending}</p>
-            <p className="text-xs text-slate-500 mt-2 group-hover:text-orange-400/70 transition-colors">Click para ver en atención</p>
-          </div>
-        </div>
-        <div 
-          className="bg-white/5 backdrop-blur-sm rounded-xl p-6 border border-white/10 shadow-xl hover:bg-green-500/10 hover:border-green-500/20 transition-all duration-200 cursor-pointer group"
-          onClick={() => onViewHistory && onViewHistory('resolved')}
-        >
-          <div className="text-center">
-            <p className="text-slate-400 text-sm font-medium mb-2 group-hover:text-green-400 transition-colors">Resueltas</p>
-            <p className="text-3xl font-bold text-green-400 group-hover:scale-105 transition-transform">{stats.resolved}</p>
-            <p className="text-xs text-slate-500 mt-2 group-hover:text-green-400/70 transition-colors">Click para ver resueltas</p>
-          </div>
-        </div>
-        <div 
-          className="bg-white/5 backdrop-blur-sm rounded-xl p-6 border border-white/10 shadow-xl hover:bg-slate-500/10 hover:border-slate-500/20 transition-all duration-200 cursor-pointer group"
-          onClick={() => onViewHistory && onViewHistory('cancelled')}
-        >
-          <div className="text-center">
-            <p className="text-slate-400 text-sm font-medium mb-2 group-hover:text-slate-300 transition-colors">Canceladas</p>
-            <p className="text-3xl font-bold text-slate-400 group-hover:scale-105 transition-transform">{stats.cancelled}</p>
-            <p className="text-xs text-slate-500 mt-2 group-hover:text-slate-300/70 transition-colors">Click para ver canceladas</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Lista de Emergencias */}
-      <div className="bg-white/5 backdrop-blur-sm rounded-3xl border border-white/10 overflow-hidden shadow-2xl">
-        <div className="px-8 py-6 border-b border-white/10 bg-white/5">
-          <h3 className="text-xl font-semibold text-white">Emergencias Activas</h3>
-        </div>
-        
-        <div className="p-8">
-          {emergencies.filter(e => e.status === 'active' || e.status === 'attending').length === 0 ? (
-            <div className="text-center py-16">
-              <div className="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6 border border-green-500/30">
-                <span className="text-4xl">✅</span>
+              <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
+              <div className="text-center">
+                <p className={`text-xs font-medium mb-1 transition-colors ${isDarkMode ? 'text-slate-300' : 'text-slate-500'
+                  } ${stat.color === 'red' ? 'group-hover:text-red-500' :
+                    stat.color === 'orange' ? 'group-hover:text-orange-500' :
+                      stat.color === 'green' ? 'group-hover:text-green-500' : 'group-hover:text-blue-500'
+                  }`}>
+                  {stat.label}
+                </p>
+                <p className={`text-xl font-bold transition-transform group-hover:scale-105 ${stat.color === 'red' ? 'text-red-500' :
+                  stat.color === 'orange' ? 'text-orange-500' :
+                    stat.color === 'green' ? 'text-green-500' :
+                      (isDarkMode ? 'text-white' : 'text-slate-900')
+                  }`}>
+                  {stat.value}
+                </p>
               </div>
-              <h3 className="text-xl font-semibold text-white mb-3">No hay emergencias activas</h3>
-              <p className="text-slate-400 text-lg">El sistema está funcionando normalmente</p>
             </div>
-          ) : (
-            <div className="space-y-6">
-              {emergencies
-                .filter(e => e.status === 'active' || e.status === 'attending')
-                .map((emergency) => (
-                  <div key={emergency.id} className="bg-white/5 rounded-2xl p-6 border border-white/10 hover:bg-white/10 transition-all duration-200">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center space-x-4 mb-4">
-                          <span className="text-3xl">{getStatusIcon(emergency.status)}</span>
-                          <div>
-                            <h4 className="text-white font-bold text-lg">
-                              Emergencia #{emergency.id.split('_')[1]}
-                            </h4>
-                            <p className="text-slate-400 text-sm">
-                              Activada: {formatTime(emergency.activatedAt)}
-                            </p>
-                          </div>
-                        </div>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-sm">
-                          <div className="bg-white/5 rounded-xl p-4 border border-white/10">
-                            <p className="text-slate-400 font-medium mb-2">Tipo de Activación</p>
-                            <p className="text-white font-semibold">{emergency.triggerType}</p>
-                          </div>
-                          <div className="bg-white/5 rounded-xl p-4 border border-white/10">
-                            <p className="text-slate-400 font-medium mb-2">Tiempo Transcurrido</p>
-                            <p className="text-red-400 font-mono font-bold text-lg">
-                              {getElapsedTime(emergency.activatedAt)}
-                            </p>
-                          </div>
-                          {emergency.location && (
-                            <div className="bg-white/5 rounded-xl p-4 border border-white/10">
-                              <p className="text-slate-400 font-medium mb-2">Ubicación</p>
-                              <p className="text-white font-mono text-sm">
-                                {emergency.location.latitude?.toFixed(6)}, {emergency.location.longitude?.toFixed(6)}
-                              </p>
-                            </div>
-                          )}
+          ))}
+        </div>
 
-                          {/* Información del Perfil del Usuario */}
-                          {emergency.userProfile && Object.keys(emergency.userProfile).length > 0 && (
-                            <div className="bg-white/5 rounded-xl p-4 border border-white/10">
-                              <p className="text-slate-400 font-medium mb-2">👤 Usuario</p>
-                              <div className="space-y-1">
-                                {emergency.userProfile.firstName && emergency.userProfile.lastName ? (
-                                  <p className="text-white font-semibold text-sm">
-                                    {emergency.userProfile.firstName} {emergency.userProfile.lastName}
-                                  </p>
-                                ) : emergency.userProfile.fullName ? (
-                                  <p className="text-white font-semibold text-sm">
-                                    {emergency.userProfile.fullName}
-                                  </p>
-                                ) : null}
-                                {emergency.userProfile.documentNumber && (
-                                  <p className="text-white font-mono text-xs">
-                                    CI: {emergency.userProfile.documentNumber}
-                                  </p>
-                                )}
-                                {emergency.userProfile.phoneNumber && (
-                                  <p className="text-white font-mono text-xs">
-                                    📞 {emergency.userProfile.phoneNumber}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          )}
+        {/* Espaciador flexible para mantener panel al fondo */}
+        <div className="flex-1 min-h-[20px]"></div>
 
-                          {/* Contacto de Emergencia del Perfil */}
-                          {emergency.userProfile?.emergencyContactName && (
-                            <div className="bg-orange-500/10 rounded-xl p-4 border border-orange-500/20">
-                              <p className="text-orange-400 font-medium mb-2">🚨 Contacto Emergencia</p>
-                              <div className="space-y-1">
-                                <p className="text-white font-semibold text-sm">
-                                  {emergency.userProfile.emergencyContactName}
-                                </p>
-                                {emergency.userProfile.emergencyContactPhone && (
-                                  <p className="text-white font-mono text-xs">
-                                    📞 {emergency.userProfile.emergencyContactPhone}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          )}
+        {/* Panel de Alertas Activas (Flotante Expandible en la base) - Diseño Ultra-Transparente */}
+        <div className={`mt-auto w-full backdrop-blur-sm border rounded-[2rem] shadow-[0_20px_80px_rgba(0,0,0,0.15)] flex flex-col overflow-hidden pointer-events-auto transition-all duration-700 ease-in-out relative ${isDarkMode
+          ? 'bg-black/5 border-white/5'
+          : 'bg-white/5 border-white/10'
+          } ${isPanelExpanded ? 'max-h-[110px]' : 'max-h-[48px]'}`}>
 
-                          {/* Solo mostrar si hay contactos SMS válidos */}
-                          {emergency.contacts && emergency.contacts.filter(c => c.phone && c.phone.trim() !== '').length > 0 && (
-                            <div className="bg-white/5 rounded-xl p-4 border border-white/10">
-                              <p className="text-slate-400 font-medium mb-2">Contactos SMS</p>
-                              <p className="text-white font-semibold">
-                                {emergency.contacts.filter(c => c.phone && c.phone.trim() !== '').length} notificados
-                              </p>
-                            </div>
-                          )}
+          {/* Header del Panel */}
+          <div
+            onClick={() => setIsPanelExpanded(!isPanelExpanded)}
+            className={`w-full px-6 py-2 flex flex-row items-center justify-between border-b relative overflow-hidden cursor-pointer transition-all duration-300 shrink-0 h-[48px] ${isDarkMode
+              ? 'text-white border-white/5 bg-white/[0.01] hover:bg-white/[0.03]'
+              : 'text-slate-900 border-slate-200/10 bg-white/[0.01] hover:bg-white/[0.05]'
+              }`}
+          >
+            {emergencies.filter(e => e.status === 'active' || e.status === 'attending').length > 0 && (
+              <div className="absolute inset-0 bg-red-500/5 animate-pulse pointer-events-none"></div>
+            )}
+
+            <div className="flex items-center space-x-3 relative z-10 w-full lg:w-auto">
+              <span className="text-lg animate-pulse">🚨</span>
+              <span className="font-medium text-sm hidden sm:block">Alertas Activas</span>
+              <span className="bg-red-500/20 text-red-500 py-1 px-3 rounded-full text-[10px] font-bold border border-red-500/20 whitespace-nowrap">
+                {emergencies.filter(e => e.status === 'active' || e.status === 'attending').length} en curso
+              </span>
+            </div>
+
+            {/* Icono de Expandir/Contraer */}
+            <div className="relative z-10 text-slate-400 hover:text-white transition-colors">
+              <svg
+                className={`w-6 h-6 transform transition-transform duration-300 ${isPanelExpanded ? 'rotate-180' : ''}`}
+                fill="none" viewBox="0 0 24 24" stroke="currentColor"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+              </svg>
+            </div>
+          </div>
+
+          <div className="p-2 w-full overflow-y-auto custom-scrollbar">
+            {emergencies.filter(e => e.status === 'active' || e.status === 'attending').length === 0 ? (
+              <div className="text-center py-8 flex flex-col items-center justify-center">
+                <div className="w-14 h-14 bg-green-500/10 rounded-full flex items-center justify-center mb-4 border border-green-500/20">
+                  <span className="text-2xl opacity-60">✅</span>
+                </div>
+                <h3 className={`text-base font-semibold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Sin emergencias activas</h3>
+                <p className={`${isDarkMode ? 'text-slate-400' : 'text-slate-500'} text-sm`}>El sistema está funcionando normalmente.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {emergencies
+                  .filter(e => e.status === 'active' || e.status === 'attending')
+                  .map((emergency) => (
+                    <div
+                      key={emergency.id}
+                      onClick={() => handleViewDetails(emergency)}
+                      className={`group flex flex-col lg:flex-row lg:items-center justify-between backdrop-blur-[2px] border rounded-xl p-2 transition-all duration-500 w-full relative overflow-hidden cursor-pointer ${isDarkMode
+                        ? 'bg-white/[0.01] border-white/5 hover:bg-white/[0.03]'
+                        : 'bg-white/[0.01] border-white/10 hover:bg-white/[0.04]'
+                        }`}
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
+
+
+                      {/* Info Básica */}
+                      <div className="flex items-center space-x-3 lg:mb-0 w-full lg:w-auto min-w-0">
+                        <span className={`text-sm p-0.5 rounded-md border shadow-inner hidden sm:block shrink-0 ${isDarkMode ? 'bg-black/30 border-white/10' : 'bg-slate-100 border-slate-200'
+                          }`}>
+                          {getStatusIcon(emergency.status)}
+                        </span>
+                        <div className="flex items-center space-x-2 min-w-0 truncate">
+                          <h4 className={`font-bold text-sm shrink-0 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                            #{emergency.id.split('_')[1]}
+                          </h4>
+                          <span className={`${isDarkMode ? 'text-slate-600' : 'text-slate-300'}`}>|</span>
+                          <p className={`text-xs truncate ${isDarkMode ? 'text-slate-300' : 'text-slate-500'}`}>
+                            <span className="font-medium">{emergency.userProfile?.name || 'Invitado'}</span>
+                            <span className="mx-1 opacity-50">•</span>
+                            <span>{emergency.location?.address?.city || 'Localizando...'}</span>
+                          </p>
+                          <span className={`shrink-0 px-2 py-0.5 rounded-full text-[9px] font-bold ${getStatusColor(emergency.status)} bg-black/40 border border-white/10 hidden md:inline-block outline outline-1 outline-white/5`}>
+                            {emergency.status.toUpperCase()}
+                          </span>
                         </div>
                       </div>
-                      
-                      <div className="flex flex-col items-end space-y-4 ml-6">
-                        <span className={`px-4 py-2 rounded-full text-sm font-bold ${getStatusColor(emergency.status)} bg-white/10 border border-white/20`}>
-                          {emergency.status.toUpperCase()}
-                        </span>
-                                                 <button 
-                           onClick={() => handleViewDetails(emergency)}
-                           className="bg-blue-500/20 hover:bg-blue-500/30 px-6 py-3 rounded-xl border border-blue-500/30 transition-all duration-200 text-blue-400 text-sm font-medium hover:scale-105"
-                         >
-                           Ver Detalles
-                         </button>
-                         <button 
-                           onClick={() => handleOpenActions(emergency)}
-                           className="bg-purple-500/20 hover:bg-purple-500/30 px-6 py-3 rounded-xl border border-purple-500/30 transition-all duration-200 text-purple-400 text-sm font-medium hover:scale-105"
-                         >
-                           Gestionar
-                         </button>
+
+                      {/* Acciones Rápidas */}
+                      <div className="flex items-center space-x-2 w-full lg:w-auto justify-end relative z-10">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleViewDetails(emergency);
+                          }}
+                          className={`flex-1 lg:flex-none px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all border ${isDarkMode
+                            ? 'bg-white/5 hover:bg-white/10 text-white border-white/5'
+                            : 'bg-slate-100/50 hover:bg-slate-200/50 text-slate-700 border-slate-300/30'
+                            }`}
+                        >
+                          DETALLES
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenActions(emergency);
+                          }}
+                          className="flex-1 lg:flex-none px-3 py-1 bg-blue-500/80 hover:bg-blue-600 text-white rounded-lg text-[10px] font-bold transition-all"
+                        >
+                          GESTIONAR
+                        </button>
                       </div>
                     </div>
-                  </div>
-                ))}
-            </div>
-          )}
+                  ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Botón de Reconexión */}
       {!isConnected && (
-        <div className="text-center">
-          <button 
+        <div className="absolute top-20 left-1/2 -translate-x-1/2 z-[600]">
+          <button
             onClick={() => webSocketService.reconnect()}
-            className="bg-red-500/20 hover:bg-red-500/30 px-8 py-4 rounded-2xl border border-red-500/30 transition-all duration-200 text-red-400 font-semibold text-lg hover:scale-105"
+            className="bg-red-500/20 hover:bg-red-500/30 backdrop-blur-md px-6 py-3 rounded-xl border border-red-500/30 transition-all duration-200 text-red-400 font-bold shadow-2xl hover:scale-105"
           >
-            🔄 Reconectar
+            🔄 Reconectar Servidor
           </button>
         </div>
       )}
 
-             {/* Modal de Detalles de Emergencia */}
-       <EmergencyDetailsModal
-         emergency={selectedEmergency}
-         isOpen={isModalOpen}
-         onClose={handleCloseModal}
-         onAction={handleEmergencyAction}
-       />
-
-       {/* Modal de Acciones de Emergencia */}
-       {selectedEmergency && (
-         <EmergencyActions
-           emergency={selectedEmergency}
-           isOpen={isActionsModalOpen}
-           onAction={handleEmergencyAction}
-           onClose={handleCloseActions}
-         />
-       )}
+      {/* Modal de Detalles de Emergencia */}
+      <EmergencyDetailsModal
+        emergency={selectedEmergency}
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        onAction={handleEmergencyAction}
+      />
     </div>
   );
 };

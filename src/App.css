@@ -3,12 +3,15 @@
   0% {
     transform: translate(0px, 0px) scale(1);
   }
+
   33% {
     transform: translate(30px, -50px) scale(1.1);
   }
+
   66% {
     transform: translate(-20px, 20px) scale(0.9);
   }
+
   100% {
     transform: translate(0px, 0px) scale(1);
   }
@@ -101,10 +104,12 @@
     transform: scale(1);
     opacity: 1;
   }
+
   50% {
     transform: scale(1.1);
     opacity: 0.7;
   }
+
   100% {
     transform: scale(1);
     opacity: 1;
@@ -113,4 +118,101 @@
 
 .marker-active {
   animation: emergency-pulse 2s infinite;
+}
+
+/* ======================================================
+   Ghost Glass: Dropdown / Select option theming
+   Forces native browser dropdowns to respect dark/light
+   ====================================================== */
+
+/* Dark mode: force dark color-scheme so browser options are dark */
+.dark select {
+  color-scheme: dark;
+}
+
+.dark select option {
+  background-color: rgb(15, 23, 42);
+  color: #cbd5e1;
+}
+
+/* Light mode: options go crisp white */
+select option {
+  background-color: #ffffff;
+  color: #1e293b;
+}
+
+/* Ghost Glass scrollbar in light mode */
+body:not(.dark) .custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.08);
+  border-radius: 4px;
+}
+
+body:not(.dark) .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 4px;
+}
+
+body:not(.dark) .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
+
+/* Animaciones para Notificaciones Toast */
+@keyframes slide-in-right {
+  0% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pulse-slow {
+
+  0%,
+  100% {
+    opacity: 0.05;
+  }
+
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes progress-bar {
+  0% {
+    width: 100%;
+  }
+
+  100% {
+    width: 0%;
+  }
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 2s infinite ease-in-out;
+}
+
+.animate-progress-bar {
+  animation: progress-bar 5s linear forwards;
 }

@@ -1,168 +1,145 @@
 import React, { useState, useEffect } from 'react';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import { UserProvider, useUser } from './contexts/UserContext';
+import Sidebar, { SidebarItem } from './components/Sidebar';
 import EmergencyDashboard from './components/EmergencyDashboard';
 import UserManagement from './components/UserManagement';
 import AuditLogs from './components/AuditLogs';
 import NotificationBell from './components/NotificationBell';
 import ConnectionStatus from './components/ConnectionStatus';
 import Login from './components/Login';
+import { NotificationProvider, useNotifications } from './contexts/NotificationContext';
+import { ToastContainer } from './components/Toast';
 import './App.css';
 
-// Iconos simulados (en un proyecto real usarías lucide-react)
-const PowerOff = () => <span className="text-white text-xl">⏻</span>;
+const PowerOff = ({ isDarkMode }: { isDarkMode: boolean }) => (
+  <span className={`${isDarkMode ? 'text-white' : 'text-red-600'} text-xl transition-colors`}>⏻</span>
+);
 const Moon = () => <span className="text-xl">🌙</span>;
 const Sun = () => <span className="text-xl">☀️</span>;
-
-type AppView = 'dashboard' | 'users' | 'audit';
+const MenuIcon = () => (
+  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+  </svg>
+);
 
 const AppContent: React.FC = () => {
   const { isDarkMode, toggleTheme } = useTheme();
   const { currentUser, logout, hasPermission } = useUser();
-  
-  const [currentView, setCurrentView] = useState<AppView>('dashboard');
+  const { focusedEmergencyId } = useNotifications();
 
-  const getThemeClasses = (isDarkMode: boolean) => {
-    return {
-      bgPrimary: isDarkMode ? 'bg-gray-900' : 'bg-gradient-to-br from-slate-50 to-slate-100',
-      bgSecondary: isDarkMode ? 'bg-gray-800' : 'bg-white/80',
-      bgTertiary: isDarkMode ? 'bg-gray-700' : 'bg-white/60',
-      textPrimary: isDarkMode ? 'text-white' : 'text-gray-900',
-      textSecondary: isDarkMode ? 'text-gray-300' : 'text-gray-600',
-      borderPrimary: isDarkMode ? 'border-gray-700' : 'border-gray-200'
-    };
-  };
+  // Unified view state
+  const [currentView, setCurrentView] = useState<SidebarItem>('live');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Mobile state
 
-  const classes = getThemeClasses(isDarkMode);
+  // Auto-switch to live view when an emergency is focused
+  useEffect(() => {
+    if (focusedEmergencyId) {
+      setCurrentView('live');
+    }
+  }, [focusedEmergencyId]);
 
-  // Mostrar login si no está autenticado
   if (!currentUser) {
     return <Login />;
   }
 
-  // Mostrar dashboard si está autenticado
+  // Determine what to render based on currentView
+  const renderContent = () => {
+    switch (currentView) {
+      case 'users':
+        return hasPermission('users.view') ? <UserManagement onBack={() => setCurrentView('live')} /> : <div>Acceso denegado</div>;
+      case 'audit':
+        return hasPermission('system.audit') ? <AuditLogs onBack={() => setCurrentView('live')} /> : <div>Acceso denegado</div>;
+      case 'live':
+      case 'map':
+      case 'analytics':
+      case 'history':
+        // Let EmergencyDashboard handle the specific sub-views
+        return <EmergencyDashboard viewMode={currentView} setViewMode={(v) => setCurrentView(v as SidebarItem)} />;
+      default:
+        return <EmergencyDashboard viewMode="live" setViewMode={(v) => setCurrentView(v as SidebarItem)} />;
+    }
+  };
+
   return (
-    <div className={`min-h-screen ${isDarkMode ? 'bg-gray-900' : 'bg-gradient-to-br from-slate-900 via-gray-900 to-black'} font-montserrat`}>
-      {/* Header Principal */}
-      <header className={`fixed top-0 left-0 right-0 z-50 ${isDarkMode ? 'bg-gray-800' : 'bg-white/5'} backdrop-blur-sm border-b ${isDarkMode ? 'border-gray-700' : 'border-white/10'}`}>
-        <div className="max-w-full mx-auto px-6 py-3">
-          <div className="flex justify-between items-center gap-6">
-            {/* Título y Subtítulo */}
-            <div className="flex-shrink-0">
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-cyan-400 via-pink-400 to-fuchsia-500 bg-clip-text text-transparent mb-0.5 break-words">
-                Sistema de Emergencias
+    <div className={`flex h-screen overflow-hidden font-montserrat transition-colors duration-500 relative ${isDarkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}>
+
+      {/* Dynamic App Background (Visible through Glass) */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+        <div className={`absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full opacity-20 blur-[120px] animate-pulse ${isDarkMode ? 'bg-blue-600/30' : 'bg-blue-400/20'}`}></div>
+        <div className={`absolute bottom-[-5%] right-[-5%] w-[40%] h-[40%] rounded-full opacity-10 blur-[100px] animate-blob animation-delay-2000 ${isDarkMode ? 'bg-purple-600/20' : 'bg-purple-400/10'}`}></div>
+        {/* Subtle Grid Pattern */}
+        <div className="absolute inset-0 opacity-[0.02] bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]"></div>
+      </div>
+
+
+      {/* Sidebar Integrado */}
+      <Sidebar
+        currentView={currentView}
+        onNavigate={setCurrentView}
+        isOpen={isSidebarOpen}
+        setIsOpen={setIsSidebarOpen}
+      />
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden relative z-10">
+
+        {/* Header Superior Glassmorphism */}
+        <header className={`sticky top-0 z-[1000] px-6 h-16 flex items-center justify-between border-b transition-all duration-300
+          ${isDarkMode ? 'bg-white/[0.01] border-white/5' : 'bg-white/20 border-slate-200/50'} backdrop-blur-3xl shadow-xl shadow-black/5`}>
+
+          <div className="flex items-center gap-3">
+            {/* Hamburger (Mobile Only) */}
+            <button
+              onClick={() => setIsSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-lg hover:bg-slate-500/10 transition-colors"
+            >
+              <MenuIcon />
+            </button>
+
+            {/* Title / Breadcrumb (Desktop) */}
+            <div className="hidden sm:block">
+              <h1 className="text-xl font-bold bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
+                Command Center
               </h1>
-              <p className={`${isDarkMode ? 'text-gray-300' : 'text-slate-400'} text-sm font-medium`}>Panel de Control en Tiempo Real</p>
-            </div>
-            
-            {/* Central: Controles y Navegación */}
-            <div className="flex items-center space-x-4 flex-1 justify-center">
-              {/* Estado de Conexión */}
-              <ConnectionStatus />
-              
-              {/* Divider */}
-              <div className="w-px h-8 bg-white/10"></div>
-              
-              {/* Navegación de Administración */}
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={() => setCurrentView('dashboard')}
-                  className={`px-4 py-2 rounded-lg transition-colors text-sm ${
-                    currentView === 'dashboard'
-                      ? 'bg-blue-500 text-white'
-                      : `${classes.bgSecondary} ${classes.textSecondary} hover:${classes.textPrimary}`
-                  }`}
-                  title="Dashboard Principal"
-                >
-                  📊 Dashboard
-                </button>
-
-                {hasPermission('users.view') && (
-                  <button
-                    onClick={() => setCurrentView('users')}
-                    className={`px-4 py-2 rounded-lg transition-colors text-sm ${
-                      currentView === 'users'
-                        ? 'bg-purple-500 text-white'
-                        : `${classes.bgSecondary} ${classes.textSecondary} hover:${classes.textPrimary}`
-                    }`}
-                    title="Gestión de Usuarios"
-                  >
-                    👥 Usuarios
-                  </button>
-                )}
-
-                {hasPermission('system.audit') && (
-                  <button
-                    onClick={() => setCurrentView('audit')}
-                    className={`px-4 py-2 rounded-lg transition-colors text-sm ${
-                      currentView === 'audit'
-                        ? 'bg-yellow-500 text-white'
-                        : `${classes.bgSecondary} ${classes.textSecondary} hover:${classes.textPrimary}`
-                    }`}
-                    title="Logs de Auditoría"
-                  >
-                    📋 Logs
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Derecha: Usuario y Acciones */}
-            <div className="flex items-center space-x-4 flex-shrink-0">
-              {/* Campanita de Notificaciones */}
-              <NotificationBell />
-              
-              {/* Botón de Tema */}
-              <button
-                onClick={toggleTheme}
-                className={`p-2.5 rounded-lg ${isDarkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-white/10 hover:bg-white/20'} transition-colors`}
-                title={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              >
-                {isDarkMode ? <Sun /> : <Moon />}
-              </button>
-              
-              {/* Divider */}
-              <div className="w-px h-8 bg-white/10"></div>
-
-              {/* Información del Usuario */}
-              <div className="flex items-center space-x-2 bg-blue-500/20 px-3 py-2 rounded-lg border border-blue-500/30">
-                <div className="text-lg">{currentUser.avatar || '👤'}</div>
-                <div className="text-left">
-                  <div className="text-blue-300 text-xs font-medium">
-                    {currentUser.firstName} {currentUser.lastName}
-                  </div>
-                  <div className="text-blue-400 text-xs">
-                    {currentUser.role}
-                  </div>
-                </div>
-              </div>
-              
-              {/* Botón de Cerrar Sesión */}
-              <button
-                onClick={logout}
-                className="flex items-center justify-center space-x-2 bg-red-500/20 px-3 py-2 rounded-lg border border-red-500/30 hover:bg-red-500/30 transition-colors"
-                title="Cerrar sesión"
-              >
-                <PowerOff />
-                <span className="text-red-300 text-xs font-medium">Salir</span>
-              </button>
             </div>
           </div>
-        </div>
-      </header>
 
-      {/* Contenido Principal */}
-      <main className="max-w-full mx-auto px-4 py-6 pt-24">
-        <div className="w-full">
-          {currentView === 'dashboard' && <EmergencyDashboard />}
-          {currentView === 'users' && hasPermission('users.view') && (
-            <UserManagement onBack={() => setCurrentView('dashboard')} />
-          )}
-          {currentView === 'audit' && hasPermission('system.audit') && (
-            <AuditLogs onBack={() => setCurrentView('dashboard')} />
-          )}
-        </div>
-      </main>
+          {/* Right Header Controls */}
+          <div className="flex items-center space-x-3 sm:space-x-4">
+            <NotificationBell />
+
+            <div className="w-px h-6 bg-slate-500/20"></div>
+
+            <button
+              onClick={toggleTheme}
+              className={`p-2 rounded-lg transition-colors ${isDarkMode ? 'hover:bg-gray-800 text-yellow-400' : 'hover:bg-slate-100 text-slate-600'}`}
+              title="Cambiar tema"
+            >
+              {isDarkMode ? <Sun /> : <Moon />}
+            </button>
+
+            <div className="w-px h-6 bg-slate-500/20"></div>
+
+            <button
+              onClick={logout}
+              className={`p-2 rounded-lg transition-colors ${isDarkMode ? 'text-red-500 hover:bg-red-500/10' : 'text-red-600 hover:bg-red-50'}`}
+              title="Cerrar sesión"
+            >
+              <PowerOff isDarkMode={isDarkMode} />
+            </button>
+          </div>
+        </header>
+
+        {/* Contenido Dinámico de la Página con Scroll */}
+        <main className="flex-1 relative flex flex-col w-full h-full overflow-hidden">
+          <div className={`flex-1 relative overflow-y-auto overflow-x-hidden ${currentView === 'live' ? 'p-0' : 'p-4 sm:p-6 lg:p-8'} custom-scrollbar`}>
+            <div className={`${currentView === 'live' ? 'absolute inset-0 flex flex-col' : 'flex-1 flex flex-col max-w-7xl mx-auto w-full min-h-full'}`}>
+              {renderContent()}
+            </div>
+          </div>
+        </main>
+      </div>
     </div>
   );
 };
@@ -171,10 +148,14 @@ const App: React.FC = () => {
   return (
     <ThemeProvider>
       <UserProvider>
-        <AppContent />
+        <NotificationProvider>
+          <AppContent />
+          <ToastContainer />
+        </NotificationProvider>
       </UserProvider>
     </ThemeProvider>
   );
 };
 
 export default App;
+

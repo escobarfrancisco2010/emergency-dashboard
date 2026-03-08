@@ -13,6 +13,13 @@ export interface Emergency {
   resolutionNotes?: string;
   cancelledAt?: string;
   cancellationReason?: string;
+  attendingAt?: string;
+  assignedOperator?: string;
+  comments?: {
+    text: string;
+    operator: string;
+    timestamp: string;
+  }[];
 }
 
 export interface WebSocketMessage {
@@ -42,7 +49,7 @@ class WebSocketService {
   constructor() {
     // Intentar conectar inmediatamente
     this.connect();
-    
+
     // También intentar conectar después de un delay para asegurar que el servidor esté listo
     setTimeout(() => {
       if (!this.isConnected()) {
@@ -58,15 +65,15 @@ class WebSocketService {
     }
 
     this.isConnecting = true;
-    
+
     try {
       // Detectar si estamos en HTTPS/WSS o HTTP/WS
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      
+
       // Conectar al endpoint del dashboard
       const wsUrl = process.env.NODE_ENV === 'production'
         ? `${protocol}//${window.location.host}/dashboard`
-        : 'ws://localhost:3000/dashboard';
+        : 'ws://localhost:3001/dashboard';
 
       console.log('🔧 Contexto de conexión:', {
         NODE_ENV: process.env.NODE_ENV,
@@ -76,10 +83,10 @@ class WebSocketService {
         wsUrl: wsUrl,
         windowLocation: window.location.host
       });
-      
+
       console.log('🔌 Intentando conectar a:', wsUrl);
       this.ws = new WebSocket(wsUrl);
-      
+
       this.ws.onopen = () => {
         console.log('🔌 WebSocket conectado al servidor de emergencias');
         this.reconnectAttempts = 0;
@@ -117,28 +124,28 @@ class WebSocketService {
 
   private handleMessage(data: WebSocketMessage) {
     console.log('📨 Mensaje recibido:', data.type);
-    
+
     switch (data.type) {
       case 'dashboard_connected':
         this.emit('dashboard_connected', data);
         break;
-        
+
       case 'emergency_activated':
         this.emit('emergency_activated', data);
         break;
-        
+
       case 'emergency_resolved':
         this.emit('emergency_resolved', data);
         break;
-        
+
       case 'emergency_cancelled':
         this.emit('emergency_cancelled', data);
         break;
-        
+
       case 'location_update':
         this.emit('location_update', data);
         break;
-        
+
       // Mensajes de la app móvil
       case 'mobile_emergency_activated':
         // Convertir mensaje móvil al formato del dashboard
@@ -158,7 +165,7 @@ class WebSocketService {
         };
         this.emit('emergency_activated', mobileEmergency);
         break;
-        
+
       case 'mobile_location_update':
         const mobileLocationUpdate = {
           ...data,
@@ -175,7 +182,7 @@ class WebSocketService {
         };
         this.emit('location_update', mobileLocationUpdate);
         break;
-        
+
       case 'mobile_emergency_resolved':
         const mobileResolved = {
           ...data,
@@ -189,7 +196,7 @@ class WebSocketService {
         };
         this.emit('emergency_resolved', mobileResolved);
         break;
-        
+
       case 'mobile_emergency_cancelled':
         const mobileCancelled = {
           ...data,
@@ -203,7 +210,7 @@ class WebSocketService {
         };
         this.emit('emergency_cancelled', mobileCancelled);
         break;
-        
+
       default:
         console.log('Tipo de mensaje no manejado:', data.type);
     }
@@ -213,9 +220,9 @@ class WebSocketService {
     if (this.reconnectAttempts < this.maxReconnectAttempts) {
       this.reconnectAttempts++;
       const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1);
-      
+
       console.log(`🔄 Reintentando conexión en ${delay}ms (intento ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
-      
+
       setTimeout(() => {
         this.connect();
       }, delay);
@@ -243,7 +250,7 @@ class WebSocketService {
     }
   }
 
-  private emit(event: string, data: any) {
+  public emit(event: string, data: any) {
     const callbacks = this.listeners.get(event);
     if (callbacks) {
       callbacks.forEach(callback => {

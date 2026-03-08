@@ -28,7 +28,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
   // Acciones disponibles para filtrar
   const actions = [
     'user_login', 'user_logout', 'user_created', 'user_updated', 'user_deleted',
-    'user_status_changed', 'emergency_resolved', 'emergency_attended', 
+    'user_status_changed', 'emergency_resolved', 'emergency_attended',
     'emergency_cancelled', 'emergency_assigned', 'unauthorized_access',
     'session_restored', 'session_expired'
   ];
@@ -153,7 +153,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
     if (diffMinutes < 60) return `Hace ${diffMinutes} minutos`;
     if (diffHours < 24) return `Hace ${diffHours} horas`;
     if (diffDays < 7) return `Hace ${diffDays} días`;
-    
+
     return format(date, 'dd/MM/yyyy', { locale: es });
   };
 
@@ -198,7 +198,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
   };
 
   return (
-    <div className={`space-y-8 p-8 ${classes.bgPrimary} rounded-2xl`}>
+    <div className={`space-y-8 p-8 animate-fade-in`}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -209,11 +209,11 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
             Registro completo de actividades del sistema
           </p>
         </div>
-        
+
         <div className="flex items-center space-x-4">
           <button
             onClick={exportLogs}
-            className="px-6 py-3 bg-green-500 text-white rounded-xl hover:bg-green-600 transition-colors flex items-center space-x-2"
+            className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl hover:scale-105 shadow-lg shadow-emerald-500/20 transition-all duration-300 flex items-center space-x-2"
           >
             <span>📥</span>
             <span>Exportar CSV</span>
@@ -222,7 +222,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
           {onBack && (
             <button
               onClick={onBack}
-              className={`px-6 py-3 rounded-xl ${classes.bgSecondary} ${classes.textPrimary} hover:${classes.bgTertiary} transition-all duration-200 flex items-center space-x-2`}
+              className={`px-6 py-3 rounded-xl backdrop-blur-md transition-all duration-300 ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-slate-100 border-slate-200 hover:bg-slate-200'} ${classes.textPrimary} flex items-center space-x-2`}
             >
               <span>←</span>
               <span>Volver</span>
@@ -231,9 +231,11 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
         </div>
       </div>
 
-      {/* Estadísticas */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
+          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
+          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          }`}>
           <div className="flex items-center justify-between">
             <div>
               <p className={`text-sm ${classes.textSecondary} mb-1`}>Total Logs</p>
@@ -243,7 +245,10 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
           </div>
         </div>
 
-        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
+          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
+          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          }`}>
           <div className="flex items-center justify-between">
             <div>
               <p className={`text-sm ${classes.textSecondary} mb-1`}>Exitosos</p>
@@ -255,7 +260,10 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
           </div>
         </div>
 
-        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
+          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
+          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          }`}>
           <div className="flex items-center justify-between">
             <div>
               <p className={`text-sm ${classes.textSecondary} mb-1`}>Fallidos</p>
@@ -267,7 +275,10 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
           </div>
         </div>
 
-        <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
+          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
+          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          }`}>
           <div className="flex items-center justify-between">
             <div>
               <p className={`text-sm ${classes.textSecondary} mb-1`}>Hoy</p>
@@ -285,9 +296,12 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
       </div>
 
       {/* Filtros */}
-      <div className={`${classes.bgSecondary} rounded-2xl p-6 border ${classes.borderPrimary}`}>
+      <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg ${isDarkMode
+        ? 'bg-white/[0.01] border-white/5 shadow-black/20'
+        : 'bg-white/30 border-white/40 shadow-slate-200/40'
+        }`}>
         <h3 className={`text-lg font-semibold ${classes.textPrimary} mb-4`}>Filtros</h3>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
           <div>
             <label className={`block text-sm font-medium ${classes.textPrimary} mb-2`}>
@@ -296,7 +310,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
             <select
               value={filters.userId}
               onChange={(e) => setFilters(prev => ({ ...prev, userId: e.target.value }))}
-              className={`w-full px-3 py-2 rounded-xl ${classes.bgTertiary} ${classes.textPrimary} border ${classes.borderPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500`}
+              className={`w-full px-3 py-2 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10 focus:bg-white/10' : 'bg-white/60 border-slate-200 text-slate-900 hover:bg-white/80'} focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
             >
               <option value="">Todos</option>
               {users.map(user => (
@@ -314,7 +328,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
             <select
               value={filters.action}
               onChange={(e) => setFilters(prev => ({ ...prev, action: e.target.value }))}
-              className={`w-full px-3 py-2 rounded-xl ${classes.bgTertiary} ${classes.textPrimary} border ${classes.borderPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500`}
+              className={`w-full px-3 py-2 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10 focus:bg-white/10' : 'bg-white/60 border-slate-200 text-slate-900 hover:bg-white/80'} focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
             >
               <option value="">Todas</option>
               {actions.map(action => (
@@ -332,7 +346,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
             <select
               value={filters.resource}
               onChange={(e) => setFilters(prev => ({ ...prev, resource: e.target.value }))}
-              className={`w-full px-3 py-2 rounded-xl ${classes.bgTertiary} ${classes.textPrimary} border ${classes.borderPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500`}
+              className={`w-full px-3 py-2 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10 focus:bg-white/10' : 'bg-white/60 border-slate-200 text-slate-900 hover:bg-white/80'} focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
             >
               <option value="">Todos</option>
               {resources.map(resource => (
@@ -350,7 +364,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
             <select
               value={filters.success}
               onChange={(e) => setFilters(prev => ({ ...prev, success: e.target.value }))}
-              className={`w-full px-3 py-2 rounded-xl ${classes.bgTertiary} ${classes.textPrimary} border ${classes.borderPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500`}
+              className={`w-full px-3 py-2 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10 focus:bg-white/10' : 'bg-white/60 border-slate-200 text-slate-900 hover:bg-white/80'} focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
             >
               <option value="all">Todos</option>
               <option value="success">Exitosos</option>
@@ -366,7 +380,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
               type="date"
               value={filters.dateFrom}
               onChange={(e) => setFilters(prev => ({ ...prev, dateFrom: e.target.value }))}
-              className={`w-full px-3 py-2 rounded-xl ${classes.bgTertiary} ${classes.textPrimary} border ${classes.borderPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500`}
+              className={`w-full px-3 py-2 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10' : 'bg-white/60 border-slate-200 text-slate-900 hover:bg-white/80'} focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
             />
           </div>
 
@@ -378,7 +392,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
               type="date"
               value={filters.dateTo}
               onChange={(e) => setFilters(prev => ({ ...prev, dateTo: e.target.value }))}
-              className={`w-full px-3 py-2 rounded-xl ${classes.bgTertiary} ${classes.textPrimary} border ${classes.borderPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500`}
+              className={`w-full px-3 py-2 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10' : 'bg-white/60 border-slate-200 text-slate-900 hover:bg-white/80'} focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
             />
           </div>
         </div>
@@ -390,27 +404,30 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
           >
             Limpiar Filtros
           </button>
-          
+
           <div className={`text-sm ${classes.textSecondary}`}>
             Mostrando {filteredLogs.length} de {auditLogs.length} registros
           </div>
         </div>
       </div>
 
-      {/* Lista de logs */}
-      <div className={`${classes.bgSecondary} rounded-2xl border ${classes.borderPrimary} overflow-hidden`}>
-        <div className="max-h-[600px] overflow-y-auto">
+      {/* Tabla de Logs */}
+      <div className={`backdrop-blur-3xl rounded-[2rem] border shadow-2xl overflow-hidden ${isDarkMode
+        ? 'bg-white/[0.01] border-white/5 shadow-black/40'
+        : 'bg-white/30 border-white/40 shadow-slate-200/40'
+        }`}>
+        <div className="flex-1">
           {filteredLogs.length > 0 ? (
-            <div className="divide-y divide-gray-200 dark:divide-gray-700">
+            <div className={`divide-y ${isDarkMode ? 'divide-white/5' : 'divide-slate-200/50'}`}>
               {filteredLogs.map((log, index) => {
                 const { date, time, relative } = formatTimestamp(log.timestamp);
-                
+
                 return (
-                  <div key={log.id} className={`p-6 hover:${classes.bgTertiary} transition-colors`}>
+                  <div key={log.id} className={`p-6 transition-colors ${isDarkMode ? 'hover:bg-white/[0.05]' : 'hover:bg-white/40'}`}>
                     <div className="flex items-start justify-between">
                       <div className="flex items-start space-x-4 flex-1">
                         <div className="text-2xl">{getActionIcon(log.action)}</div>
-                        
+
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center space-x-3 mb-2">
                             <h3 className={`font-semibold ${classes.textPrimary}`}>
@@ -421,11 +438,11 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
                             </span>
                             {getSuccessIcon(log.success)}
                           </div>
-                          
+
                           <p className={`${classes.textSecondary} text-sm mb-2`}>
                             {log.details}
                           </p>
-                          
+
                           <div className="flex items-center space-x-4 text-xs">
                             <span className={`${classes.textSecondary}`}>
                               👤 {getUserName(log.userId)} (@{log.username})
@@ -438,7 +455,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
                           </div>
                         </div>
                       </div>
-                      
+
                       <div className="text-right text-sm">
                         <div className={`font-medium ${classes.textPrimary}`}>
                           {relative}

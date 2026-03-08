@@ -137,7 +137,7 @@ class EmergencyDatabase {
         JSON.stringify(emergency.contacts)
       ];
 
-      this.db.run(sql, params, function(err) {
+      this.db.run(sql, params, function (err) {
         if (err) {
           console.error('❌ Error creando emergencia:', err.message);
           reject(err);
@@ -178,9 +178,9 @@ class EmergencyDatabase {
         emergency.cancelledAt,
         emergency.resolutionNotes,
         emergency.cancellationReason,
-        emergency.attendedAt,
+        emergency.attendingAt,
         emergency.attendanceNotes,
-        emergency.attendingOperator,
+        emergency.assignedOperator,
         emergency.location?.latitude,
         emergency.location?.longitude,
         emergency.location?.accuracy,
@@ -188,7 +188,7 @@ class EmergencyDatabase {
         emergency.id
       ];
 
-      this.db.run(sql, params, function(err) {
+      this.db.run(sql, params, function (err) {
         if (err) {
           console.error('❌ Error actualizando emergencia:', err.message);
           reject(err);
@@ -247,7 +247,7 @@ class EmergencyDatabase {
   getEmergencyById(id) {
     return new Promise((resolve, reject) => {
       const sql = 'SELECT * FROM emergencies WHERE id = ?';
-      
+
       this.db.get(sql, [id], (err, row) => {
         if (err) {
           console.error('❌ Error obteniendo emergencia:', err.message);
@@ -277,7 +277,7 @@ class EmergencyDatabase {
         JSON.stringify(location.address)
       ];
 
-      this.db.run(sql, params, function(err) {
+      this.db.run(sql, params, function (err) {
         if (err) {
           console.error('❌ Error guardando historial de ubicación:', err.message);
           reject(err);
@@ -331,9 +331,9 @@ class EmergencyDatabase {
       cancelledAt: row.cancelled_at,
       resolutionNotes: row.resolution_notes,
       cancellationReason: row.cancellation_reason,
-      attendedAt: row.attended_at,
+      attendingAt: row.attended_at,
       attendanceNotes: row.attendance_notes,
-      attendingOperator: row.attending_operator,
+      assignedOperator: row.attending_operator,
       location: {
         latitude: row.latitude,
         longitude: row.longitude,
@@ -365,7 +365,7 @@ class EmergencyDatabase {
         WHERE activated_at >= datetime('now', '-${days} days')
         GROUP BY DATE(activated_at)
         ORDER BY date DESC
-        LIMIT 30
+        LIMIT ${days}
       `;
 
       this.db.all(sql, [], (err, rows) => {
@@ -495,14 +495,14 @@ class EmergencyDatabase {
         } else {
           const total = rows.reduce((sum, row) => sum + row.count, 0);
           const colors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#6b7280'];
-          
+
           const triggerTypes = rows.map((row, index) => ({
             type: row.type || 'Otros',
             count: row.count || 0,
             percentage: total > 0 ? Math.round((row.count / total) * 100 * 10) / 10 : 0,
             color: colors[index % colors.length]
           }));
-          
+
           console.log(`✅ Tipos de emergencia obtenidos para ${days} días:`, triggerTypes.length, 'tipos');
           resolve(triggerTypes);
         }
@@ -563,7 +563,7 @@ class EmergencyDatabase {
             resolutionRate: Math.round((row?.resolutionRate || 0) * 10) / 10,
             mostCommonTrigger: triggerTypeNames[row?.mostCommonTrigger] || 'N/A'
           };
-          
+
           console.log(`✅ Estadísticas generales obtenidas para ${days} días:`, stats);
           resolve(stats);
         }

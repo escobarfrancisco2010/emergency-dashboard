@@ -33,12 +33,16 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   useEffect(() => {
     // Guardar el tema en localStorage
     localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
-    
-    // Aplicar el tema al body
+
+    // Aplicar el tema al body y html (para color-scheme nativo)
     if (isDarkMode) {
       document.body.classList.add('dark');
+      document.documentElement.classList.add('dark');
+      document.documentElement.style.colorScheme = 'dark';
     } else {
       document.body.classList.remove('dark');
+      document.documentElement.classList.remove('dark');
+      document.documentElement.style.colorScheme = 'light';
     }
   }, [isDarkMode]);
 

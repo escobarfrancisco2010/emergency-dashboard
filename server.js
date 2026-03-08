@@ -10,7 +10,7 @@ const server = http.createServer(app);
 const PORT = process.env.PORT || 3001;
 
 // Configurar WebSocket Server con opciones para Render
-const wss = new WebSocket.Server({ 
+const wss = new WebSocket.Server({
   server,
   clientTracking: true,
   perMessageDeflate: false
@@ -39,22 +39,25 @@ wss.on('connection', (ws, req) => {
   console.log('🔌 Nueva conexión WebSocket desde:', req.socket.remoteAddress);
   console.log('📱 URL de conexión:', req.url);
   console.log('🌐 Headers:', req.headers);
-  
+
   // Si es conexión del dashboard
   if (req.url === '/dashboard') {
     dashboardConnections.add(ws);
     console.log('✅ Dashboard conectado. Total:', dashboardConnections.size);
-    
-    // Cargar emergencias activas desde la base de datos
-    loadActiveEmergenciesFromDB().then(async () => {
+
+    // Cargar TODAS las emergencias desde la base de datos para mostrar el historial completo en el mapa
+    db.getAllEmergencies().then(async (allEmergencies) => {
+      // De igual modo poblar el cache en memoria de las que sí están activas
+      await loadActiveEmergenciesFromDB();
+
       // Obtener estadísticas completas desde BD
       const stats = await db.getStats();
       console.log('📊 Estadísticas obtenidas de BD:', stats);
-      
-      // Enviar estado actual
+
+      // Enviar estado actual enviando el total del log
       const message = {
         type: 'dashboard_connected',
-        activeEmergencies: Array.from(activeEmergencies.values()),
+        activeEmergencies: allEmergencies,
         total: stats.total,
         active: stats.active,
         attending: stats.attending,
@@ -64,7 +67,7 @@ wss.on('connection', (ws, req) => {
       console.log('📤 Enviando mensaje dashboard_connected:', message);
       ws.send(JSON.stringify(message));
     });
-    
+
     ws.on('message', (message) => {
       try {
         const data = JSON.parse(message);
@@ -74,13 +77,13 @@ wss.on('connection', (ws, req) => {
         console.error('❌ Error procesando mensaje del dashboard:', error);
       }
     });
-    
+
     ws.on('close', () => {
       dashboardConnections.delete(ws);
       console.log('🔌 Dashboard desconectado. Total:', dashboardConnections.size);
     });
   }
-  
+
   // Si es conexión de la app móvil
   if (req.url === '/mobile') {
     console.log('📱 App móvil conectada desde:', req.socket.remoteAddress);
@@ -92,7 +95,7 @@ wss.on('connection', (ws, req) => {
       type: 'mobile_connected',
       timestamp: new Date().toISOString()
     }));
-    
+
     ws.on('message', (message) => {
       try {
         const data = JSON.parse(message);
@@ -102,12 +105,12 @@ wss.on('connection', (ws, req) => {
         console.error('❌ Error procesando mensaje:', error);
       }
     });
-    
+
     ws.on('close', () => {
       mobileConnections.delete(ws);
       console.log('🔌 App móvil desconectada. Total:', mobileConnections.size);
     });
-    
+
     ws.on('error', (error) => {
       console.error('❌ Error en conexión móvil:', error);
     });
@@ -169,18 +172,21 @@ function handleMobileMessage(data, ws) {
 async function handleRequestInitialData(ws) {
   try {
     console.log('📊 Procesando solicitud de datos iniciales...');
-    
-    // Cargar emergencias activas desde BD
+
+    // Cargar emergencias activas en memoria para no romper backend
     await loadActiveEmergenciesFromDB();
-    
+
+    // Obtener TODAS para render del front
+    const allEmergencies = await db.getAllEmergencies();
+
     // Obtener estadísticas completas
     const stats = await db.getStats();
     console.log('📊 Estadísticas para datos iniciales:', stats);
-    
+
     // Enviar datos iniciales
     const message = {
       type: 'dashboard_connected',
-      activeEmergencies: Array.from(activeEmergencies.values()),
+      activeEmergencies: allEmergencies, // Reuse prop for backward compat
       total: stats.total,
       active: stats.active,
       attending: stats.attending,
@@ -188,10 +194,10 @@ async function handleRequestInitialData(ws) {
       cancelled: stats.cancelled,
       timestamp: new Date().toISOString()
     };
-    
+
     ws.send(JSON.stringify(message));
     console.log('📤 Datos iniciales enviados al dashboard');
-    
+
   } catch (error) {
     console.error('❌ Error enviando datos iniciales:', error);
   }
@@ -200,28 +206,33 @@ async function handleRequestInitialData(ws) {
 // Manejar mensajes del dashboard
 function handleDashboardMessage(data, ws) {
   console.log('Mensaje recibido del dashboard:', data.type);
-  
+
   switch (data.type) {
     case 'request_initial_data':
       handleRequestInitialData(ws);
       break;
-      
+
     case 'emergency_resolve':
       handleEmergencyResolved(data);
       break;
-      
+
     case 'emergency_cancel':
       handleEmergencyCancelled(data);
       break;
-      
+
     case 'emergency_attend':
       handleEmergencyAttended(data);
       break;
-      
+
     case 'emergency_assign':
       handleEmergencyAssigned(data);
       break;
-      
+
+    case 'simulate_emergency':
+      console.log('🧪 Solicitud de simulación de emergencia desde dashboard');
+      handleEmergencyActivated(data, ws);
+      break;
+
     default:
       console.log('Tipo de mensaje del dashboard no reconocido:', data.type);
   }
@@ -339,17 +350,26 @@ async function handleEmergencyResolved(data) {
     emergency.status = 'resolved';
     emergency.resolvedAt = new Date().toISOString();
     emergency.resolutionNotes = data.notes || '';
-    
+
     try {
       // Actualizar en base de datos
       await db.updateEmergency(emergency);
-      
+
       // Eliminar del cache de emergencias activas
       activeEmergencies.delete(data.emergencyId);
-      
+
       // Obtener estadísticas actualizadas desde BD
       const stats = await db.getStats();
-      
+
+      // Obtener datos de analíticas actualizados
+      const [trends, responseTimes, locations, triggerTypes, generalStats] = await Promise.all([
+        db.getEmergencyTrends(30),
+        db.getResponseTimes(7),
+        db.getLocationStats(30),
+        db.getTriggerTypeStats(30),
+        db.getGeneralStats(30)
+      ]);
+
       // Notificar al dashboard
       notifyDashboard({
         type: 'emergency_resolved',
@@ -358,7 +378,15 @@ async function handleEmergencyResolved(data) {
         active: stats.active,
         attending: stats.attending,
         resolved: stats.resolved,
-        cancelled: stats.cancelled
+        cancelled: stats.cancelled,
+        // Enviar datos actualizados de analíticas
+        analyticsUpdate: {
+          timeRangeData: trends,
+          responseTimeData: responseTimes,
+          locationData: locations,
+          triggerTypeData: triggerTypes,
+          totalStats: generalStats
+        }
       });
 
       // Notificar a las apps móviles
@@ -404,20 +432,20 @@ async function handleLocationUpdate(data) {
   if (emergency) {
     emergency.location = data.location;
     emergency.lastLocationUpdate = new Date().toISOString();
-    
+
     try {
       // Guardar historial de ubicación
       await db.saveLocationHistory(data.emergencyId, data.location);
-      
+
       // Actualizar emergencia en BD
       await db.updateEmergency(emergency);
-      
+
       // Notificar al dashboard
       notifyDashboard({
         type: 'location_update',
         emergency: emergency
       });
-      
+
       console.log('✅ Ubicación actualizada y guardada en BD:', data.emergencyId);
     } catch (error) {
       console.error('❌ Error guardando ubicación en BD:', error);
@@ -432,17 +460,25 @@ async function handleEmergencyCancelled(data) {
     emergency.status = 'cancelled';
     emergency.cancelledAt = new Date().toISOString();
     emergency.cancellationReason = data.notes || data.reason || '';
-    
+
     try {
       // Actualizar en base de datos
       await db.updateEmergency(emergency);
-      
+
       // Eliminar del cache de emergencias activas
       activeEmergencies.delete(data.emergencyId);
-      
+
       // Obtener estadísticas actualizadas desde BD
       const stats = await db.getStats();
-      
+
+      // Obtener datos de analíticas actualizados
+      const [trends, locations, triggerTypes, generalStats] = await Promise.all([
+        db.getEmergencyTrends(30),
+        db.getLocationStats(30),
+        db.getTriggerTypeStats(30),
+        db.getGeneralStats(30)
+      ]);
+
       // Notificar al dashboard
       notifyDashboard({
         type: 'emergency_cancelled',
@@ -451,7 +487,14 @@ async function handleEmergencyCancelled(data) {
         active: stats.active,
         attending: stats.attending,
         resolved: stats.resolved,
-        cancelled: stats.cancelled
+        cancelled: stats.cancelled,
+        // Enviar datos actualizados de analíticas
+        analyticsUpdate: {
+          timeRangeData: trends,
+          locationData: locations,
+          triggerTypeData: triggerTypes,
+          totalStats: generalStats
+        }
       });
 
       // Notificar a las apps móviles
@@ -496,9 +539,9 @@ async function handleEmergencyAttended(data) {
   const emergency = activeEmergencies.get(data.emergencyId);
   if (emergency) {
     emergency.status = 'attending';
-    emergency.attendedAt = new Date().toISOString();
+    emergency.attendingAt = new Date().toISOString();
     emergency.attendanceNotes = data.notes || '';
-    emergency.attendingOperator = data.operator || '';
+    emergency.assignedOperator = data.operator || '';
 
     try {
       // Actualizar en base de datos
@@ -506,6 +549,12 @@ async function handleEmergencyAttended(data) {
 
       // Obtener estadísticas actualizadas desde BD
       const stats = await db.getStats();
+
+      // Obtener datos de analíticas actualizados para actualización en tiempo real
+      const [trends, generalStats] = await Promise.all([
+        db.getEmergencyTrends(30),
+        db.getGeneralStats(30)
+      ]);
 
       // Notificar al dashboard
       notifyDashboard({
@@ -515,7 +564,12 @@ async function handleEmergencyAttended(data) {
         active: stats.active,
         attending: stats.attending,
         resolved: stats.resolved,
-        cancelled: stats.cancelled
+        cancelled: stats.cancelled,
+        // Enviar datos actualizados de analíticas
+        analyticsUpdate: {
+          timeRangeData: trends,
+          totalStats: generalStats
+        }
       });
 
       // Notificar a las apps móviles
@@ -535,10 +589,10 @@ async function handleEmergencyAttended(data) {
           data.emergencyId,
           'operator_assigned',
           {
-            message: `Operador ${emergency.attendingOperator || 'desconocido'} está atendiendo su emergencia`,
-            operator: emergency.attendingOperator || 'Sistema Dashboard',
+            message: `Operador ${emergency.assignedOperator || 'desconocido'} está atendiendo su emergencia`,
+            operator: emergency.assignedOperator || 'Sistema Dashboard',
             status: 'attending',
-            attendedAt: emergency.attendedAt,
+            attendingAt: emergency.attendingAt,
             notes: emergency.attendanceNotes
           }
         );
@@ -562,11 +616,11 @@ async function handleEmergencyAssigned(data) {
     emergency.assignedOperator = data.operator || '';
     emergency.assignmentNotes = data.notes || '';
     emergency.assignedAt = new Date().toISOString();
-    
+
     try {
       // Actualizar en base de datos
       await db.updateEmergency(emergency);
-      
+
       // Notificar al dashboard
       notifyDashboard({
         type: 'emergency_assigned',
@@ -688,10 +742,9 @@ function sendSpecificMobileResponse(trackingId, sessionId, emergencyId, response
       status: emergency.status,
       triggerType: emergency.triggerType,
       activatedAt: emergency.activatedAt,
-      attendedAt: emergency.attendedAt,
+      attendingAt: emergency.attendingAt,
       resolvedAt: emergency.resolvedAt,
       cancelledAt: emergency.cancelledAt,
-      attendingOperator: emergency.attendingOperator,
       assignedOperator: emergency.assignedOperator
     },
     ...data
@@ -762,7 +815,7 @@ app.get('/api/emergencies', async (req, res) => {
   try {
     const emergencies = await db.getAllEmergencies();
     const stats = await db.getStats();
-    
+
     res.json({
       emergencies: emergencies,
       total: stats.total,
@@ -809,10 +862,16 @@ app.get('/api/stats', async (req, res) => {
 app.get('/api/analytics/trends', async (req, res) => {
   try {
     const { range = '30d' } = req.query;
-    const days = range === '7d' ? 7 : range === '30d' ? 30 : 90;
-    
+    let days = 30;
+    if (range === '7d') days = 7;
+    else if (range === '30d') days = 30;
+    else if (range === '90d') days = 90;
+    else if (range === '6m') days = 180;
+    else if (range === '1y') days = 365;
+    else if (range.endsWith('d')) days = parseInt(range) || 30;
+
     console.log(`📊 Obteniendo tendencias para ${days} días`);
-    
+
     const trends = await db.getEmergencyTrends(days);
     res.json({
       success: true,
@@ -822,10 +881,10 @@ app.get('/api/analytics/trends', async (req, res) => {
     });
   } catch (error) {
     console.error('❌ Error obteniendo tendencias:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       error: 'Error interno del servidor',
-      details: error.message 
+      details: error.message
     });
   }
 });
@@ -834,10 +893,16 @@ app.get('/api/analytics/trends', async (req, res) => {
 app.get('/api/analytics/response-times', async (req, res) => {
   try {
     const { range = '7d' } = req.query;
-    const days = range === '7d' ? 7 : range === '30d' ? 30 : 90;
-    
+    let days = 7;
+    if (range === '7d') days = 7;
+    else if (range === '30d') days = 30;
+    else if (range === '90d') days = 90;
+    else if (range === '6m') days = 180;
+    else if (range === '1y') days = 365;
+    else if (range.endsWith('d')) days = parseInt(range) || 7;
+
     console.log(`⏱️ Obteniendo tiempos de respuesta para ${days} días`);
-    
+
     const responseTimes = await db.getResponseTimes(days);
     res.json({
       success: true,
@@ -846,10 +911,10 @@ app.get('/api/analytics/response-times', async (req, res) => {
     });
   } catch (error) {
     console.error('❌ Error obteniendo tiempos de respuesta:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       error: 'Error interno del servidor',
-      details: error.message 
+      details: error.message
     });
   }
 });
@@ -858,10 +923,16 @@ app.get('/api/analytics/response-times', async (req, res) => {
 app.get('/api/analytics/locations', async (req, res) => {
   try {
     const { range = '30d' } = req.query;
-    const days = range === '7d' ? 7 : range === '30d' ? 30 : 90;
-    
+    let days = 30;
+    if (range === '7d') days = 7;
+    else if (range === '30d') days = 30;
+    else if (range === '90d') days = 90;
+    else if (range === '6m') days = 180;
+    else if (range === '1y') days = 365;
+    else if (range.endsWith('d')) days = parseInt(range) || 30;
+
     console.log(`📍 Obteniendo estadísticas de ubicaciones para ${days} días`);
-    
+
     const locations = await db.getLocationStats(days);
     res.json({
       success: true,
@@ -870,10 +941,10 @@ app.get('/api/analytics/locations', async (req, res) => {
     });
   } catch (error) {
     console.error('❌ Error obteniendo estadísticas de ubicaciones:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       error: 'Error interno del servidor',
-      details: error.message 
+      details: error.message
     });
   }
 });
@@ -882,10 +953,16 @@ app.get('/api/analytics/locations', async (req, res) => {
 app.get('/api/analytics/trigger-types', async (req, res) => {
   try {
     const { range = '30d' } = req.query;
-    const days = range === '7d' ? 7 : range === '30d' ? 30 : 90;
-    
+    let days = 30;
+    if (range === '7d') days = 7;
+    else if (range === '30d') days = 30;
+    else if (range === '90d') days = 90;
+    else if (range === '6m') days = 180;
+    else if (range === '1y') days = 365;
+    else if (range.endsWith('d')) days = parseInt(range) || 30;
+
     console.log(`🏷️ Obteniendo tipos de emergencia para ${days} días`);
-    
+
     const triggerTypes = await db.getTriggerTypeStats(days);
     res.json({
       success: true,
@@ -894,10 +971,10 @@ app.get('/api/analytics/trigger-types', async (req, res) => {
     });
   } catch (error) {
     console.error('❌ Error obteniendo tipos de emergencia:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       error: 'Error interno del servidor',
-      details: error.message 
+      details: error.message
     });
   }
 });
@@ -906,10 +983,16 @@ app.get('/api/analytics/trigger-types', async (req, res) => {
 app.get('/api/analytics/stats', async (req, res) => {
   try {
     const { range = '30d' } = req.query;
-    const days = range === '7d' ? 7 : range === '30d' ? 30 : 90;
-    
+    let days = 30;
+    if (range === '7d') days = 7;
+    else if (range === '30d') days = 30;
+    else if (range === '90d') days = 90;
+    else if (range === '6m') days = 180;
+    else if (range === '1y') days = 365;
+    else if (range.endsWith('d')) days = parseInt(range) || 30;
+
     console.log(`📊 Obteniendo estadísticas generales para ${days} días`);
-    
+
     const stats = await db.getGeneralStats(days);
     res.json({
       success: true,
@@ -918,10 +1001,10 @@ app.get('/api/analytics/stats', async (req, res) => {
     });
   } catch (error) {
     console.error('❌ Error obteniendo estadísticas generales:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       error: 'Error interno del servidor',
-      details: error.message 
+      details: error.message
     });
   }
 });
@@ -930,10 +1013,16 @@ app.get('/api/analytics/stats', async (req, res) => {
 app.get('/api/analytics/dashboard', async (req, res) => {
   try {
     const { range = '30d' } = req.query;
-    const days = range === '7d' ? 7 : range === '30d' ? 30 : 90;
-    
+    let days = 30;
+    if (range === '7d') days = 7;
+    else if (range === '30d') days = 30;
+    else if (range === '90d') days = 90;
+    else if (range === '6m') days = 180;
+    else if (range === '1y') days = 365;
+    else if (range.endsWith('d')) days = parseInt(range) || 30;
+
     console.log(`📈 Obteniendo dashboard completo de analíticas para ${days} días`);
-    
+
     const [trends, responseTimes, locations, triggerTypes, stats] = await Promise.all([
       db.getEmergencyTrends(days),
       db.getResponseTimes(Math.min(days, 7)), // Máximo 7 días para tiempos de respuesta
@@ -941,7 +1030,7 @@ app.get('/api/analytics/dashboard', async (req, res) => {
       db.getTriggerTypeStats(days),
       db.getGeneralStats(days)
     ]);
-    
+
     res.json({
       success: true,
       data: {
@@ -956,10 +1045,10 @@ app.get('/api/analytics/dashboard', async (req, res) => {
     });
   } catch (error) {
     console.error('❌ Error obteniendo dashboard de analíticas:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       error: 'Error interno del servidor',
-      details: error.message 
+      details: error.message
     });
   }
 });
