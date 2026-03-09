@@ -342,9 +342,11 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
   const handleViewDetails = (emergency: Emergency) => {
     setSelectedEmergency(emergency);
-    setLocalFocusTrigger(prev => prev + 1);
-    setIsModalOpen(false); // Asegurar que el modal no se abra
-    setIsPanelExpanded(false); // Nuevo: contraer el panel al ver una emergencia
+    // IMPORTANTE: No disparar localFocusTrigger aquí.
+    // Si lo hiciéramos, el flyTo del mapa cerraría el spiderfy cuando se hace click en un nodo.
+    // El focus del mapa solo se activa desde fuentes externas (Toast, Sidebar) via focusedEmergencyId.
+    setIsModalOpen(false);
+    setIsPanelExpanded(false);
   };
 
   const handleCloseModal = () => {
@@ -508,7 +510,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
           height="100%"
           onEmergencySelect={handleViewDetails}
           onManageEmergency={handleOpenActions}
-          focusEmergencyId={selectedEmergency?.id}
+          focusEmergencyId={focusedEmergencyId || null}
           focusTrigger={localFocusTrigger}
         />
         {/* Viñeta Oscura Sutil (Vignette) adaptada al modo */}

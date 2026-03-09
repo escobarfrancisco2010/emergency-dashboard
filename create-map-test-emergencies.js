@@ -7,18 +7,18 @@ class MapEmergencyTest {
 
   connect() {
     return new Promise((resolve, reject) => {
-      this.ws = new WebSocket('ws://127.0.0.1:3000');
-      
+      this.ws = new WebSocket('ws://127.0.0.1:3001/mobile');
+
       this.ws.on('open', () => {
         console.log('✅ App móvil conectada para pruebas de mapa');
         resolve();
       });
-      
+
       this.ws.on('message', (data) => {
         const message = JSON.parse(data);
         console.log('📨 Mensaje recibido:', message.type);
       });
-      
+
       this.ws.on('error', (error) => {
         console.error('❌ Error de conexión:', error);
         reject(error);
@@ -28,7 +28,7 @@ class MapEmergencyTest {
 
   async createEmergenciesWithLocation() {
     console.log('🗺️ Creando emergencias con ubicación para pruebas del mapa...');
-    
+
     const emergencies = [
       {
         location: {
@@ -164,10 +164,10 @@ class MapEmergencyTest {
         ],
         timestamp: new Date().toISOString()
       };
-      
+
       this.ws.send(JSON.stringify(emergencyData));
       console.log(`✅ Emergencia ${i + 1}/5 creada: ${emergency.userProfile.name} en ${emergency.location.address.neighborhood}`);
-      
+
       // Esperar un poco entre cada emergencia
       await this.delay(500);
     }

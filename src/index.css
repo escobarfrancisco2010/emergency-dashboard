@@ -66,3 +66,45 @@ code {
 .emergency-popup:not(.dark-leaflet-popup) .leaflet-popup-tip-container .leaflet-popup-tip {
   background: white !important;
 }
+
+/* Estilos para los Agrupadores (Clusters) de Mapa */
+.custom-cluster-icon {
+  background: transparent !important;
+  border: none !important;
+  pointer-events: none !important;
+  /* IMPORTANTE: Deja pasar el hover a través del área del icono para no interferir con marcadores individuales dentro de la araña o cercanos */
+}
+
+.custom-cluster-icon div {
+  pointer-events: auto !important;
+  /* Pero el círculo interno sí recibe interacción */
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.custom-cluster-icon:hover div {
+  transform: scale(1.15);
+  filter: brightness(1.1);
+  cursor: pointer;
+}
+
+/* Soporte para el ping de emergencia dentro de clusters */
+@keyframes cluster-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+
+  50% {
+    transform: scale(1.5);
+    opacity: 0.2;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+}
+
+.animate-ping-slow {
+  animation: cluster-pulse 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
