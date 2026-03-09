@@ -339,17 +339,17 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
           let translateX = '-50%';
           let arrowLeft = '50%';
 
-          // Margen de seguridad extra para el borde derecho (ya que no tiene un sidebar que lo bloquee visualmente)
-          const safeRightMargin = 60;
+          // Margen de seguridad extra muy amplio para el borde derecho
+          const safeRightMargin = 160;
 
           if (point.x < (popupWidth / 2) + padding) {
-            // Choca izquierdo: empujar la caja a la derecha
-            translateX = '-15%';
-            arrowLeft = '15%';
+            // Choca izquierdo: empujar la caja a la derecha casi por completo
+            translateX = '-5%';
+            arrowLeft = '5%';
           } else if (point.x > rect.width - (popupWidth / 2) - safeRightMargin) {
-            // Choca derecho: empujar la caja a la izquierda (con mayor margen de seguridad)
-            translateX = '-85%';
-            arrowLeft = '85%';
+            // Choca derecho: empujar la caja a la izquierda casi por completo para que no se corte el texto
+            translateX = '-95%';
+            arrowLeft = '95%';
           }
 
           setPosition({
