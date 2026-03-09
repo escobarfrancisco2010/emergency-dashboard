@@ -3,7 +3,7 @@ import { Emergency } from '../services/WebSocketService';
 
 export interface ToastNotification {
     id: string;
-    type: 'emergency' | 'success' | 'error' | 'info';
+    type: 'emergency' | 'success' | 'error' | 'info' | 'attending' | 'resolved' | 'cancelled';
     title: string;
     message: string;
     emergency?: Emergency;

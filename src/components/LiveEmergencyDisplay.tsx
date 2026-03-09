@@ -20,6 +20,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const { currentUser } = useUser();
   const [emergencies, setEmergencies] = useState<Emergency[]>([]);
   const [isConnected, setIsConnected] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<string | null>(null); // Added statusFilter state
   const [selectedEmergency, setSelectedEmergency] = useState<Emergency | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newEmergencyCount, setNewEmergencyCount] = useState(0);
@@ -268,10 +269,10 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
     }
   }, [focusedEmergencyId, focusTrigger, emergencies, setFocusedEmergencyId]); // Agregado focusTrigger a dependencias
 
-  // Ref de seguimiento para re-notificaciones (evitar bucles infinitos)
+  // Ref de seguimiento para notificaciones persistentes (evitar bucles infinitos)
   const lastReminderTimeRef = useRef<{ [key: string]: number }>({});
 
-  // Efecto de Re-notificación (cada 30 segundos si no es atendida)
+  // Efecto de Notificación Persistente (cada 30 segundos si no es atendida)
   useEffect(() => {
     const interval = setInterval(() => {
       const now = Date.now();
@@ -282,12 +283,12 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
         // Si han pasado más de 30 segundos desde la última notificación/creación
         if (now - lastTime > 30000) {
-          console.log(`🔔 Re-notificando emergencia no atendida: ${emergency.id}`);
+          console.log(`🔔 Notificando emergencia no atendida (Recordatorio): ${emergency.id}`);
 
           notificationService.notifyNewEmergency(emergency);
           addToast({
             type: 'emergency',
-            title: '⚠️ RE-NOTIFICACIÓN',
+            title: '⚠️ NOTIFICACIÓN DE ALERTA',
             message: `Alerta #${emergency.id.split('_')[1]} sigue sin atención. Por favor proceda de inmediato.`,
             emergency: emergency
           });
@@ -428,12 +429,21 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       const successMsg = `Emergencia ${actionTexts[action] || 'actualizada'} exitosamente`;
       notificationService.showSuccess(successMsg);
 
-      // Toast pequeño de confirmación
-      addToast({
-        type: 'success',
-        title: 'SISTEMA ACTUALIZADO',
-        message: `El estado de la emergencia ha sido cambiado a: ${action.toUpperCase()}`
-      });
+      // Toast pequeño de confirmación (Solo si no es un comentario para no saturar)
+      if (action !== 'comment') {
+        const op = data.operator || (currentUser ? `@${currentUser.username}` : '@Sistema');
+        const types: Record<string, 'attending' | 'resolved' | 'cancelled' | 'info'> = {
+          'attend': 'attending',
+          'resolve': 'resolved',
+          'cancel': 'cancelled'
+        };
+
+        addToast({
+          type: types[action] || 'info',
+          title: 'SISTEMA ACTUALIZADO',
+          message: `Alerta puesta ${actionTexts[action] || 'ACTUALIZADA'} por ${op}`
+        });
+      }
 
     } catch (error) {
       console.error('Error ejecutando acción:', error);
@@ -494,7 +504,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       {/* Mapa como Fondo Absoluto sin z-index para que Leaflet pane index (400-700) suba naturalmente */}
       <div className="absolute inset-0">
         <EmergencyMap
-          emergencies={emergencies}
+          emergencies={statusFilter ? emergencies.filter(e => e.status === statusFilter) : emergencies}
           height="100%"
           onEmergencySelect={handleViewDetails}
           onManageEmergency={handleOpenActions}
@@ -558,13 +568,23 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
             <div
               key={stat.id}
               className={`backdrop-blur-3xl rounded-xl sm:rounded-3xl p-1.5 sm:p-4 border transition-all duration-500 cursor-pointer group shadow-[0_8px_32px_rgba(0,0,0,0.05)] relative overflow-hidden ${isDarkMode
-                ? 'bg-white/[0.01] border-white/5 hover:bg-white/[0.05] hover:border-white/20'
-                : 'bg-white/[0.05] border-white/40 hover:bg-white/[0.15]'
+                ? (statusFilter === stat.id || (stat.id === 'total' && !statusFilter)
+                  ? 'bg-white/[0.15] border-white/40 ring-2 ring-white/20'
+                  : 'bg-white/[0.01] border-white/5 hover:bg-white/[0.05] hover:border-white/20')
+                : (statusFilter === stat.id || (stat.id === 'total' && !statusFilter)
+                  ? 'bg-white/[0.25] border-white/80 ring-2 ring-blue-500/20'
+                  : 'bg-white/[0.05] border-white/40 hover:bg-white/[0.15]')
                 } ${stat.color === 'red' ? 'hover:shadow-red-500/5' :
                   stat.color === 'orange' ? 'hover:shadow-orange-500/5' :
                     stat.color === 'green' ? 'hover:shadow-green-500/5' : ''
                 }`}
-              onClick={() => onViewHistory && onViewHistory(stat.id === 'total' ? undefined : stat.id)}
+              onClick={() => {
+                if (stat.id === 'total') {
+                  setStatusFilter(null);
+                } else {
+                  setStatusFilter(statusFilter === stat.id ? null : stat.id);
+                }
+              }}
             >
               <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
               <div className="text-center">

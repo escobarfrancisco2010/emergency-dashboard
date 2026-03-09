@@ -256,133 +256,103 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
   };
 
   return (
-    <div className={`space-y-8 p-8 animate-fade-in`}>
+    <div className={`space-y-6 sm:space-y-8 p-4 sm:p-8 animate-fade-in`}>
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div>
-          <h1 className={`text-3xl font-bold ${classes.textPrimary} mb-2`}>
-            👥 Gestión de Usuarios
+          <h1 className={`text-2xl sm:text-3xl font-bold ${classes.textPrimary} mb-2 flex items-center gap-3`}>
+            <span className="shrink-0">👥</span>
+            <span>Gestión de Usuarios</span>
           </h1>
-          <p className={`${classes.textSecondary}`}>
+          <p className={`text-xs sm:text-sm ${classes.textSecondary}`}>
             Administra usuarios, roles y permisos del sistema
           </p>
         </div>
 
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center space-x-3 w-full sm:w-auto">
           {canCreateUsers && (
             <button
               onClick={handleCreateUser}
-              className="px-6 py-3 bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-colors flex items-center space-x-2"
+              className="flex-1 sm:flex-none px-4 sm:px-6 py-2.5 sm:py-3 bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-colors flex items-center justify-center space-x-2 text-sm sm:text-base shadow-lg shadow-blue-500/20"
             >
-              <span>+</span>
-              <span>Nuevo Usuario</span>
+              <span className="text-xl leading-none">+</span>
+              <span className="font-semibold">Nuevo</span>
             </button>
           )}
 
           {onBack && (
             <button
               onClick={onBack}
-              className={`px-6 py-3 rounded-xl backdrop-blur-md transition-all duration-300 ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-slate-100 border-slate-200 hover:bg-slate-200'} ${classes.textPrimary} flex items-center space-x-2`}
+              className={`flex-1 sm:flex-none px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl backdrop-blur-md transition-all duration-300 ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-slate-100 border-slate-200 hover:bg-slate-200'} ${classes.textPrimary} flex items-center justify-center space-x-2 text-sm sm:text-base`}
             >
-              <span>←</span>
-              <span>Volver</span>
+              <span className="text-lg leading-none">←</span>
+              <span className="font-medium">Volver</span>
             </button>
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
-          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-          : 'bg-white/30 border-white/40 shadow-slate-200/40'
-          }`}>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className={`text-sm ${classes.textSecondary} mb-1`}>Total Usuarios</p>
-              <p className={`text-3xl font-bold ${classes.textPrimary}`}>{users.length}</p>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
+        {[
+          { label: 'Total', value: users.length, icon: '👥', color: 'blue' },
+          { label: 'Activos', value: users.filter(u => u.isActive).length, icon: '✅', color: 'green' },
+          { label: 'Admins', value: users.filter(u => u.role === 'admin').length, icon: '👑', color: 'red' },
+          {
+            label: 'Hoy', value: users.filter(u => {
+              if (!u.lastLogin) return false;
+              const lastLogin = new Date(u.lastLogin);
+              const today = new Date();
+              return lastLogin.toDateString() === today.toDateString();
+            }).length, icon: '🟢', color: 'blue'
+          }
+        ].map((stat, i) => (
+          <div key={i} className={`backdrop-blur-3xl rounded-2xl sm:rounded-3xl p-4 sm:p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
+            ? 'bg-white/[0.01] border-white/5 shadow-black/20'
+            : 'bg-white/30 border-white/40 shadow-slate-200/40'
+            }`}>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className={`text-[10px] sm:text-sm uppercase tracking-wider font-bold ${classes.textSecondary} mb-1`}>{stat.label}</p>
+                <p className={`text-2xl sm:text-3xl font-black ${stat.color === 'red' ? 'text-red-500' : stat.color === 'green' ? 'text-green-500' : classes.textPrimary}`}>
+                  {stat.value}
+                </p>
+              </div>
+              <div className="text-3xl sm:text-4xl opacity-50">{stat.icon}</div>
             </div>
-            <div className="text-4xl">👥</div>
           </div>
-        </div>
-
-        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
-          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-          : 'bg-white/30 border-white/40 shadow-slate-200/40'
-          }`}>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className={`text-sm ${classes.textSecondary} mb-1`}>Usuarios Activos</p>
-              <p className={`text-3xl font-bold text-green-500`}>
-                {users.filter(u => u.isActive).length}
-              </p>
-            </div>
-            <div className="text-4xl">✅</div>
-          </div>
-        </div>
-
-        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
-          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-          : 'bg-white/30 border-white/40 shadow-slate-200/40'
-          }`}>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className={`text-sm ${classes.textSecondary} mb-1`}>Administradores</p>
-              <p className={`text-3xl font-bold text-red-500`}>
-                {users.filter(u => u.role === 'admin').length}
-              </p>
-            </div>
-            <div className="text-4xl">👑</div>
-          </div>
-        </div>
-
-        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
-          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-          : 'bg-white/30 border-white/40 shadow-slate-200/40'
-          }`}>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className={`text-sm ${classes.textSecondary} mb-1`}>Conectados Hoy</p>
-              <p className={`text-3xl font-bold text-blue-500`}>
-                {users.filter(u => {
-                  if (!u.lastLogin) return false;
-                  const lastLogin = new Date(u.lastLogin);
-                  const today = new Date();
-                  return lastLogin.toDateString() === today.toDateString();
-                }).length}
-              </p>
-            </div>
-            <div className="text-4xl">🟢</div>
-          </div>
-        </div>
+        ))}
       </div>
 
       {/* Filtros */}
-      <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg ${isDarkMode
+      <div className={`backdrop-blur-3xl rounded-2xl sm:rounded-3xl p-4 sm:p-6 border shadow-lg ${isDarkMode
         ? 'bg-white/[0.01] border-white/5 shadow-black/20'
         : 'bg-white/30 border-white/40 shadow-slate-200/40'
         }`}>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div>
-            <label className={`block text-sm font-medium ${classes.textPrimary} mb-2`}>
-              Buscar
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="space-y-1.5">
+            <label className={`block text-[10px] font-bold uppercase tracking-widest ${classes.textSecondary} px-1`}>
+              BÚSQUEDA
             </label>
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Nombre, usuario, email..."
-              className={`w-full px-4 py-2 rounded-xl backdrop-blur-md ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-white/40 border-slate-200'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500`}
-            />
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">🔍</span>
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Nombre, usuario..."
+                className={`w-full pl-9 pr-4 py-2.5 rounded-xl backdrop-blur-md ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-white/60 border-slate-200'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm`}
+              />
+            </div>
           </div>
 
-          <div>
-            <label className={`block text-sm font-medium ${classes.textPrimary} mb-2`}>
-              Rol
+          <div className="space-y-1.5">
+            <label className={`block text-[10px] font-bold uppercase tracking-widest ${classes.textSecondary} px-1`}>
+              ROL SISTEMA
             </label>
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value as UserRole | 'all')}
-              className={`w-full px-4 py-2 rounded-xl backdrop-blur-md ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-white/40 border-slate-200'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500`}
+              className={`w-full px-4 py-2.5 rounded-xl backdrop-blur-md ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-white/60 border-slate-200'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm appearance-none cursor-pointer`}
             >
               <option value="all">Todos los roles</option>
               {ROLES.map(role => (
@@ -393,18 +363,18 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
             </select>
           </div>
 
-          <div>
-            <label className={`block text-sm font-medium ${classes.textPrimary} mb-2`}>
-              Estado
+          <div className="space-y-1.5">
+            <label className={`block text-[10px] font-bold uppercase tracking-widest ${classes.textSecondary} px-1`}>
+              ESTADO CUENTA
             </label>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
-              className={`w-full px-4 py-2 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10' : 'bg-white/40 border-slate-200 text-slate-900 hover:bg-white/60'} focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
+              className={`w-full px-4 py-2.5 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10' : 'bg-white/60 border-slate-200 text-slate-900 hover:bg-white/60'} focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm appearance-none cursor-pointer`}
             >
-              <option value="all">Todos</option>
-              <option value="active">Activos</option>
-              <option value="inactive">Inactivos</option>
+              <option value="all">Todos los estados</option>
+              <option value="active">✓ Activos</option>
+              <option value="inactive">✕ Inactivos</option>
             </select>
           </div>
 
@@ -415,9 +385,9 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                 setRoleFilter('all');
                 setStatusFilter('all');
               }}
-              className={`w-full px-4 py-2 rounded-xl backdrop-blur-md transition-all duration-300 ${isDarkMode ? 'bg-white/[0.05] border-white/5 hover:bg-white/[0.1]' : 'bg-slate-100 hover:bg-slate-200'} ${classes.textSecondary} hover:${classes.textPrimary}`}
+              className={`w-full px-4 py-2.5 rounded-xl backdrop-blur-md transition-all duration-300 font-bold text-xs uppercase tracking-widest ${isDarkMode ? 'bg-white/[0.05] border border-white/5 hover:bg-white/[0.1] text-blue-400' : 'bg-slate-100 hover:bg-slate-200 text-blue-600'} active:scale-95`}
             >
-              Limpiar Filtros
+              LIMPIAR FILTROS
             </button>
           </div>
         </div>
@@ -584,143 +554,159 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
           </table>
         </div>
 
-        {/* Vista Mobile (Tarjetas) */}
+        {/* Vista Mobile (Cards de diseño premium) */}
         <div className="block lg:hidden">
-          <div className="divide-y divide-white/10">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
             {filteredUsers.map((user) => (
-              <div key={user.id} className={`p-5 hover:${classes.bgTertiary} transition-colors space-y-4`}>
-                <div className="flex justify-between items-start">
-                  <div className="flex items-center space-x-4">
-                    <div className={`shrink-0 flex items-center justify-center w-12 h-12 rounded-full ${classes.bgTertiary} text-slate-400 border border-white/5`}>
+              <div
+                key={user.id}
+                className={`group backdrop-blur-3xl rounded-2xl border transition-all duration-500 relative overflow-hidden flex flex-col ${isDarkMode
+                  ? 'bg-white/[0.02] border-white/5 shadow-2xl hover:bg-white/[0.05] hover:border-white/10'
+                  : 'bg-white/40 border-slate-200 shadow-xl hover:bg-white/60 hover:border-slate-300'}`}
+              >
+                {/* Shine Animation */}
+                <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="absolute top-0 -left-full w-1/2 h-full bg-gradient-to-r from-transparent via-white/5 to-transparent animate-shine"></div>
+                </div>
+
+                <div className="p-4 relative z-10 flex flex-col h-full">
+                  {/* Header: Img + Text en la misma línea */}
+                  <div className="flex items-start space-x-3 mb-4">
+                    <div className={`shrink-0 flex items-center justify-center w-11 h-11 rounded-xl ${isDarkMode ? 'bg-slate-800' : 'bg-slate-200'} text-slate-400 border border-white/10 shadow-inner overflow-hidden group-hover:scale-105 transition-transform duration-500`}>
                       {user.avatar ? (
-                        <span className="text-2xl leading-none">{user.avatar}</span>
+                        <span className="text-xl leading-none">{user.avatar}</span>
                       ) : (
-                        <svg className="w-7 h-7" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" /></svg>
+                        <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" /></svg>
                       )}
                     </div>
-                    <div>
-                      <div className={`font-medium ${classes.textPrimary} text-lg leading-tight`}>
-                        {user.firstName} {user.lastName}
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className={`font-bold ${classes.textPrimary} text-base leading-tight truncate`}>
+                          {user.firstName} {user.lastName}
+                        </div>
+                        <div className="shrink-0 scale-90 origin-right">
+                          {getStatusBadge(user.isActive)}
+                        </div>
                       </div>
-                      <div className={`text-sm ${classes.textSecondary}`}>
-                        @{user.username}
+
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
+                        <span className={`text-[10px] font-mono font-black ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>@{user.username}</span>
+                        <span className="w-1 h-1 rounded-full bg-slate-500/40"></span>
+                        <div className="scale-[0.8] origin-left">
+                          {getRoleBadge(user.role)}
+                        </div>
                       </div>
                     </div>
                   </div>
-                  <div>
-                    {getStatusBadge(user.isActive)}
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div className={`${classes.bgTertiary} p-2 rounded-lg border ${classes.borderPrimary}`}>
-                    <span className={`block text-xs ${classes.textTertiary} mb-1`}>Rol</span>
-                    <div className="mt-1">{getRoleBadge(user.role)}</div>
+                  {/* Info Grid: Depto + Contacto mas compacto */}
+                  <div className="grid grid-cols-2 gap-2 mb-4">
+                    <div className="p-2 rounded-xl border border-white/5 bg-black/5 backdrop-blur-sm">
+                      <span className="text-[8px] font-bold opacity-30 uppercase tracking-wider block mb-0.5">Departamento</span>
+                      <span className={`text-[10px] font-bold ${classes.textTertiary} truncate block`}>{user.department || 'General'}</span>
+                    </div>
+                    <div className="p-2 rounded-xl border border-white/5 bg-black/5 backdrop-blur-sm">
+                      <span className="text-[8px] font-bold opacity-30 uppercase tracking-wider block mb-0.5">Email</span>
+                      <span className={`text-[10px] font-medium ${classes.textSecondary} truncate block`}>{user.email}</span>
+                    </div>
                   </div>
-                  <div className={`${classes.bgTertiary} p-2 rounded-lg border ${classes.borderPrimary}`}>
-                    <span className={`block text-xs ${classes.textTertiary} mb-1`}>Departamento</span>
-                    <span className={classes.textPrimary}>{user.department || '-'}</span>
-                  </div>
-                  <div className={`col-span-2 ${classes.bgTertiary} p-2 rounded-lg border ${classes.borderPrimary}`}>
-                    <span className={`block text-xs ${classes.textTertiary} mb-1`}>Contacto</span>
-                    <span className={classes.textPrimary}>{user.email}</span>
-                  </div>
-                </div>
 
-                <div className="flex justify-end pt-2 border-t border-white/5 relative action-menu-container">
-                  <button
-                    onClick={(e) => {
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      const menuId = user.id + '_mobile';
-                      if (openActionMenuId === menuId) {
-                        setOpenActionMenuId(null);
-                        setMenuAnchorRect(null);
-                      } else {
-                        setOpenActionMenuId(menuId);
-                        setMenuAnchorRect({
-                          top: rect.top,
-                          left: rect.left,
-                          width: rect.width,
-                          height: rect.height
-                        });
-                      }
-                    }}
-                    className={`p-2 rounded-xl transition-all duration-200 border border-transparent 
-                      ${openActionMenuId === user.id + '_mobile' ? `bg-blue-500/10 border-blue-500/20 text-blue-400` : `hover:${classes.bgTertiary} ${classes.textSecondary} hover:text-white`}`}
-                    title="Opciones"
-                  >
-                    <svg className="w-6 h-6 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                    </svg>
-                  </button>
-
-                  {/* Dropdown Menu Panel Mobile (Portal) */}
-                  {openActionMenuId === user.id + '_mobile' && menuAnchorRect && ReactDOM.createPortal(
-                    <div
-                      className={`fixed w-60 rounded-2xl shadow-2xl p-3 z-[999999] border backdrop-blur-xl animate-fade-in flex flex-col gap-2 portal-dropdown-menu
-                        ${classes.bgPrimary} ${classes.borderPrimary}`}
-                      style={{
-                        top: (menuAnchorRect.top + menuAnchorRect.height + 240) > window.innerHeight
-                          ? `${menuAnchorRect.top - 230}px` // Abrir hacia arriba
-                          : `${menuAnchorRect.top + menuAnchorRect.height + 8}px`, // Abrir hacia abajo
-                        left: `${menuAnchorRect.left + menuAnchorRect.width - 240}px`
+                  <div className="mt-auto flex justify-end pt-2 border-t border-white/5 relative action-menu-container">
+                    <button
+                      onClick={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const menuId = user.id + '_mobile';
+                        if (openActionMenuId === menuId) {
+                          setOpenActionMenuId(null);
+                          setMenuAnchorRect(null);
+                        } else {
+                          setOpenActionMenuId(menuId);
+                          setMenuAnchorRect({
+                            top: rect.top,
+                            left: rect.left,
+                            width: rect.width,
+                            height: rect.height
+                          });
+                        }
                       }}
+                      className={`p-1.5 rounded-lg transition-all duration-200 border border-transparent 
+                      ${openActionMenuId === user.id + '_mobile' ? `bg-blue-500/10 border-blue-500/20 text-blue-400` : `hover:${classes.bgTertiary} ${classes.textSecondary} hover:text-white`}`}
+                      title="Opciones"
                     >
-                      {canEditUsers && (
-                        <button
-                          onClick={() => {
-                            handleEditUser(user);
-                            setOpenActionMenuId(null);
-                            setMenuAnchorRect(null);
-                          }}
-                          className="w-full text-left px-4 py-3 text-base flex items-center space-x-3 transition-colors text-white bg-blue-500 hover:bg-blue-600 rounded-xl"
-                        >
-                          <span className="text-lg flex-shrink-0">
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                          </span>
-                          <span className="font-medium">Editar</span>
-                        </button>
-                      )}
+                      <svg className="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                      </svg>
+                    </button>
 
-                      {canEditUsers && user.id !== currentUser?.id && (
-                        <button
-                          onClick={() => {
-                            handleToggleStatus(user.id);
-                            setOpenActionMenuId(null);
-                            setMenuAnchorRect(null);
-                          }}
-                          className={`w-full text-left px-4 py-3 text-base flex items-center space-x-3 transition-colors text-white rounded-xl
+                    {/* Dropdown Menu Panel Mobile (Portal) */}
+                    {openActionMenuId === user.id + '_mobile' && menuAnchorRect && ReactDOM.createPortal(
+                      <div
+                        className={`fixed w-60 rounded-2xl shadow-2xl p-3 z-[999999] border backdrop-blur-xl animate-fade-in flex flex-col gap-2 portal-dropdown-menu
+                        ${classes.bgPrimary} ${classes.borderPrimary}`}
+                        style={{
+                          top: (menuAnchorRect.top + menuAnchorRect.height + 240) > window.innerHeight
+                            ? `${menuAnchorRect.top - 230}px` // Abrir hacia arriba
+                            : `${menuAnchorRect.top + menuAnchorRect.height + 8}px`, // Abrir hacia abajo
+                          left: `${menuAnchorRect.left + menuAnchorRect.width - 240}px`
+                        }}
+                      >
+                        {canEditUsers && (
+                          <button
+                            onClick={() => {
+                              handleEditUser(user);
+                              setOpenActionMenuId(null);
+                              setMenuAnchorRect(null);
+                            }}
+                            className="w-full text-left px-4 py-3 text-base flex items-center space-x-3 transition-colors text-white bg-blue-500 hover:bg-blue-600 rounded-xl"
+                          >
+                            <span className="text-lg flex-shrink-0">
+                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                            </span>
+                            <span className="font-medium">Editar</span>
+                          </button>
+                        )}
+
+                        {canEditUsers && user.id !== currentUser?.id && (
+                          <button
+                            onClick={() => {
+                              handleToggleStatus(user.id);
+                              setOpenActionMenuId(null);
+                              setMenuAnchorRect(null);
+                            }}
+                            className={`w-full text-left px-4 py-3 text-base flex items-center space-x-3 transition-colors text-white rounded-xl
                             ${user.isActive ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-green-500 hover:bg-green-600'}`}
-                        >
-                          <span className="text-lg flex-shrink-0">
-                            {user.isActive ? (
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                            ) : (
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                            )}
-                          </span>
-                          <span className="font-medium">{user.isActive ? 'Desactivar' : 'Activar'}</span>
-                        </button>
-                      )}
+                          >
+                            <span className="text-lg flex-shrink-0">
+                              {user.isActive ? (
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                              ) : (
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                              )}
+                            </span>
+                            <span className="font-medium">{user.isActive ? 'Desactivar' : 'Activar'}</span>
+                          </button>
+                        )}
 
-                      {canDeleteUsers && user.id !== currentUser?.id && (
-                        <button
-                          onClick={() => {
-                            setShowDeleteConfirm(user.id);
-                            setOpenActionMenuId(null);
-                            setMenuAnchorRect(null);
-                          }}
-                          className="w-full text-left px-4 py-3 text-base flex items-center space-x-3 transition-colors text-white bg-red-500 hover:bg-red-600 rounded-xl mt-1"
-                        >
-                          <span className="text-lg flex-shrink-0">
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                          </span>
-                          <span className="font-medium">Eliminar</span>
-                        </button>
-                      )}
-                    </div>,
-                    document.body
-                  )}
+                        {canDeleteUsers && user.id !== currentUser?.id && (
+                          <button
+                            onClick={() => {
+                              setShowDeleteConfirm(user.id);
+                              setOpenActionMenuId(null);
+                              setMenuAnchorRect(null);
+                            }}
+                            className="w-full text-left px-4 py-3 text-base flex items-center space-x-3 transition-colors text-white bg-red-500 hover:bg-red-600 rounded-xl mt-1"
+                          >
+                            <span className="text-lg flex-shrink-0">
+                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                            </span>
+                            <span className="font-medium">Eliminar</span>
+                          </button>
+                        )}
+                      </div>,
+                      document.body
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
@@ -740,15 +726,15 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
 
       {/* Modal de usuario */}
       {showUserModal && ReactDOM.createPortal(
-        <div className="fixed inset-0 z-[1050] flex justify-end transition-opacity duration-300 pointer-events-none" style={{ top: 0, left: 0, right: 0, bottom: 0 }}>
-          {/* Backdrop — respeta el sidebar, deja pasar clicks al sidebar */}
+        <div className="fixed inset-0 z-[1050] flex items-center justify-center transition-opacity duration-300 pointer-events-none p-0 md:p-6" style={{ top: 0, left: 0, right: 0, bottom: 0 }}>
+          {/* Backdrop */}
           <div
             className="absolute inset-0 bg-black/65 backdrop-blur-md pointer-events-auto"
-            style={{ left: 'var(--sidebar-w, 0px)', top: 0, bottom: 0 }}
+            style={{ top: 0, bottom: 0, left: 0, right: 0 }}
             onClick={() => setShowUserModal(false)}
           />
-          <div className={`relative w-full max-w-2xl h-full border-l shadow-2xl animate-slide-left z-10 flex flex-col backdrop-blur-3xl pointer-events-auto ${isDarkMode ? 'bg-slate-900/75 border-white/5' : 'bg-white/90 border-slate-200/50'}`}>
-            <div className={`flex-shrink-0 flex items-center justify-between p-6 border-b backdrop-blur-3xl ${isDarkMode ? 'bg-slate-900/50 border-white/5' : 'bg-white/70 border-slate-200/50'}`}>
+          <div className={`relative w-full md:max-w-2xl h-full md:h-auto md:max-h-[90vh] md:rounded-[2.5rem] border shadow-2xl animate-slide-left md:animate-zoom-in z-10 flex flex-col backdrop-blur-3xl pointer-events-auto ${isDarkMode ? 'bg-slate-900/75 border-white/5' : 'bg-white/90 border-slate-200/50'}`}>
+            <div className={`flex-shrink-0 flex items-center justify-between p-6 border-b backdrop-blur-3xl ${isDarkMode ? 'bg-slate-900/50 border-white/5' : 'bg-white/70 border-slate-200/50'} md:rounded-t-[2.5rem]`}>
               <h2 className={`text-2xl font-bold ${classes.textPrimary}`}>
                 {selectedUser ? 'Editar Usuario' : 'Nuevo Usuario'}
               </h2>
@@ -911,7 +897,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
             </div>
 
             {/* Sticky Footer — siempre visible */}
-            <div className={`flex-shrink-0 flex items-center justify-end space-x-4 px-6 py-4 border-t backdrop-blur-3xl ${isDarkMode ? 'bg-slate-900/50 border-white/5' : 'bg-white/70 border-slate-200/50'}`}>
+            <div className={`flex-shrink-0 flex items-center justify-end space-x-4 px-6 py-4 border-t backdrop-blur-3xl ${isDarkMode ? 'bg-slate-900/50 border-white/5' : 'bg-white/70 border-slate-200/50'} md:rounded-b-[2.5rem]`}>
               <button
                 type="button"
                 onClick={() => setShowUserModal(false)}

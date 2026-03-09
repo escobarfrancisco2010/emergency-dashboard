@@ -52,10 +52,9 @@ const MapController: React.FC<{ emergencies: Emergency[], focusEmergencyId?: str
   const map = useMap();
   const initialized = useRef(false);
 
-  // Efecto para centrado inicial
+  // Efecto para ajustar el mapa a las emergencias visibles (incluyendo filtros)
   useEffect(() => {
-    if (emergencies.length > 0 && !initialized.current) {
-      initialized.current = true;
+    if (emergencies.length > 0) {
       const validEmergencies = emergencies.filter(e =>
         e.location?.latitude && e.location?.longitude
       );
@@ -63,17 +62,20 @@ const MapController: React.FC<{ emergencies: Emergency[], focusEmergencyId?: str
       if (validEmergencies.length > 0) {
         if (validEmergencies.length === 1) {
           const emergency = validEmergencies[0];
-          map.setView([emergency.location.latitude, emergency.location.longitude], 18);
-        } else {
-          const group = L.featureGroup(
-            validEmergencies.map(e =>
-              L.marker([e.location.latitude, e.location.longitude])
-            )
-          );
-          map.fitBounds(group.getBounds(), {
-            padding: [15, 15],
-            maxZoom: 18,
+          map.flyTo([emergency.location.latitude, emergency.location.longitude], 17, {
+            duration: 1.5,
             animate: true
+          });
+        } else {
+          const markers = validEmergencies.map(e =>
+            L.marker([e.location.latitude, e.location.longitude])
+          );
+          const group = L.featureGroup(markers);
+          map.fitBounds(group.getBounds(), {
+            padding: [40, 40],
+            maxZoom: 17,
+            animate: true,
+            duration: 1.5
           });
         }
       }
@@ -348,8 +350,8 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
           {/* Ghost Glass Overlay Pattern */}
           <div className="absolute inset-0 opacity-[0.05] pointer-events-none technical-mesh"></div>
 
-          {/* Shine effect animation */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          {/* Shine effect animation (Solo en móvil para no oscurecer/distraer en monitor) */}
+          <div className="absolute inset-0 pointer-events-none overflow-hidden md:hidden">
             <div className="absolute top-0 -left-full w-1/2 h-full bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shine"></div>
           </div>
 

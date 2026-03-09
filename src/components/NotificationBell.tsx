@@ -69,57 +69,68 @@ const NotificationBell: React.FC = () => {
   };
 
   const testNotification = () => {
-    // 1. Aviso de inicio de simulación
+    // Listas de datos para aleatorización
+    const names = ["Carlos Mendoza", "Elena Villalba", "Rodrigo Espínola", "Sofía Duarte", "Miguel Angel Benítez", "Lucía Ortega"];
+    const types = ["panic_button", "medical", "accident"];
+    const typeLabels: Record<string, string> = {
+      "panic_button": "🚨 Botón de Pánico (Móvil)",
+      "medical": "🚑 Emergencia Médica",
+      "accident": "🚗 Accidente de Tránsito"
+    };
+    const neighborhoods = [
+      { name: "Villa Morra", lat: -25.2965, lng: -57.5794, street: "Avda. Mcal. López" },
+      { name: "Sajonia", lat: -25.2825, lng: -57.6562, street: "Avda. Carlos A. López" },
+      { name: "Los Laureles", lat: -25.3052, lng: -57.5681, street: "Calle Facundo Machaín" },
+      { name: "Centro", lat: -25.2819, lng: -57.6350, street: "Calle Palma" },
+      { name: "Las Mercedes", lat: -25.2797, lng: -57.6152, street: "Avda. Rep. de Colombia" }
+    ];
+
+    const randomName = names[Math.floor(Math.random() * names.length)];
+    const randomType = types[Math.floor(Math.random() * types.length)];
+    const randomLocale = neighborhoods[Math.floor(Math.random() * neighborhoods.length)];
+
     addToast({
       type: 'info',
       title: '🧪 SIMULACIÓN INICIADA',
-      message: 'Preparando entorno de prueba. La emergencia llegará en 5 segundos...'
+      message: `Generando alerta móvil aleatoria para ${randomName}...`
     });
 
-    // 2. Esperar 5 segundos
     setTimeout(() => {
-      const mockEmergencyId = `EMG_DEMO_${Math.floor(Math.random() * 1000)}`;
+      const mockEmergencyId = `MOB_TEST_${Math.floor(Math.random() * 8999) + 1000}`;
 
-      // Simular mensaje de Red real enviándolo al BACKEND
       const mockEmergencyData = {
-        type: 'simulate_emergency', // Nuevo tipo manejado por el servidor
+        type: 'simulate_emergency',
         emergencyId: mockEmergencyId,
-        triggerType: '📱 Prueba Maestra (Real)',
+        triggerType: randomType,
         status: 'active',
         location: {
-          latitude: -25.2819,
-          longitude: -57.6350,
-          address: { city: 'Asunción', street: 'Palma y Chile', district: 'Centro' }
+          latitude: randomLocale.lat + (Math.random() - 0.5) * 0.005,
+          longitude: randomLocale.lng + (Math.random() - 0.5) * 0.005,
+          address: { city: 'Asunción', street: randomLocale.street, neighborhood: randomLocale.name }
         },
         userProfile: {
-          name: 'Juan Pérez (REAL-TEST)',
-          phone: '+595 981 000 000',
-          email: 'demo@emergency.com'
+          fullName: randomName,
+          phone: `+595 9${Math.floor(Math.random() * 9)}1 ${Math.floor(Math.random() * 899) + 100} ${Math.floor(Math.random() * 899) + 100}`,
+          email: `${randomName.toLowerCase().replace(' ', '.')}@example.com`
         },
         medicalProfile: {
-          bloodType: 'O+',
-          allergies: ['Ninguna'],
-          conditions: ['Simulacro de sistema real']
+          bloodType: ['O+', 'A+', 'B+', 'AB+'][Math.floor(Math.random() * 4)],
+          allergies: ['Ninguna conocida', 'Alérgico a Penicilina'][Math.floor(Math.random() * 2)],
+          conditions: ['Estable', 'Asmático'][Math.floor(Math.random() * 2)]
         },
         contacts: [
-          { name: 'Contacto Emergencia 1', phone: '911' }
-        ]
+          { name: 'Familiar de Contacto', phone: '911-TEST' }
+        ],
+        timestamp: new Date().toISOString()
       };
 
-      // Enviar al servidor - esto creará la entrada en DB y notificará a todos
       try {
         webSocketService.sendMessage(mockEmergencyData);
       } catch (err) {
-        console.error('Error enviando simulación al backend:', err);
-        // Fallback local si el backend no está listo
-        webSocketService.emit('emergency_activated', {
-          type: 'emergency_activated',
-          emergency: { ...mockEmergencyData, id: mockEmergencyId }
-        });
+        console.error('Error enviando simulación:', err);
       }
-    }, 5000);
+    }, 3000);
 
-    // Cerramos el dropdown para ver la cuenta regresiva en los Toasts
     setIsDropdownOpen(false);
   };
 
@@ -169,7 +180,7 @@ const NotificationBell: React.FC = () => {
       {/* Dropdown usando Portal */}
       {isDropdownOpen && ReactDOM.createPortal(
         <div
-          className={`fixed top-24 right-6 w-80 backdrop-blur-3xl rounded-2xl shadow-2xl border overflow-hidden animate-fade-in notification-portal-dropdown ${isDarkMode ? 'bg-slate-900/60 border-white/10' : 'bg-white/80 border-slate-200/50'}`}
+          className={`fixed top-16 right-6 w-80 backdrop-blur-3xl rounded-2xl shadow-2xl border overflow-hidden animate-fade-in notification-portal-dropdown ${isDarkMode ? 'bg-slate-900/70 border-white/10' : 'bg-white/90 border-slate-200/60'}`}
           style={{ zIndex: 9999999 }}
         >
           {/* Header del dropdown con TABS */}
@@ -177,13 +188,13 @@ const NotificationBell: React.FC = () => {
             <div className="flex px-1">
               <button
                 onClick={() => setActiveTab('alerts')}
-                className={`flex-1 py-3 text-sm font-bold transition-all border-b-2 flex items-center justify-center space-x-2
+                className={`flex-1 py-4 text-sm font-bold transition-all border-b-2 flex items-center justify-center space-x-2
                   ${activeTab === 'alerts'
                     ? 'border-blue-500 text-blue-500'
                     : 'border-transparent text-slate-500 hover:text-slate-300'}`}
               >
-                <span>📢</span>
-                <span>Alertas</span>
+                <span>📋</span>
+                <span>Notificaciones</span>
                 {history.length > 0 && (
                   <span className="bg-blue-500 text-white text-[10px] px-1.5 py-0.5 rounded-full ml-1">
                     {history.length}
@@ -192,7 +203,7 @@ const NotificationBell: React.FC = () => {
               </button>
               <button
                 onClick={() => setActiveTab('settings')}
-                className={`flex-1 py-3 text-sm font-bold transition-all border-b-2 flex items-center justify-center space-x-2
+                className={`flex-1 py-4 text-sm font-bold transition-all border-b-2 flex items-center justify-center space-x-2
                   ${activeTab === 'settings'
                     ? 'border-blue-500 text-blue-500'
                     : 'border-transparent text-slate-500 hover:text-slate-300'}`}
@@ -204,63 +215,68 @@ const NotificationBell: React.FC = () => {
           </div>
 
           {/* Contenido Dinámico según Pestaña */}
-          <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
+          <div className="h-[320px] overflow-y-auto custom-scrollbar">
             {activeTab === 'alerts' ? (
               /* LISTA DE ALERTAS */
-              <div className="p-2 space-y-2">
-                <div className="flex justify-between items-center px-2 py-1">
-                  <span className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>Recientes</span>
-                  {history.length > 0 && (
-                    <button
-                      onClick={clearHistory}
-                      className="text-[10px] text-blue-500 hover:text-blue-400 font-bold uppercase"
-                    >
-                      Limpiar todo
-                    </button>
-                  )}
-                </div>
+              <div className="p-3 space-y-3">
 
                 {history.length === 0 ? (
-                  <div className="py-12 text-center">
-                    <div className="text-4xl mb-3 opacity-20">📭</div>
-                    <p className={`text-sm ${classes.textSecondary}`}>No tienes alertas recientes</p>
+                  <div className="py-20 text-center">
+                    <div className="text-4xl mb-4 opacity-10 grayscale">🔔</div>
+                    <p className={`text-xs font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-600' : 'text-slate-400'}`}>Sin registros de eventos</p>
                   </div>
                 ) : (
-                  history.map(toast => (
-                    <div
-                      key={toast.id}
-                      onClick={() => {
-                        if (toast.emergency?.id) {
-                          setFocusedEmergencyId(toast.emergency.id);
-                          setIsDropdownOpen(false);
-                        }
-                      }}
-                      className={`p-3 rounded-xl border transition-all relative group shadow-sm
-                        ${toast.emergency ? 'cursor-pointer hover:scale-[1.02] hover:shadow-md' : ''}
-                        ${toast.type === 'emergency'
-                          ? (isDarkMode ? 'bg-red-500/10 border-red-500/30 hover:bg-red-500/20' : 'bg-red-50 border-red-200 hover:bg-red-100')
-                          : (isDarkMode ? 'bg-white/[0.03] border-white/5 hover:bg-white/[0.06]' : 'bg-white border-slate-100 hover:bg-slate-50')}`}
-                    >
-                      <div className="flex items-start space-x-3">
-                        <span className="text-xl mt-0.5">
-                          {toast.type === 'emergency' ? '🚨' : 'ℹ️'}
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex justify-between items-start">
-                            <h4 className={`text-xs font-black uppercase tracking-wider ${toast.type === 'emergency' ? 'text-red-500' : classes.textPrimary}`}>
-                              {toast.title}
-                            </h4>
-                            <span className="text-[10px] text-slate-500 tabular-nums">
-                              {new Date(toast.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  <div className="space-y-4">
+                    {history.map(toast => (
+                      <div
+                        key={toast.id}
+                        onClick={() => {
+                          if (toast.emergency?.id) {
+                            setFocusedEmergencyId(toast.emergency.id);
+                            setIsDropdownOpen(false);
+                          }
+                        }}
+                        className={`group relative flex items-stretch border rounded-xl transition-all overflow-hidden cursor-pointer shadow-sm
+                          ${toast.type === 'emergency'
+                            ? (isDarkMode ? 'bg-red-500/[0.06] border-red-500/30 hover:bg-red-500/[0.1] hover:border-red-500/50' : 'bg-red-50 border-red-200 hover:bg-red-100/70')
+                            : toast.type === 'attending'
+                              ? (isDarkMode ? 'bg-orange-500/[0.06] border-orange-500/30 hover:bg-orange-500/[0.1] hover:border-orange-500/50' : 'bg-orange-50 border-orange-200 hover:bg-orange-100/70')
+                              : toast.type === 'resolved'
+                                ? (isDarkMode ? 'bg-green-500/[0.06] border-green-500/30 hover:bg-green-500/[0.1] hover:border-green-500/50' : 'bg-green-50 border-green-200 hover:bg-green-100/70')
+                                : toast.type === 'cancelled'
+                                  ? (isDarkMode ? 'bg-slate-500/[0.06] border-slate-500/30 hover:bg-slate-500/[0.1] hover:border-slate-500/50' : 'bg-slate-50 border-slate-200 hover:bg-slate-100/70')
+                                  : (isDarkMode ? 'bg-white/[0.03] border-white/10 hover:bg-white/[0.06] hover:border-white/20' : 'bg-white border-slate-200 hover:bg-slate-50')}`}
+                      >
+
+                        <div className="flex-1 p-3 min-w-0 text-sm">
+                          <div className="flex justify-between items-start gap-3 mb-2">
+                            <div className="flex flex-wrap items-center gap-2 min-w-0">
+                              <span className={`font-mono text-[9px] font-bold px-1.5 py-0.5 rounded border ${isDarkMode ? 'bg-white/10 text-white border-white/10' : 'bg-slate-200 text-slate-700 border-slate-300'}`}>
+                                {toast.emergency?.id ? toast.emergency.id.split('_').pop()?.substring(0, 8).toUpperCase() : 'SYS'}
+                              </span>
+                              <h4 className={`text-[11px] font-black uppercase tracking-tight truncate 
+                                ${toast.type === 'emergency' ? 'text-red-500' :
+                                  toast.type === 'attending' ? 'text-orange-500' :
+                                    toast.type === 'resolved' ? 'text-green-500' :
+                                      toast.type === 'cancelled' ? 'text-slate-500' :
+                                        (isDarkMode ? 'text-white' : 'text-slate-900')}`}>
+                                {toast.title}
+                              </h4>
+                            </div>
+                            <span className="text-[10px] font-mono font-bold text-slate-500 shrink-0 bg-slate-500/10 px-1.5 py-0.5 rounded">
+                              {new Date(toast.timestamp).toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit' })}
                             </span>
                           </div>
-                          <p className={`text-xs mt-1 leading-relaxed line-clamp-2 ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                          <div className={`text-xs leading-relaxed font-medium ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
                             {toast.message}
-                          </p>
+                          </div>
                         </div>
+
+                        {/* Hover Glow Effect */}
+                        <div className="absolute inset-0 bg-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
                       </div>
-                    </div>
-                  ))
+                    ))}
+                  </div>
                 )}
               </div>
             ) : (
@@ -307,8 +323,8 @@ const NotificationBell: React.FC = () => {
                     onClick={testNotification}
                     className={`w-full ${isDarkMode ? 'bg-blue-600 hover:bg-blue-700' : 'bg-blue-500 hover:bg-blue-600'} text-white px-4 py-2.5 rounded-xl transition-all text-xs font-bold flex items-center justify-center space-x-2 active:scale-95`}
                   >
-                    <span>🧪</span>
-                    <span>Probar Alerta Maestro</span>
+                    <span>🚨</span>
+                    <span>Simular Alerta Móvil</span>
                   </button>
                 </div>
 
@@ -319,6 +335,21 @@ const NotificationBell: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Footer del panel - Solo si hay historial y estamos en esa pestaña */}
+          {activeTab === 'alerts' && history.length > 0 && (
+            <div className={`p-3 border-t shrink-0 flex justify-center ${isDarkMode ? 'bg-white/[0.02] border-white/5' : 'bg-slate-50 border-slate-200/50'}`}>
+              <button
+                onClick={clearHistory}
+                className={`text-[10px] font-bold uppercase tracking-widest px-6 py-2 rounded-lg border transition-all active:scale-95
+                  ${isDarkMode
+                    ? 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+                    : 'bg-white hover:bg-slate-100 text-slate-500 border-slate-200 shadow-sm'}`}
+              >
+                Limpiar historial
+              </button>
+            </div>
+          )}
         </div>,
         document.body
       )}

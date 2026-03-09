@@ -181,22 +181,21 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
 
       {/* Panel Lateral */}
       <div
-        className={`relative h-full shadow-2xl flex flex-col transform transition-transform ease-[cubic-bezier(0.22,1,0.36,1)] border-l
+        className={`relative h-full shadow-2xl flex flex-col transform transition-transform ease-[cubic-bezier(0.22,1,0.36,1)] border-l w-full md:w-[45vw] lg:w-[40vw]
           ${isDarkMode ? 'bg-slate-950 border-blue-500/10' : 'bg-white border-blue-200/50'}
           ${showAnimation && isOpen ? 'translate-x-0' : 'translate-x-full'}`}
         style={{
-          width: '40vw',
           transitionDuration: '1200ms'
         }}
       >
         <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col bg-transparent">
           {/* Header Ghost Glass Ultra-Fino */}
-          <div className={`sticky top-0 z-[1070] flex justify-between items-center px-8 py-5 border-b transition-all duration-300 ${isDarkMode ? 'bg-slate-900/5 border-white/5' : 'bg-white/5 border-slate-200/20'} backdrop-blur-[100px]`}>
+          <div className={`sticky top-0 z-[1070] flex justify-between items-center px-4 md:px-8 py-4 md:py-5 border-b transition-all duration-300 ${isDarkMode ? 'bg-slate-900/5 border-white/5' : 'bg-white/5 border-slate-200/20'} backdrop-blur-[100px]`}>
             <div className="flex items-center space-x-6">
               <div className="flex flex-col">
-                <h1 className={`text-xl font-bold tracking-tight flex items-center gap-3 ${isDarkMode ? 'text-white/95' : 'text-slate-900'}`}>
-                  <span>Detalle de la Emergencia</span>
-                  <span className={`font-mono text-lg opacity-20 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                <h1 className={`text-lg md:text-xl font-bold tracking-tight flex items-center gap-3 ${isDarkMode ? 'text-white/95' : 'text-slate-900'}`}>
+                  <span className="truncate">Detalle de Emergencia</span>
+                  <span className={`font-mono text-base md:text-lg opacity-20 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
                     #{emergency.id.split('_')[1]}
                   </span>
                 </h1>
@@ -236,10 +235,10 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
             </button>
           </div>
 
-          <div className="p-6 flex flex-col gap-8 flex-1">
+          <div className="p-4 md:p-6 flex flex-col gap-6 md:gap-8 flex-1">
             {/* Compact State Info - Technical Monochromatic */}
             <div className={`${isDarkMode ? 'bg-blue-900/10 border-blue-500/20' : 'bg-blue-50 border-blue-100'} rounded-2xl border overflow-hidden`}>
-              <div className="p-6 flex flex-col gap-6">
+              <div className="p-4 md:p-6 flex flex-col gap-6">
                 <div className="flex items-center space-x-4">
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl border ${emergency.status === 'active' ? 'bg-red-500/10 text-red-500 border-red-500/20' :
                     'bg-blue-500/10 text-blue-400 border-blue-500/20'
@@ -761,7 +760,7 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
           </div>
         </div>
 
-        <div className={`p-5 border-t shrink-0 ${isDarkMode ? 'bg-slate-950 border-blue-900/50' : 'bg-blue-50/30 border-blue-100'}`}>
+        <div className={`p-4 md:p-5 border-t shrink-0 ${isDarkMode ? 'bg-slate-950 border-blue-900/50' : 'bg-blue-50/30 border-blue-100'}`}>
           {/* Input de Nueva Gestión Compacto */}
           <div className="mb-4">
             <label htmlFor="emergency-notes" className={`block text-[10px] font-bold uppercase tracking-[0.2em] mb-2 opacity-50 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
@@ -771,16 +770,22 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
               <textarea
                 id="emergency-notes"
                 rows={2}
-                readOnly={emergency.status === 'resolved' || emergency.status === 'cancelled'}
-                className={`w-full rounded-2xl border p-4 text-sm outline-none transition-all focus:ring-2 focus:ring-blue-500/30 scrollbar-hide resize-none ${(emergency.status === 'resolved' || emergency.status === 'cancelled')
+                readOnly={emergency.status === 'resolved' || emergency.status === 'cancelled' || emergency.status === 'active'}
+                className={`w-full rounded-2xl border p-4 text-sm outline-none transition-all focus:ring-2 focus:ring-blue-500/30 scrollbar-hide resize-none ${(emergency.status === 'resolved' || emergency.status === 'cancelled' || emergency.status === 'active')
                   ? (isDarkMode ? 'bg-slate-950 border-blue-900/30 text-slate-500 cursor-not-allowed' : 'bg-slate-50 text-slate-400 cursor-not-allowed')
                   : (isDarkMode ? 'bg-slate-950/80 border-blue-900/60 text-white/95 focus:border-blue-500/50' : 'bg-white border-blue-200 text-slate-900 focus:border-blue-400')
                   }`}
-                placeholder={emergency.status === 'resolved' || emergency.status === 'cancelled' ? "Registro Finalizado" : "Describa el procedimiento aquí..."}
+                placeholder={
+                  emergency.status === 'active'
+                    ? "Inicie la gestión (presione GESTIONAR) para añadir comentarios..."
+                    : (emergency.status === 'resolved' || emergency.status === 'cancelled')
+                      ? "Registro Finalizado"
+                      : "Describa el procedimiento aquí..."
+                }
                 value={(emergency.status === 'resolved' || emergency.status === 'cancelled') ? (emergency.resolutionNotes || emergency.cancellationReason || 'Cierre registrado') : notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
-              {(emergency.status === 'active' || emergency.status === 'attending') && (
+              {emergency.status === 'attending' && (
                 <button
                   onClick={() => {
                     if (notes.trim()) {
