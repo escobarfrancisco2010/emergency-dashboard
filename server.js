@@ -238,11 +238,11 @@ function handleDashboardMessage(data, ws) {
 
     case 'simulate_emergency':
       console.log('🧪 Solicitud de simulación de emergencia desde dashboard');
-      handleEmergencyActivated(data, ws);
+      handleEmergencyActivated(data, ws).catch(err => console.error('Error en simulación:', err));
       break;
 
     case 'emergency_comment':
-      handleEmergencyComment(data);
+      handleEmergencyComment(data).catch(err => console.error('Error en comentario:', err));
       break;
 
     default:
@@ -301,8 +301,6 @@ async function handleEmergencyActivated(data, ws) {
     const stats = await db.getStats();
     console.log('📊 Estadísticas obtenidas:', stats);
 
-    // Notificar al dashboard
-    console.log('📡 Notificando al dashboard web...');
     const notification = {
       type: 'emergency',
       title: 'Nueva Emergencia',
@@ -311,17 +309,9 @@ async function handleEmergencyActivated(data, ws) {
       timestamp: emergency.activatedAt
     };
 
-    await db.createNotification(notification);
-
-    notifyDashboard({
+    await saveAndNotify(notification, {
       type: 'emergency_activated',
-      emergency: emergency,
-      notification: notification,
-      total: stats.total,
-      active: stats.active,
-      attending: stats.attending,
-      resolved: stats.resolved,
-      cancelled: stats.cancelled
+      emergency: emergency
     });
 
     // Enviar respuesta específica al móvil si hay tracking bilateral
@@ -393,7 +383,6 @@ async function handleEmergencyResolved(data) {
         db.getGeneralStats(30)
       ]);
 
-      // Notificar al dashboard
       const notification = {
         type: 'success',
         title: 'Emergencia Resuelta',
@@ -402,18 +391,9 @@ async function handleEmergencyResolved(data) {
         timestamp: emergency.resolvedAt
       };
 
-      await db.createNotification(notification);
-
-      notifyDashboard({
+      await saveAndNotify(notification, {
         type: 'emergency_resolved',
         emergency: emergency,
-        notification: notification,
-        total: stats.total,
-        active: stats.active,
-        attending: stats.attending,
-        resolved: stats.resolved,
-        cancelled: stats.cancelled,
-        // Enviar datos actualizados de analíticas
         analyticsUpdate: {
           timeRangeData: trends,
           responseTimeData: responseTimes,
@@ -422,6 +402,8 @@ async function handleEmergencyResolved(data) {
           totalStats: generalStats
         }
       });
+
+      // Notificar a las apps móviles
 
       // Notificar a las apps móviles
       notifyMobile({
@@ -513,7 +495,6 @@ async function handleEmergencyCancelled(data) {
         db.getGeneralStats(30)
       ]);
 
-      // Notificar al dashboard
       const notification = {
         type: 'error',
         title: 'Emergencia Anulada',
@@ -522,18 +503,9 @@ async function handleEmergencyCancelled(data) {
         timestamp: emergency.cancelledAt
       };
 
-      await db.createNotification(notification);
-
-      notifyDashboard({
+      await saveAndNotify(notification, {
         type: 'emergency_cancelled',
         emergency: emergency,
-        notification: notification,
-        total: stats.total,
-        active: stats.active,
-        attending: stats.attending,
-        resolved: stats.resolved,
-        cancelled: stats.cancelled,
-        // Enviar datos actualizados de analíticas
         analyticsUpdate: {
           timeRangeData: trends,
           locationData: locations,
@@ -541,6 +513,8 @@ async function handleEmergencyCancelled(data) {
           totalStats: generalStats
         }
       });
+
+      // Notificar a las apps móviles
 
       // Notificar a las apps móviles
       notifyMobile({
@@ -601,7 +575,6 @@ async function handleEmergencyAttended(data) {
         db.getGeneralStats(30)
       ]);
 
-      // Notificar al dashboard
       const notification = {
         type: 'info',
         title: 'Gestión Iniciada',
@@ -610,23 +583,16 @@ async function handleEmergencyAttended(data) {
         timestamp: emergency.attendingAt
       };
 
-      await db.createNotification(notification);
-
-      notifyDashboard({
+      await saveAndNotify(notification, {
         type: 'emergency_attended',
         emergency: emergency,
-        notification: notification,
-        total: stats.total,
-        active: stats.active,
-        attending: stats.attending,
-        resolved: stats.resolved,
-        cancelled: stats.cancelled,
-        // Enviar datos actualizados de analíticas
         analyticsUpdate: {
           timeRangeData: trends,
           totalStats: generalStats
         }
       });
+
+      // Notificar a las apps móviles
 
       // Notificar a las apps móviles
       notifyMobile({
@@ -794,13 +760,27 @@ async function loadActiveEmergenciesFromDB() {
 
 // Notificar a todos los dashboards conectados
 // Notificar a todos los dashboards conectados
-async function saveAndNotify(notification) {
+async function saveAndNotify(notification, extraData = {}) {
   try {
+    // 1. Persistir en BD
     await db.createNotification(notification);
+
+    // 2. Obtener estadísticas frescas para que el front se actualice siempre
+    const stats = await db.getStats();
+
+    // 3. Notificar al dashboard con el evento específico o por defecto 'new_notification'
     notifyDashboard({
-      type: 'new_notification',
-      notification: notification
+      type: extraData.type || 'new_notification',
+      notification: notification,
+      total: stats.total,
+      active: stats.active,
+      attending: stats.attending,
+      resolved: stats.resolved,
+      cancelled: stats.cancelled,
+      ...extraData
     });
+
+    console.log(`📢 Notificación "${notification.title}" enviada y persistida.`);
   } catch (error) {
     console.error('❌ Error en saveAndNotify:', error);
   }

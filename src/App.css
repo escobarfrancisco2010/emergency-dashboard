@@ -29,43 +29,54 @@
   animation-delay: 4s;
 }
 
-/* Scroll personalizado para modales */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 8px;
+/* Global Scrollbar Reset & Styling - Ultra-fino y Transparente */
+*::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
 }
 
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: #1f2937;
-  border-radius: 4px;
+*::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #4b5563;
-  border-radius: 4px;
-  transition: background 0.2s ease;
+*::-webkit-scrollbar-thumb {
+  background: rgba(155, 155, 155, 0.2);
+  border-radius: 20px;
+  transition: background 0.3s ease;
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #6b7280;
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(155, 155, 155, 0.4);
 }
 
-/* Para Firefox */
-.custom-scrollbar {
+/* Firefox Support */
+* {
   scrollbar-width: thin;
-  scrollbar-color: #4b5563 #1f2937;
+  scrollbar-color: rgba(155, 155, 155, 0.2) transparent;
 }
 
-/* Scrollbar ultra-fino para textareas elegantes */
-textarea.custom-scrollbar::-webkit-scrollbar {
+/* Clases específicas para mayor control (Ghost Glass Style) */
+.custom-scrollbar::-webkit-scrollbar {
   width: 4px;
 }
 
-textarea.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(107, 114, 128, 0.4);
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-textarea.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(107, 114, 128, 0.8);
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Scrollbar ultra-fino para áreas de texto y paneles técnicos */
+textarea.custom-scrollbar::-webkit-scrollbar,
+.technical-scroll::-webkit-scrollbar {
+  width: 3px;
 }
 
 /* Utilidad para ocultar el scroll visualmente manteniendo la funcionalidad */

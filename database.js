@@ -100,9 +100,10 @@ class EmergencyDatabase {
     });
   }
 
-  // Agregar columnas faltantes a la tabla emergencias
+  // Agregar columnas faltantes a las tablas
   addMissingColumns() {
-    const columnsToAdd = [
+    // Columnas para emergencies
+    const emergencyColumns = [
       { name: 'attended_at', type: 'TEXT' },
       { name: 'attendance_notes', type: 'TEXT' },
       { name: 'attending_operator', type: 'TEXT' },
@@ -110,29 +111,27 @@ class EmergencyDatabase {
       { name: 'comments', type: 'TEXT' }
     ];
 
-    // Verificar qué columnas ya existen
+    // Verificar tabla emergencies
     this.db.all("PRAGMA table_info(emergencies)", (err, rows) => {
-      if (err) {
-        console.error('❌ Error obteniendo información de tabla:', err.message);
-        return;
-      }
-
-      const existingColumns = rows.map(row => row.name);
-      console.log('📋 Columnas existentes:', existingColumns.join(', '));
-
-      columnsToAdd.forEach(column => {
-        if (!existingColumns.includes(column.name)) {
-          this.db.run(`ALTER TABLE emergencies ADD COLUMN ${column.name} ${column.type}`, (err) => {
-            if (err) {
-              console.error(`❌ Error agregando columna ${column.name}:`, err.message);
-            } else {
-              console.log(`✅ Columna ${column.name} agregada`);
-            }
-          });
-        } else {
-          console.log(`ℹ️ Columna ${column.name} ya existe`);
+      if (err) return;
+      const existing = rows.map(row => row.name);
+      emergencyColumns.forEach(col => {
+        if (!existing.includes(col.name)) {
+          this.db.run(`ALTER TABLE emergencies ADD COLUMN ${col.name} ${col.type}`);
         }
       });
+    });
+
+    // Verificar tabla notifications (asegurar compatibilidad con joins)
+    this.db.all("PRAGMA table_info(notifications)", (err, rows) => {
+      if (err) return;
+      const existing = rows.map(row => row.name);
+      if (!existing.includes('emergency_id')) {
+        this.db.run(`ALTER TABLE notifications ADD COLUMN emergency_id TEXT`);
+      }
+      if (!existing.includes('is_read')) {
+        this.db.run(`ALTER TABLE notifications ADD COLUMN is_read INTEGER DEFAULT 0`);
+      }
     });
   }
 
@@ -322,6 +321,7 @@ class EmergencyDatabase {
   // Guardar nueva notificación
   createNotification(notification) {
     return new Promise((resolve, reject) => {
+      const id = notification.id || Math.random().toString(36).substr(2, 9);
       const sql = `
         INSERT INTO notifications (
           id, type, title, message, emergency_id, timestamp
@@ -329,20 +329,22 @@ class EmergencyDatabase {
       `;
 
       const params = [
-        notification.id || Math.random().toString(36).substr(2, 9),
+        id,
         notification.type,
         notification.title,
         notification.message,
-        notification.emergency_id || notification.emergency?.id,
+        notification.emergency_id || notification.emergency?.id || null,
         notification.timestamp || new Date().toISOString()
       ];
 
       this.db.run(sql, params, function (err) {
         if (err) {
-          console.error('❌ Error guardando notificación:', err.message);
+          console.error('❌ Error guardando notificación en DB:', err.message);
+          console.error('Data intentada:', { id, type: notification.type, emergency_id: params[4] });
           reject(err);
         } else {
-          resolve(this.lastID);
+          console.log(`✅ Notificación persistida exitosamente: ${id} (${notification.type})`);
+          resolve(id);
         }
       });
     });
