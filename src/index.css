@@ -24,13 +24,17 @@ code {
   background-color: transparent !important;
   box-shadow: none !important;
   padding: 0 !important;
-  border-radius: 0.75rem !important; /* Tailwind rounded-xl */
+  border-radius: 0.75rem !important;
+  /* Tailwind rounded-xl */
 }
+
 .dark-leaflet-popup .leaflet-popup-tip {
-  background-color: #1e293b !important; /* bg-slate-800 aproximado para que coordine con el fondo bgSecondary oscuro */
+  background-color: #1e293b !important;
+  /* bg-slate-800 aproximado para que coordine con el fondo bgSecondary oscuro */
   box-shadow: none !important;
   padding: 0 !important;
 }
+
 .dark-leaflet-popup .leaflet-popup-content {
   margin: 0 !important;
 }
@@ -41,18 +45,23 @@ code {
   box-shadow: none !important;
   padding: 0 !important;
 }
+
 .emergency-popup .leaflet-popup-content {
   margin: 0 !important;
   width: 100% !important;
 }
+
 /* Ocultar el botoncito chiquito close nativo para no encimar nuestra UI */
 .emergency-popup .leaflet-popup-close-button {
   display: none !important;
 }
+
 /* Modificador de la flecha tip para el modo oscuro */
 .dark-leaflet-popup .leaflet-popup-tip-container .leaflet-popup-tip {
-  background: #1e293b !important; /* slate-800 */
+  background: #1e293b !important;
+  /* slate-800 */
 }
+
 /* Modificador de la flecha tip para el modo claro */
 .emergency-popup:not(.dark-leaflet-popup) .leaflet-popup-tip-container .leaflet-popup-tip {
   background: white !important;

@@ -298,7 +298,7 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
 
   const PortalHoverPopup = ({ emergency }: { emergency: Emergency }) => {
     const map = useMap();
-    const [position, setPosition] = useState<{ x: number, y: number } | null>(null);
+    const [position, setPosition] = useState<{ x: number, y: number, isFlipped: boolean, translateX: string, arrowLeft: string } | null>(null);
 
     useEffect(() => {
       if (!emergency || !map) return;
@@ -313,9 +313,48 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
           const point = map.latLngToContainerPoint([emergency.location.latitude, emergency.location.longitude]);
           const rect = container.getBoundingClientRect();
 
+          // Dimensiones aproximadas del popup
+          const popupHeight = 310;
+          const popupWidth = 320;
+          const padding = 20;
+
+          // 1. Colisiones VERTICALES (Arriba y Abajo)
+          // `isUp`: si true, se muestra hacia arriba del punto. Si false, se muestra hacia abajo.
+          // Por defecto queremos mostrar hacia arriba (isUp = true).
+          let isUp = true;
+
+          // Si no hay suficiente espacio arriba, lo volcamos hacia abajo.
+          if (point.y < popupHeight + padding) {
+            isUp = false;
+          }
+
+          // Si estábamos por mostrarlo hacia abajo (porque no había espacio arriba, o si el diseño lo mandaba),
+          // verificamos si se va a recortar por el borde inferior. 
+          // Si choca abajo, y además hacia arriba todavía queda ALGO de espacio razonable (incluso si está apretadillo), forzamos hacia arriba.
+          if (!isUp && (point.y + popupHeight + padding) > rect.height) {
+            isUp = true;
+          }
+
+          // 2. Colisiones HORIZONTALES (Izquierda y Derecha)
+          let translateX = '-50%';
+          let arrowLeft = '50%';
+
+          if (point.x < (popupWidth / 2) + padding) {
+            // Choca izquierdo: empujar la caja a la derecha
+            translateX = '-15%';
+            arrowLeft = '15%';
+          } else if (point.x > rect.width - (popupWidth / 2) - padding) {
+            // Choca derecho: empujar la caja a la izquierda
+            translateX = '-85%';
+            arrowLeft = '85%';
+          }
+
           setPosition({
             x: rect.left + window.scrollX + point.x,
-            y: rect.top + window.scrollY + point.y
+            y: rect.top + window.scrollY + point.y,
+            isFlipped: !isUp, // Mantenemos la prop "isFlipped" anterior, donde "true" significa "volteado hacia abajo"
+            translateX,
+            arrowLeft
           });
         } catch (error) {
           console.debug('Error actualizando posición de popup:', error);
@@ -336,7 +375,11 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
     return ReactDOM.createPortal(
       <div
         className={`fixed z-[999999] pointer-events-auto transition-all duration-300 animate-fade-in`}
-        style={{ left: position.x, top: position.y, transform: 'translate(-50%, calc(-100% - 35px))' }}
+        style={{
+          left: position.x,
+          top: position.y,
+          transform: position.isFlipped ? `translate(${position.translateX}, 35px)` : `translate(${position.translateX}, calc(-100% - 35px))`
+        }}
         onMouseEnter={() => {
           if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
         }}
@@ -476,8 +519,11 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
             </button>
           </div>
 
-          {/* Triángulo inferior (Arrow) */}
-          <div className={`absolute left-1/2 -bottom-2 w-4 h-4 border-b border-r ${isDarkMode ? 'bg-slate-900 border-white/10' : 'bg-white border-slate-200'} transform -translate-x-1/2 rotate-45 z-0`}></div>
+          {/* Triángulo indicador (Flip dinámico y Horizontal) */}
+          <div
+            className={`absolute w-4 h-4 transform -translate-x-1/2 rotate-45 z-0 ${position.isFlipped ? '-top-2 border-t border-l' : '-bottom-2 border-b border-r'} ${isDarkMode ? 'bg-slate-900 border-white/10' : 'bg-white border-slate-200'}`}
+            style={{ left: position.arrowLeft }}
+          ></div>
         </div>
       </div>,
       document.body

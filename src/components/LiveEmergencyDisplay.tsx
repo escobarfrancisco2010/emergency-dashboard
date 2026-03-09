@@ -514,13 +514,13 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         {/* Viñeta Oscura Sutil (Vignette) adaptada al modo */}
         {isDarkMode ? (
           <>
-            <div className="absolute inset-0 shadow-[inset_0_0_120px_40px_rgba(0,0,0,0.8)] pointer-events-none z-[450]"></div>
-            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-transparent to-slate-950/90 pointer-events-none z-[450]"></div>
+            <div className="absolute inset-0 shadow-[inset_0_0_60px_15px_rgba(0,0,0,0.6)] pointer-events-none z-[450]"></div>
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/50 via-transparent to-slate-950/80 pointer-events-none z-[450]"></div>
           </>
         ) : (
           <>
-            <div className="absolute inset-0 shadow-[inset_0_0_100px_30px_rgba(0,0,0,0.3)] pointer-events-none z-[450]"></div>
-            <div className="absolute inset-0 bg-gradient-to-b from-slate-900/20 via-transparent to-slate-900/40 pointer-events-none z-[450]"></div>
+            <div className="absolute inset-0 shadow-[inset_0_0_40px_10px_rgba(0,0,0,0.2)] pointer-events-none z-[450]"></div>
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-900/10 via-transparent to-slate-900/30 pointer-events-none z-[450]"></div>
           </>
         )}
       </div>
@@ -581,8 +581,12 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
               onClick={() => {
                 if (stat.id === 'total') {
                   setStatusFilter(null);
+                  setSelectedEmergency(null);
+                  setLocalFocusTrigger(prev => prev + 1); // Forzar re-render del mapa
                 } else {
                   setStatusFilter(statusFilter === stat.id ? null : stat.id);
+                  setSelectedEmergency(null);
+                  setLocalFocusTrigger(prev => prev + 1);
                 }
               }}
             >
