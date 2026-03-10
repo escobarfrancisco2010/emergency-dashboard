@@ -1,3 +1,5 @@
+import { io, Socket } from 'socket.io-client';
+
 export interface Emergency {
   id: string;
   status: 'active' | 'resolved' | 'cancelled' | 'attending';
@@ -39,86 +41,64 @@ export interface WebSocketMessage {
 }
 
 class WebSocketService {
-  private ws: WebSocket | null = null;
-  private reconnectAttempts = 0;
-  private maxReconnectAttempts = 5;
-  private reconnectDelay = 1000;
+  private socket: Socket | null = null;
   private listeners: Map<string, Function[]> = new Map();
   private isConnecting = false;
 
   constructor() {
     // Intentar conectar inmediatamente
     this.connect();
-
-    // También intentar conectar después de un delay para asegurar que el servidor esté listo
-    setTimeout(() => {
-      if (!this.isConnected()) {
-        console.log('🔄 Reintentando conexión inicial...');
-        this.connect();
-      }
-    }, 2000);
   }
 
   private connect() {
-    if (this.isConnecting || this.ws?.readyState === WebSocket.OPEN) {
+    if (this.isConnecting || this.socket?.connected) {
       return;
     }
 
     this.isConnecting = true;
 
     try {
-      // Detectar si estamos en HTTPS/WSS o HTTP/WS
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      // Detectar la URL base basándose en el entorno
+      const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+      const baseUrl = process.env.NODE_ENV === 'production'
+        ? `${protocol}//${window.location.host}`
+        : 'http://localhost:3001';
 
-      // Conectar al endpoint del dashboard
-      const wsUrl = process.env.NODE_ENV === 'production'
-        ? `${protocol}//${window.location.host}/dashboard`
-        : 'ws://localhost:3001/dashboard';
+      const socketUrl = `${baseUrl}/dashboard`;
 
-      console.log('🔧 Contexto de conexión:', {
-        NODE_ENV: process.env.NODE_ENV,
-        isProduction: process.env.NODE_ENV === 'production',
-        protocol: window.location.protocol,
-        wsProtocol: protocol,
-        wsUrl: wsUrl,
-        windowLocation: window.location.host
+      console.log('🔌 Intentando conectar con Socket.io a:', socketUrl);
+
+      this.socket = io(socketUrl, {
+        reconnection: true,
+        reconnectionAttempts: 5,
+        reconnectionDelay: 1000,
+        transports: ['websocket', 'polling']
       });
 
-      console.log('🔌 Intentando conectar a:', wsUrl);
-      this.ws = new WebSocket(wsUrl);
-
-      this.ws.onopen = () => {
-        console.log('🔌 WebSocket conectado al servidor de emergencias');
-        this.reconnectAttempts = 0;
+      this.socket.on('connect', () => {
+        console.log('🔌 Socket.io conectado al servidor de emergencias');
         this.isConnecting = false;
         this.emit('connected', {});
-      };
+      });
 
-      this.ws.onmessage = (event) => {
-        try {
-          const data: WebSocketMessage = JSON.parse(event.data);
-          this.handleMessage(data);
-        } catch (error) {
-          console.error('Error procesando mensaje WebSocket:', error);
-        }
-      };
+      this.socket.on('message', (data: WebSocketMessage) => {
+        this.handleMessage(data);
+      });
 
-      this.ws.onclose = () => {
-        console.log('🔌 WebSocket desconectado');
+      this.socket.on('disconnect', (reason) => {
+        console.log('🔌 Socket.io desconectado:', reason);
         this.isConnecting = false;
-        this.emit('disconnected', {});
-        this.scheduleReconnect();
-      };
+        this.emit('disconnected', { reason });
+      });
 
-      this.ws.onerror = (error) => {
-        console.error('Error en WebSocket:', error);
+      this.socket.on('connect_error', (error) => {
+        console.error('❌ Error en conexión Socket.io:', error);
         this.isConnecting = false;
-      };
+      });
 
     } catch (error) {
-      console.error('Error conectando WebSocket:', error);
+      console.error('Error inicializando Socket.io:', error);
       this.isConnecting = false;
-      this.scheduleReconnect();
     }
   }
 
@@ -225,22 +205,6 @@ class WebSocketService {
     }
   }
 
-  private scheduleReconnect() {
-    if (this.reconnectAttempts < this.maxReconnectAttempts) {
-      this.reconnectAttempts++;
-      const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1);
-
-      console.log(`🔄 Reintentando conexión en ${delay}ms (intento ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
-
-      setTimeout(() => {
-        this.connect();
-      }, delay);
-    } else {
-      console.error('❌ Máximo de intentos de reconexión alcanzado');
-      this.emit('reconnect_failed', {});
-    }
-  }
-
   // Métodos públicos para el dashboard
   public on(event: string, callback: Function) {
     if (!this.listeners.has(event)) {
@@ -273,29 +237,28 @@ class WebSocketService {
   }
 
   public isConnected(): boolean {
-    return this.ws?.readyState === WebSocket.OPEN;
+    return this.socket?.connected || false;
   }
 
   public disconnect() {
-    if (this.ws) {
-      this.ws.close();
-      this.ws = null;
+    if (this.socket) {
+      this.socket.disconnect();
+      this.socket = null;
     }
   }
 
   public reconnect() {
     this.disconnect();
-    this.reconnectAttempts = 0;
     this.connect();
   }
 
   public sendMessage(message: any) {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(message));
+    if (this.socket && this.socket.connected) {
+      this.socket.emit('message', message);
       console.log('📤 Mensaje enviado:', message);
     } else {
-      console.error('❌ WebSocket no está conectado');
-      throw new Error('WebSocket no está conectado');
+      console.error('❌ Socket.io no está conectado');
+      throw new Error('Socket.io no está conectado');
     }
   }
 
@@ -307,7 +270,7 @@ class WebSocketService {
         timestamp: new Date().toISOString()
       });
     } else {
-      console.log('⚠️ No se pueden solicitar datos: WebSocket no conectado');
+      console.log('⚠️ No se pueden solicitar datos: Socket no conectado');
     }
   }
 }

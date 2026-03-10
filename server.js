@@ -1,6 +1,6 @@
 const express = require('express');
 const http = require('http');
-const WebSocket = require('ws');
+const { Server } = require('socket.io');
 const cors = require('cors');
 const path = require('path');
 const EmergencyDatabase = require('./database');
@@ -9,12 +9,18 @@ const app = express();
 const server = http.createServer(app);
 const PORT = process.env.PORT || 3001;
 
-// Configurar WebSocket Server con opciones para Render
-const wss = new WebSocket.Server({
-  server,
-  clientTracking: true,
-  perMessageDeflate: false
+// Configurar Socket.io con CORS permitir todo para desarrollo
+const io = new Server(server, {
+  cors: {
+    origin: "*",
+    methods: ["GET", "POST"]
+  },
+  pingTimeout: 60000,
 });
+
+// Namespaces para separar dashboard de apps móviles
+const dashboardNamespace = io.of('/dashboard');
+const mobileNamespace = io.of('/mobile');
 
 // Inicializar base de datos
 const db = new EmergencyDatabase();
@@ -28,97 +34,80 @@ app.use(express.static(path.join(__dirname, 'build')));
 let activeEmergencies = new Map();
 let emergencyCounter = 0;
 
-// WebSocket connections del dashboard
+// Almacenamiento de conexiones (opcional con socket.io, pero útil para contadores)
 let dashboardConnections = new Set();
-
-// WebSocket connections de apps móviles
 let mobileConnections = new Set();
 
-// Manejar conexiones WebSocket
-wss.on('connection', (ws, req) => {
-  console.log('🔌 Nueva conexión WebSocket desde:', req.socket.remoteAddress);
-  console.log('📱 URL de conexión:', req.url);
-  console.log('🌐 Headers:', req.headers);
+// Manejar conexiones Dashboard
+dashboardNamespace.on('connection', (socket) => {
+  console.log('🔌 Nuevo Dashboard conectado:', socket.id);
+  dashboardConnections.add(socket);
 
-  // Si es conexión del dashboard
-  if (req.url === '/dashboard') {
-    dashboardConnections.add(ws);
-    console.log('✅ Dashboard conectado. Total:', dashboardConnections.size);
+  // Cargar TODAS las emergencias desde la base de datos
+  db.getAllEmergencies().then(async (allEmergencies) => {
+    await loadActiveEmergenciesFromDB();
+    const stats = await db.getStats();
 
-    // Cargar TODAS las emergencias desde la base de datos para mostrar el historial completo en el mapa
-    db.getAllEmergencies().then(async (allEmergencies) => {
-      // De igual modo poblar el cache en memoria de las que sí están activas
-      await loadActiveEmergenciesFromDB();
+    const message = {
+      type: 'dashboard_connected',
+      activeEmergencies: allEmergencies,
+      total: stats.total,
+      active: stats.active,
+      attending: stats.attending,
+      resolved: stats.resolved,
+      cancelled: stats.cancelled
+    };
 
-      // Obtener estadísticas completas desde BD
-      const stats = await db.getStats();
-      console.log('📊 Estadísticas obtenidas de BD:', stats);
+    socket.emit('message', message);
+  });
 
-      // Enviar estado actual enviando el total del log
-      const message = {
-        type: 'dashboard_connected',
-        activeEmergencies: allEmergencies,
-        total: stats.total,
-        active: stats.active,
-        attending: stats.attending,
-        resolved: stats.resolved,
-        cancelled: stats.cancelled
-      };
-      console.log('📤 Enviando mensaje dashboard_connected:', message);
-      ws.send(JSON.stringify(message));
-    });
+  socket.on('message', (data) => {
+    try {
+      console.log('📨 Mensaje recibido del dashboard:', data.type);
+      handleDashboardMessage(data, socket);
+    } catch (error) {
+      console.error('❌ Error procesando mensaje del dashboard:', error);
+    }
+  });
 
-    ws.on('message', (message) => {
-      try {
-        const data = JSON.parse(message);
-        console.log('📨 Mensaje recibido del dashboard:', data.type);
-        handleDashboardMessage(data, ws);
-      } catch (error) {
-        console.error('❌ Error procesando mensaje del dashboard:', error);
-      }
-    });
+  socket.on('disconnect', () => {
+    dashboardConnections.delete(socket);
+    console.log('🔌 Dashboard desconectado. Total:', dashboardConnections.size);
+  });
+});
 
-    ws.on('close', () => {
-      dashboardConnections.delete(ws);
-      console.log('🔌 Dashboard desconectado. Total:', dashboardConnections.size);
-    });
-  }
+// Manejar conexiones Mobile
+mobileNamespace.on('connection', (socket) => {
+  console.log('📱 App móvil conectada:', socket.id);
+  mobileConnections.add(socket);
 
-  // Si es conexión de la app móvil
-  if (req.url === '/mobile') {
-    console.log('📱 App móvil conectada desde:', req.socket.remoteAddress);
-    mobileConnections.add(ws);
-    console.log('📱 Total apps móviles conectadas:', mobileConnections.size);
+  // Enviar confirmación de conexión
+  socket.emit('message', {
+    type: 'mobile_connected',
+    timestamp: new Date().toISOString()
+  });
 
-    // Enviar confirmación de conexión
-    ws.send(JSON.stringify({
-      type: 'mobile_connected',
-      timestamp: new Date().toISOString()
-    }));
+  socket.on('message', (data) => {
+    try {
+      console.log('📨 Mensaje recibido de app móvil:', data.type);
+      handleMobileMessage(data, socket);
+    } catch (error) {
+      console.error('❌ Error procesando mensaje:', error);
+    }
+  });
 
-    ws.on('message', (message) => {
-      try {
-        const data = JSON.parse(message);
-        console.log('📨 Mensaje recibido de app móvil:', data.type);
-        handleMobileMessage(data, ws);
-      } catch (error) {
-        console.error('❌ Error procesando mensaje:', error);
-      }
-    });
+  socket.on('disconnect', () => {
+    mobileConnections.delete(socket);
+    console.log('🔌 App móvil desconectada. Total:', mobileConnections.size);
+  });
 
-    ws.on('close', () => {
-      mobileConnections.delete(ws);
-      console.log('🔌 App móvil desconectada. Total:', mobileConnections.size);
-    });
-
-    ws.on('error', (error) => {
-      console.error('❌ Error en conexión móvil:', error);
-    });
-  }
+  socket.on('error', (error) => {
+    console.error('❌ Error en conexión móvil:', error);
+  });
 });
 
 // Manejar mensajes de la app móvil
-function handleMobileMessage(data, ws) {
+function handleMobileMessage(data, socket) {
   console.log('📱 Mensaje recibido de app móvil:', {
     type: data.type,
     emergencyId: data.emergencyId,
@@ -136,7 +125,7 @@ function handleMobileMessage(data, ws) {
         contacts: data.contacts ? data.contacts.length : 0,
         bilateralTracking: !!data.trackingId
       });
-      handleEmergencyActivated(data, ws);
+      handleEmergencyActivated(data, socket);
       break;
 
     case 'emergency_resolved':
@@ -169,7 +158,7 @@ function handleMobileMessage(data, ws) {
 }
 
 // Manejar solicitud de datos iniciales
-async function handleRequestInitialData(ws) {
+async function handleRequestInitialData(socket) {
   try {
     console.log('📊 Procesando solicitud de datos iniciales...');
 
@@ -202,7 +191,7 @@ async function handleRequestInitialData(ws) {
       timestamp: new Date().toISOString()
     };
 
-    ws.send(JSON.stringify(message));
+    socket.emit('message', message);
     console.log('📤 Datos iniciales enviados al dashboard con historial de notificaciones');
 
   } catch (error) {
@@ -211,13 +200,13 @@ async function handleRequestInitialData(ws) {
 }
 
 // Manejar mensajes del dashboard
-function handleDashboardMessage(data, ws) {
+function handleDashboardMessage(data, socket) {
   console.log('📬 [WebSocket] Mensaje recibido del dashboard:', JSON.stringify(data));
   console.log('➡️ Procesando tipo:', data.type);
 
   switch (data.type) {
     case 'request_initial_data':
-      handleRequestInitialData(ws);
+      handleRequestInitialData(socket);
       break;
 
     case 'emergency_resolve':
@@ -251,7 +240,7 @@ function handleDashboardMessage(data, ws) {
 }
 
 // Manejar activación de emergencia
-async function handleEmergencyActivated(data, ws) {
+async function handleEmergencyActivated(data, socket) {
   const emergencyId = data.emergencyId || `emergency_${++emergencyCounter}`;
 
   // Sistema de tracking bilateral
@@ -315,7 +304,7 @@ async function handleEmergencyActivated(data, ws) {
     });
 
     // Enviar respuesta específica al móvil si hay tracking bilateral
-    if (trackingId && ws) {
+    if (trackingId && socket) {
       console.log('📱 Enviando respuesta específica al móvil...');
       const mobileResponse = {
         type: 'dashboard_response',
@@ -335,7 +324,7 @@ async function handleEmergencyActivated(data, ws) {
       };
 
       try {
-        ws.send(JSON.stringify(mobileResponse));
+        socket.emit('message', mobileResponse);
         console.log('✅ Respuesta específica enviada al móvil:', trackingId);
       } catch (error) {
         console.error('❌ Error enviando respuesta específica al móvil:', error);
@@ -787,38 +776,8 @@ async function saveAndNotify(notification, extraData = {}) {
 }
 
 function notifyDashboard(data) {
-  console.log('📡 Notificando a', dashboardConnections.size, 'conexiones del dashboard');
-  console.log('📨 Tipo de mensaje:', data.type);
-  console.log('📊 Contenido:', {
-    type: data.type,
-    emergencyId: data.emergency?.id,
-    total: data.total,
-    active: data.active,
-    connections: dashboardConnections.size
-  });
-
-  if (dashboardConnections.size === 0) {
-    console.log('⚠️ No hay conexiones activas del dashboard. El mensaje no se enviará.');
-    return;
-  }
-
-  const message = JSON.stringify(data);
-  let sentCount = 0;
-
-  dashboardConnections.forEach(ws => {
-    if (ws.readyState === WebSocket.OPEN) {
-      try {
-        ws.send(message);
-        sentCount++;
-      } catch (error) {
-        console.error('❌ Error enviando mensaje al dashboard:', error);
-      }
-    } else {
-      console.log('⚠️ Conexión del dashboard no está lista:', ws.readyState);
-    }
-  });
-
-  console.log(`✅ Mensaje enviado a ${sentCount}/${dashboardConnections.size} conexiones del dashboard`);
+  dashboardNamespace.emit('message', data);
+  console.log(`✅ Mensaje enviado a todas las conexiones del dashboard via namespace`);
 }
 
 // === SISTEMA DE TRACKING BILATERAL ===
@@ -868,13 +827,14 @@ function sendSpecificMobileResponse(trackingId, sessionId, emergencyId, response
     ...data
   };
 
+  // En Socket.io podemos usar rooms para esto de manera más eficiente, 
+  // pero para mantener compatibilidad buscamos en el Set de conexiones
   let sentToMobile = false;
 
-  // Buscar la conexión móvil específica (esto es simplificado - en producción necesitarías mapear conexiones)
-  mobileConnections.forEach(ws => {
-    if (ws.readyState === WebSocket.OPEN) {
+  mobileConnections.forEach(socket => {
+    if (socket.connected) {
       try {
-        ws.send(JSON.stringify(mobileResponse));
+        socket.emit('message', mobileResponse);
         console.log('✅ Respuesta específica enviada al móvil:', {
           trackingId,
           responseType,
@@ -894,38 +854,9 @@ function sendSpecificMobileResponse(trackingId, sessionId, emergencyId, response
   return sentToMobile;
 }
 
-// Notificar a todas las apps móviles conectadas
 function notifyMobile(data) {
-  console.log('📱 Notificando a', mobileConnections.size, 'apps móviles');
-  console.log('📨 Tipo de mensaje:', data.type);
-  console.log('📊 Contenido:', {
-    type: data.type,
-    emergencyId: data.emergency?.id,
-    status: data.emergency?.status
-  });
-
-  if (mobileConnections.size === 0) {
-    console.log('⚠️ No hay apps móviles conectadas. El mensaje no se enviará.');
-    return;
-  }
-
-  const message = JSON.stringify(data);
-  let sentCount = 0;
-
-  mobileConnections.forEach(ws => {
-    if (ws.readyState === WebSocket.OPEN) {
-      try {
-        ws.send(message);
-        sentCount++;
-      } catch (error) {
-        console.error('❌ Error enviando mensaje a app móvil:', error);
-      }
-    } else {
-      console.log('⚠️ Conexión móvil no está lista:', ws.readyState);
-    }
-  });
-
-  console.log(`✅ Mensaje enviado a ${sentCount}/${mobileConnections.size} apps móviles`);
+  mobileNamespace.emit('message', data);
+  console.log(`✅ Mensaje enviado a todas las conexiones móviles via namespace`);
 }
 
 // API REST para el dashboard

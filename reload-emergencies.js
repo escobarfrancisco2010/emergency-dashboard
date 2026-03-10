@@ -1,42 +1,43 @@
-const WebSocket = require('ws');
+const { io } = require('socket.io-client');
 
 class EmergencyReloader {
   constructor() {
-    this.ws = null;
+    this.socket = null;
   }
 
   connect() {
     return new Promise((resolve, reject) => {
-      console.log('🔌 Conectando al dashboard para recargar emergencias...');
-      this.ws = new WebSocket('ws://127.0.0.1:3000');
+      console.log('🔌 Conectando al dashboard para recargar emergencias (via Socket.io)...');
+      this.socket = io('http://localhost:3001/dashboard', {
+        transports: ['websocket', 'polling']
+      });
 
-      this.ws.on('open', () => {
-        console.log('✅ Conectado al dashboard');
+      this.socket.on('connect', () => {
+        console.log('✅ Conectado al dashboard via Socket.io');
         resolve();
       });
 
-      this.ws.on('error', (error) => {
-        console.error('❌ Error de conexión:', error);
+      this.socket.on('connect_error', (error) => {
+        console.error('❌ Error de conexión:', error.message);
         reject(error);
       });
 
-      this.ws.on('message', (data) => {
+      this.socket.on('message', (data) => {
         try {
-          const message = JSON.parse(data.toString());
-          console.log('📨 Mensaje recibido:', message.type);
+          console.log('📨 Mensaje recibido:', data.type);
 
-          if (message.type === 'dashboard_connected') {
+          if (data.type === 'dashboard_connected') {
             console.log('📊 Datos actuales:', {
-              total: message.total,
-              active: message.active,
-              attending: message.attending,
-              activeEmergencies: message.activeEmergencies?.length || 0
+              total: data.total,
+              active: data.active,
+              attending: data.attending,
+              activeEmergencies: data.activeEmergencies?.length || 0
             });
 
             // Mostrar las emergencias activas
-            if (message.activeEmergencies && message.activeEmergencies.length > 0) {
+            if (data.activeEmergencies && data.activeEmergencies.length > 0) {
               console.log('🚨 Emergencias activas:');
-              message.activeEmergencies.forEach((emergency, index) => {
+              data.activeEmergencies.forEach((emergency, index) => {
                 console.log(`  ${index + 1}. ${emergency.id} - ${emergency.status} - ${emergency.triggerType}`);
               });
             }
@@ -53,10 +54,10 @@ class EmergencyReloader {
       await this.connect();
 
       // Solicitar datos iniciales para ver el estado actual
-      this.ws.send(JSON.stringify({
+      this.socket.emit('message', {
         type: 'request_initial_data',
         timestamp: new Date().toISOString()
-      }));
+      });
 
       console.log('📤 Solicitando datos iniciales...');
 
@@ -68,8 +69,8 @@ class EmergencyReloader {
     } catch (error) {
       console.error('❌ Error en la recarga:', error);
     } finally {
-      if (this.ws) {
-        this.ws.close();
+      if (this.socket) {
+        this.socket.disconnect();
       }
     }
   }

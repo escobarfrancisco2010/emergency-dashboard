@@ -1,26 +1,27 @@
-const WebSocket = require('ws');
+const { io } = require('socket.io-client');
 
 class EmergencyTest {
   constructor() {
-    this.ws = null;
+    this.socket = null;
   }
 
   connect() {
     return new Promise((resolve, reject) => {
-      this.ws = new WebSocket('ws://127.0.0.1:3000');
-      
-      this.ws.on('open', () => {
-        console.log('✅ App móvil conectada');
+      this.socket = io('http://localhost:3001/mobile', {
+        transports: ['websocket', 'polling']
+      });
+
+      this.socket.on('connect', () => {
+        console.log('✅ App móvil conectada via Socket.io');
         resolve();
       });
-      
-      this.ws.on('message', (data) => {
-        const message = JSON.parse(data);
-        console.log('📨 Mensaje recibido:', message.type);
+
+      this.socket.on('message', (data) => {
+        console.log('📨 Mensaje recibido:', data.type);
       });
-      
-      this.ws.on('error', (error) => {
-        console.error('❌ Error de conexión:', error);
+
+      this.socket.on('connect_error', (error) => {
+        console.error('❌ Error de conexión:', error.message);
         reject(error);
       });
     });
@@ -28,13 +29,13 @@ class EmergencyTest {
 
   async createTestEmergency() {
     console.log('🚨 Creando emergencia de prueba...');
-    
+
     const emergencyData = {
       type: 'emergency_activated',
       emergencyId: `test_${Date.now()}`,
       triggerType: 'test_button',
       userProfile: {
-        name: 'Usuario de Prueba',
+        fullName: 'Usuario de Prueba',
         phone: '+595991234567',
         email: 'test@example.com'
       },
@@ -61,8 +62,8 @@ class EmergencyTest {
       ],
       timestamp: new Date().toISOString()
     };
-    
-    this.ws.send(JSON.stringify(emergencyData));
+
+    this.socket.emit('message', emergencyData);
     console.log('✅ Emergencia de prueba enviada');
   }
 
@@ -71,8 +72,8 @@ class EmergencyTest {
   }
 
   disconnect() {
-    if (this.ws) {
-      this.ws.close();
+    if (this.socket) {
+      this.socket.disconnect();
       console.log('🔌 App móvil desconectada');
     }
   }

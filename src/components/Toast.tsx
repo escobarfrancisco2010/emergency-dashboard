@@ -15,30 +15,20 @@ const Toast: React.FC<{ toast: ToastNotification }> = ({ toast }) => {
     };
 
     const getIcon = () => {
-        const glowClass =
-            toast.type === 'emergency' ? 'shadow-[0_0_15px_rgba(239,68,68,0.5)]' :
-                toast.type === 'attending' ? 'shadow-[0_0_15px_rgba(249,115,22,0.5)]' :
-                    toast.type === 'resolved' ? 'shadow-[0_0_15px_rgba(34,197,94,0.5)]' :
-                        toast.type === 'cancelled' ? 'shadow-[0_0_15px_rgba(100,116,139,0.5)]' :
-                            toast.type === 'success' ? 'shadow-[0_0_15px_rgba(34,197,94,0.5)]' :
-                                'shadow-[0_0_15px_rgba(59,130,246,0.5)]';
+        // Solo mostramos icono si no es una emergencia para no saturar
+        if (toast.type === 'emergency' || toast.type === 'attending' || toast.type === 'resolved') {
+            return null;
+        }
 
         const bgClass =
-            toast.type === 'emergency' ? 'bg-red-500' :
-                toast.type === 'attending' ? 'bg-orange-500' :
-                    toast.type === 'resolved' ? 'bg-green-500' :
-                        toast.type === 'cancelled' ? 'bg-slate-500' :
-                            toast.type === 'success' ? 'bg-green-500' :
-                                toast.type === 'error' ? 'bg-red-600' : 'bg-blue-500';
+            toast.type === 'success' ? 'bg-green-500' :
+                toast.type === 'error' ? 'bg-red-600' : 'bg-blue-500';
 
         return (
-            <div className={`p-2.5 ${bgClass} rounded-xl ${glowClass} text-white transition-transform duration-500 group-hover:scale-110`}>
+            <div className={`p-2.5 ${bgClass} rounded-xl text-white transition-transform duration-500 group-hover:scale-110 shadow-lg`}>
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    {toast.type === 'emergency' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />}
-                    {(toast.type === 'success' || toast.type === 'resolved') && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />}
+                    {toast.type === 'success' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />}
                     {toast.type === 'error' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />}
-                    {toast.type === 'attending' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />}
-                    {toast.type === 'cancelled' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />}
                     {toast.type === 'info' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />}
                 </svg>
             </div>
@@ -46,18 +36,18 @@ const Toast: React.FC<{ toast: ToastNotification }> = ({ toast }) => {
     };
 
     const getTypeClasses = () => {
+        const glow =
+            toast.type === 'emergency' ? 'border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.3)] shadow-red-500/20' :
+                toast.type === 'attending' ? 'border-orange-500 shadow-[0_0_20px_rgba(249,115,22,0.3)] shadow-orange-500/20' :
+                    toast.type === 'resolved' ? 'border-green-500 shadow-[0_0_15px_rgba(34,197,94,0.3)] shadow-green-500/20' :
+                        toast.type === 'cancelled' ? 'border-slate-500' :
+                            toast.type === 'success' ? 'border-green-500' :
+                                toast.type === 'error' ? 'border-red-600 shadow-[0_0_15px_rgba(239,68,68,0.3)]' : 'border-blue-500/30';
+
         if (isDarkMode) {
-            switch (toast.type) {
-                case 'emergency': return 'border-red-500/30 bg-slate-900/60 ring-1 ring-red-500/10 shadow-red-500/10';
-                case 'attending': return 'border-orange-500/30 bg-slate-900/60 ring-1 ring-orange-500/10 shadow-orange-500/10';
-                case 'resolved': return 'border-green-500/30 bg-slate-900/60 ring-1 ring-green-500/10 shadow-green-500/10';
-                case 'cancelled': return 'border-slate-500/30 bg-slate-900/60 ring-1 ring-slate-500/10 shadow-slate-500/10';
-                case 'success': return 'border-green-500/30 bg-slate-900/60 ring-1 ring-green-500/10 shadow-green-500/10';
-                case 'error': return 'border-red-500/30 bg-slate-900/60 ring-1 ring-red-500/10 shadow-red-500/10';
-                default: return 'border-blue-500/30 bg-slate-900/60 ring-1 ring-blue-500/10 shadow-blue-500/10';
-            }
+            return `${glow} bg-slate-950/80 ring-1 ring-white/5`;
         } else {
-            return 'border-slate-200 bg-white/70 shadow-slate-200/50';
+            return `${glow} bg-white/90 border-slate-200`;
         }
     };
 
@@ -79,17 +69,13 @@ const Toast: React.FC<{ toast: ToastNotification }> = ({ toast }) => {
             <div className="absolute top-0 left-4 right-4 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
 
             <div className="flex items-start gap-4 relative z-10">
-                <div className="shrink-0">{getIcon()}</div>
+                {getIcon() && (
+                    <div className="shrink-0">{getIcon()}</div>
+                )}
 
                 <div className="flex-1 min-w-0 pt-0.5">
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center gap-2">
-                            <div className={`w-1 h-3 rounded-full 
-                                ${toast.type === 'emergency' ? 'bg-red-500' :
-                                    toast.type === 'attending' ? 'bg-orange-500' :
-                                        toast.type === 'resolved' ? 'bg-green-500' :
-                                            toast.type === 'cancelled' ? 'bg-slate-500' :
-                                                'bg-blue-500'}`}></div>
                             <h4 className={`text-[10px] font-black uppercase tracking-[0.2em] font-mono 
                                 ${toast.type === 'emergency' ? 'text-red-500' :
                                     toast.type === 'attending' ? 'text-orange-500' :
@@ -100,44 +86,38 @@ const Toast: React.FC<{ toast: ToastNotification }> = ({ toast }) => {
                             </h4>
                         </div>
                         <span className="text-[9px] font-mono opacity-40 font-bold">
-                            {new Date(toast.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                            {new Date(toast.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                     </div>
 
-                    <p className={`text-[13px] font-black leading-relaxed mb-4 ${isDarkMode ? 'text-slate-100' : 'text-slate-900'}`}>
-                        {toast.message}
-                    </p>
+                    <div className="mb-4">
+                        {toast.emergency ? (
+                            <div className="flex flex-col gap-1">
+                                <div className={`text-xl font-mono font-black tracking-tighter ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                                    <span className="text-sm opacity-40 mr-1">ALERTA</span>
+                                    #{toast.emergency.id.split('_')[1] || toast.emergency.id.substring(0, 6)}
+                                </div>
+                                <p className={`text-[11px] font-medium opacity-60 leading-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                                    {toast.message.split('.')[0]} {/* Simplificamos quitando el 'Por favor...' */}
+                                </p>
+                            </div>
+                        ) : (
+                            <p className={`text-[13px] font-black leading-relaxed ${isDarkMode ? 'text-slate-100' : 'text-slate-900'}`}>
+                                {toast.message}
+                            </p>
+                        )}
+                    </div>
 
                     {toast.emergency && (
-                        <div className={`flex flex-col gap-3 p-3.5 rounded-xl border backdrop-blur-md ${isDarkMode ? 'bg-black/30 border-white/5 shadow-inner' : 'bg-white/40 border-slate-200'}`}>
-                            <div className="flex items-center justify-between">
-                                <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-md border
-                                    ${toast.emergency.triggerType === 'panic_button' ? 'bg-red-500/10 border-red-500/20 text-red-400' : 'bg-blue-500/10 border-blue-500/20 text-blue-400'}`}>
-                                    {toast.emergency.triggerType.toUpperCase()}
-                                </span>
-                                <div className="flex items-center gap-1.5 opacity-30 font-mono text-[9px]">
-                                    <span>#{toast.emergency.id.split('_').pop()?.substring(0, 8).toUpperCase()}</span>
-                                </div>
-                            </div>
-
-                            {toast.emergency.userProfile && (
-                                <div className="flex items-center gap-3">
-                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-[12px] font-black border ${isDarkMode ? 'bg-slate-800/50 border-white/10 text-white' : 'bg-slate-100 border-slate-200 text-slate-800'}`}>
-                                        {(toast.emergency.userProfile.fullName || toast.emergency.userProfile.name || '?')[0]}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <div className="text-[12px] font-bold truncate tracking-tight">
-                                            {toast.emergency.userProfile.fullName || toast.emergency.userProfile.name || 'ANONYMOUS_USER'}
-                                        </div>
-                                        {toast.emergency.location?.address?.neighborhood && (
-                                            <div className="text-[10px] opacity-40 font-medium truncate flex items-center gap-1">
-                                                <span>📍 {toast.emergency.location.address.neighborhood}</span>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
+                        <button
+                            onClick={handleFocus}
+                            className={`w-full py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all
+                                ${toast.type === 'emergency' ? 'bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-500/20' :
+                                    toast.type === 'attending' ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-lg shadow-orange-500/20' :
+                                        'bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/20'}`}
+                        >
+                            VER DETALLES EN MAPA
+                        </button>
                     )}
                 </div>
 

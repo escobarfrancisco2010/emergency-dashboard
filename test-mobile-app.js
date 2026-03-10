@@ -1,77 +1,69 @@
-/**
- * Script de Prueba para Simular la App Móvil
- * Envía emergencias de prueba al dashboard
- */
-
-const WebSocket = require('ws');
+const { io } = require('socket.io-client');
 
 class TestMobileApp {
   constructor() {
-    this.serverUrl = 'ws://192.168.100.22:3000/mobile'; // IP local del servidor
-    this.ws = null;
+    this.serverUrl = 'http://localhost:3001/mobile'; // URL del servidor con namespace
+    this.socket = null;
     this.isConnected = false;
     this.emergencyId = null;
   }
 
   connect() {
-    console.log('🔌 Conectando app móvil de prueba...');
-    
+    console.log('🔌 Conectando app móvil de prueba a:', this.serverUrl);
+
     try {
-      this.ws = new WebSocket(this.serverUrl);
-      
-      this.ws.onopen = () => {
-        console.log('✅ App móvil conectada al dashboard');
+      this.socket = io(this.serverUrl, {
+        transports: ['websocket', 'polling']
+      });
+
+      this.socket.on('connect', () => {
+        console.log('✅ App móvil conectada al dashboard via Socket.io');
         this.isConnected = true;
         this.startTestSequence();
-      };
-      
-      this.ws.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          console.log('📨 Mensaje recibido del dashboard:', data.type);
-        } catch (error) {
-          console.error('Error procesando mensaje:', error);
-        }
-      };
-      
-      this.ws.onclose = () => {
+      });
+
+      this.socket.on('message', (data) => {
+        console.log('📨 Mensaje recibido del dashboard:', data.type);
+      });
+
+      this.socket.on('disconnect', () => {
         console.log('🔌 App móvil desconectada');
         this.isConnected = false;
-      };
-      
-      this.ws.onerror = (error) => {
-        console.error('Error en conexión:', error);
+      });
+
+      this.socket.on('connect_error', (error) => {
+        console.error('Error en conexión:', error.message);
         this.isConnected = false;
-      };
-      
+      });
+
     } catch (error) {
-      console.error('Error conectando:', error);
+      console.error('Error inicializando Socket.io:', error);
     }
   }
 
   startTestSequence() {
     console.log('\n🚀 Iniciando secuencia de pruebas...\n');
-    
+
     // Simular activación de emergencia
     setTimeout(() => {
       this.simulateEmergencyActivated();
     }, 2000);
-    
+
     // Simular actualización de ubicación
     setTimeout(() => {
       this.simulateLocationUpdate();
     }, 5000);
-    
+
     // Simular resolución de emergencia
     setTimeout(() => {
       this.simulateEmergencyResolved();
     }, 10000);
-    
+
     // Simular nueva emergencia
     setTimeout(() => {
       this.simulateEmergencyActivated();
     }, 15000);
-    
+
     // Simular cancelación
     setTimeout(() => {
       this.simulateEmergencyCancelled();
@@ -84,16 +76,18 @@ class TestMobileApp {
       return;
     }
 
+    this.emergencyId = `emergency_${Date.now()}`;
     const emergencyData = {
       type: 'emergency_activated',
+      emergencyId: this.emergencyId,
       triggerType: 'test_manual',
       userProfile: {
-        name: 'Usuario de Prueba',
+        fullName: 'Usuario de Prueba',
         phone: '+1234567890'
       },
       location: {
-        latitude: 40.7128 + (Math.random() - 0.5) * 0.01,
-        longitude: -74.0060 + (Math.random() - 0.5) * 0.01,
+        latitude: -25.2867 + (Math.random() - 0.5) * 0.01,
+        longitude: -57.6470 + (Math.random() - 0.5) * 0.01,
         accuracy: 10 + Math.random() * 20
       },
       contacts: [
@@ -104,8 +98,7 @@ class TestMobileApp {
     };
 
     try {
-      this.ws.send(JSON.stringify(emergencyData));
-      this.emergencyId = `emergency_${Date.now()}`;
+      this.socket.emit('message', emergencyData);
       console.log('🚨 Emergencia de prueba enviada:', this.emergencyId);
     } catch (error) {
       console.error('Error enviando emergencia:', error);
@@ -122,15 +115,15 @@ class TestMobileApp {
       type: 'location_update',
       emergencyId: this.emergencyId,
       location: {
-        latitude: 40.7128 + (Math.random() - 0.5) * 0.01,
-        longitude: -74.0060 + (Math.random() - 0.5) * 0.01,
+        latitude: -25.2867 + (Math.random() - 0.5) * 0.01,
+        longitude: -57.6470 + (Math.random() - 0.5) * 0.01,
         accuracy: 5 + Math.random() * 15
       },
       timestamp: new Date().toISOString()
     };
 
     try {
-      this.ws.send(JSON.stringify(locationData));
+      this.socket.emit('message', locationData);
       console.log('📍 Ubicación actualizada en emergencia:', this.emergencyId);
     } catch (error) {
       console.error('Error actualizando ubicación:', error);
@@ -151,7 +144,7 @@ class TestMobileApp {
     };
 
     try {
-      this.ws.send(JSON.stringify(resolveData));
+      this.socket.emit('message', resolveData);
       console.log('✅ Emergencia resuelta:', this.emergencyId);
       this.emergencyId = null;
     } catch (error) {
@@ -173,7 +166,7 @@ class TestMobileApp {
     };
 
     try {
-      this.ws.send(JSON.stringify(cancelData));
+      this.socket.emit('message', cancelData);
       console.log('❌ Emergencia cancelada:', this.emergencyId);
       this.emergencyId = null;
     } catch (error) {
@@ -182,16 +175,16 @@ class TestMobileApp {
   }
 
   disconnect() {
-    if (this.ws) {
-      this.ws.close();
+    if (this.socket) {
+      this.socket.disconnect();
     }
     console.log('🔌 App móvil de prueba desconectada');
   }
 }
 
 // Ejecutar prueba
-  console.log('🧪 Iniciando App Móvil de Prueba...');
-  console.log('📱 Conectando a: ws://192.168.100.22:3000/mobile\n');
+console.log('🧪 Iniciando App Móvil de Prueba...');
+console.log('📱 Conectando a: http://localhost:3001/mobile\n');
 
 const testApp = new TestMobileApp();
 testApp.connect();
@@ -209,4 +202,3 @@ setTimeout(() => {
   testApp.disconnect();
   process.exit(0);
 }, 25000);
-

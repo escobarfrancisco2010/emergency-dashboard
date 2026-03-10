@@ -104,8 +104,8 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         } else {
           addToast({
             type: 'emergency',
-            title: '🚨 NUEVA ALERTA',
-            message: `Emergencia activada en ${data.emergency.location?.address?.city || 'ubicación actual'}. Por favor atienda de inmediato.`,
+            title: 'NUEVA ALERTA',
+            message: `Emergencia activada en ${data.emergency.location?.address?.city || 'ubicación actual'}.`,
             emergency: data.emergency
           });
         }
@@ -261,13 +261,16 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         setSelectedEmergency(emergencyToFocus);
         setIsMapExpanded(true);
         setLocalFocusTrigger(prev => prev + 1);
-        // setIsPanelExpanded(true); // Comentado: el usuario no quiere que se abra el panel de abajo
 
-        // Limpiar para poder enfocar de nuevo
-        setFocusedEmergencyId(null);
+        // Limpiar después de un delay para que MapController pueda usar el valor
+        // y a la vez permitir que futuros clics al mismo ID funcionen nuevamente
+        const clearTimer = setTimeout(() => {
+          setFocusedEmergencyId(null);
+        }, 1000);
+        return () => clearTimeout(clearTimer);
       }
     }
-  }, [focusedEmergencyId, focusTrigger, emergencies, setFocusedEmergencyId]); // Agregado focusTrigger a dependencias
+  }, [focusedEmergencyId, focusTrigger, emergencies, setFocusedEmergencyId]);
 
   // Ref de seguimiento para notificaciones persistentes (evitar bucles infinitos)
   const lastReminderTimeRef = useRef<{ [key: string]: number }>({});
@@ -288,8 +291,8 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
           notificationService.notifyNewEmergency(emergency);
           addToast({
             type: 'emergency',
-            title: '⚠️ NOTIFICACIÓN DE ALERTA',
-            message: `Alerta #${emergency.id.split('_')[1]} sigue sin atención. Por favor proceda de inmediato.`,
+            title: 'NOTIFICACIÓN DE ALERTA',
+            message: `Alerta #${emergency.id.split('_')[1]} sigue sin atención.`,
             emergency: emergency
           });
 
@@ -342,9 +345,8 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
   const handleViewDetails = (emergency: Emergency) => {
     setSelectedEmergency(emergency);
-    // IMPORTANTE: No disparar localFocusTrigger aquí.
-    // Si lo hiciéramos, el flyTo del mapa cerraría el spiderfy cuando se hace click en un nodo.
-    // El focus del mapa solo se activa desde fuentes externas (Toast, Sidebar) via focusedEmergencyId.
+    // Ahora sí disparamos el foco porque el usuario quiere que el panel también lo haga
+    setFocusedEmergencyId(emergency.id);
     setIsModalOpen(false);
     setIsPanelExpanded(false);
   };

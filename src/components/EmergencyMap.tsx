@@ -16,7 +16,7 @@ L.Icon.Default.mergeOptions({
 });
 
 // Iconos personalizados para diferentes estados de emergencia
-const createCustomIcon = (status: string, isActive: boolean = false) => {
+const createCustomIcon = (status: string, isActive: boolean = false, id: string = "") => {
   const getColor = (status: string) => {
     switch (status) {
       case 'active': return '#EF4444'; // Rojo
@@ -45,72 +45,121 @@ const createCustomIcon = (status: string, isActive: boolean = false) => {
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     popupAnchor: [0, -size / 2],
-    status // Almacenamos el estado aquí para que el cluster pueda leerlo
+    status, // Almacenamos el estado aquí para que el cluster pueda leerlo
+    emergencyId: id // Guardamos el ID para poder buscar el marker dentro de clusters
   } as any);
 };
 
 // Componente para centrar el mapa automáticamente
-const MapController: React.FC<{ emergencies: Emergency[], focusEmergencyId?: string | null, focusTrigger?: number }> = ({ emergencies, focusEmergencyId, focusTrigger }) => {
+const MapController: React.FC<{
+  emergencies: Emergency[],
+  focusEmergencyId?: string | null,
+  focusTrigger?: number,
+  clusterGroupRef?: React.RefObject<any>,
+  setLockedClusterId?: (id: number | null) => void
+}> = ({ emergencies, focusEmergencyId, focusTrigger, clusterGroupRef, setLockedClusterId }) => {
   const map = useMap();
-  const initialized = useRef(false);
+  const initializedRef = useRef(false);
+  const lastTriggerRef = useRef<number>(0);
 
-  // Efecto para ajustar el mapa a las emergencias visibles (incluyendo filtros)
+  // Efecto para ajustar el mapa a las emergencias visibles (CENTRO INICIAL - SOLO UNA VEZ)
   useEffect(() => {
-    if (emergencies.length > 0) {
+    if (emergencies.length > 0 && !initializedRef.current) {
       const validEmergencies = emergencies.filter(e =>
         e.location?.latitude && e.location?.longitude
       );
 
       if (validEmergencies.length > 0) {
-        if (validEmergencies.length === 1) {
-          const emergency = validEmergencies[0];
-          map.flyTo([emergency.location.latitude, emergency.location.longitude], 17, {
-            duration: 1.5,
-            animate: true
-          });
-        } else {
+        initializedRef.current = true;
+        const markers = validEmergencies.map(e =>
+          L.marker([e.location.latitude, e.location.longitude])
+        );
+        const group = L.featureGroup(markers);
+        map.fitBounds(group.getBounds(), {
+          padding: [50, 50],
+          maxZoom: 16,
+          animate: true,
+          duration: 1.5
+        });
+      }
+    }
+  }, [emergencies, map]);
+
+  // Efecto para enfocar una emergencia específica o encuadrar grupo (desde Cards, Toast o Sidebar)
+  useEffect(() => {
+    // Solo actuamos si hay una petición de foco manual (via trigger)
+    if (focusTrigger !== undefined && focusTrigger !== lastTriggerRef.current) {
+      lastTriggerRef.current = focusTrigger;
+
+      if (focusEmergencyId) {
+        // ENFOQUE INDIVIDUAL
+        const emergency = emergencies.find(e => e.id === focusEmergencyId);
+        if (emergency && emergency.location?.latitude && emergency.location?.longitude) {
+
+          const performFocus = () => {
+            const latLng = L.latLng(emergency.location.latitude, emergency.location.longitude);
+
+            if (clusterGroupRef?.current) {
+              const markers = clusterGroupRef.current.getLayers();
+              const targetMarker = markers.find((m: any) =>
+                m.options?.icon?.options?.emergencyId === focusEmergencyId
+              );
+
+              if (targetMarker) {
+                clusterGroupRef.current.zoomToShowLayer(targetMarker, () => {
+                  // Aumentamos zoom para asegurar que se vea el detalle y spiderfying
+                  map.flyTo(latLng, 19, { duration: 0.8, animate: true });
+
+                  // Forzamos el despliegue (spiderfy) del cluster que lo contiene
+                  setTimeout(() => {
+                    if (clusterGroupRef.current) {
+                      const parent = clusterGroupRef.current.getVisibleParent(targetMarker);
+                      if (parent && parent.spiderfy) {
+                        parent.spiderfy();
+                        // Bloqueamos el estado para que sea persistente y visible
+                        if (setLockedClusterId) {
+                          setLockedClusterId(L.stamp(parent));
+                          clusterGroupRef.current._spiderfyLocked = true;
+                        }
+                      }
+                    }
+                  }, 900);
+                });
+                return;
+              }
+            }
+
+            map.flyTo(latLng, 18, {
+              duration: 1.5,
+              easeLinearity: 0.25,
+              animate: true
+            });
+          };
+
+          const timer = setTimeout(performFocus, 200);
+          return () => clearTimeout(timer);
+        }
+      } else {
+        // ENCUADRE DE CATEGORÍA (Cards)
+        const validEmergencies = emergencies.filter(e =>
+          e.location?.latitude && e.location?.longitude
+        );
+
+        if (validEmergencies.length > 0) {
           const markers = validEmergencies.map(e =>
             L.marker([e.location.latitude, e.location.longitude])
           );
           const group = L.featureGroup(markers);
           map.fitBounds(group.getBounds(), {
-            padding: [40, 40],
-            maxZoom: 17,
+            padding: [70, 70],
+            maxZoom: 16,
             animate: true,
             duration: 1.5
           });
         }
       }
     }
-  }, [emergencies, map]);
-
-  // Efecto para enfocar una emergencia específica (desde Toast o Sidebar)
-  useEffect(() => {
-    if (focusEmergencyId) {
-      // Buscar en todas las emergencias, no solo las válidas, pero verificar coords
-      const emergency = emergencies.find(e => e.id === focusEmergencyId);
-      if (emergency && emergency.location?.latitude && emergency.location?.longitude) {
-        console.log(`🗺️ MAPA: Enfocando emergencia ${focusEmergencyId} en coords:`, [emergency.location.latitude, emergency.location.longitude]);
-
-        // Pequeño delay para asegurar que el mapa esté listo y el contenedor redimensionado
-        const timer = setTimeout(() => {
-          map.flyTo(
-            [emergency.location.latitude, emergency.location.longitude],
-            18,
-            {
-              duration: 1.5,
-              easeLinearity: 0.25,
-              animate: true
-            }
-          );
-        }, 100);
-
-        return () => clearTimeout(timer);
-      } else {
-        console.warn(`⚠️ MAPA: No se pudo enfocar ${focusEmergencyId} - No encontrada o sin coordenadas`);
-      }
-    }
-  }, [focusEmergencyId, focusTrigger, emergencies, map]);
+  }, [focusEmergencyId, focusTrigger, emergencies, map, clusterGroupRef]);
 
   return null;
 };
@@ -398,6 +447,16 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
     }
   };
 
+  // Componente para sincronizar la instancia del mapa con el ref del padre
+  const SyncMap: React.FC<{ mapRef: React.MutableRefObject<L.Map | null> }> = ({ mapRef }) => {
+    const map = useMap();
+    useEffect(() => {
+      mapRef.current = map;
+      return () => { mapRef.current = null; };
+    }, [map]);
+    return null;
+  };
+
   const HoverPopupManager = ({ isDarkMode, onManageEmergency, mapRef }: any) => {
     const [emergency, setEmergency] = useState<Emergency | null>(null);
     const [position, setPosition] = useState<any>(null);
@@ -626,6 +685,8 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
             emergencies={validEmergencies}
             focusEmergencyId={focusEmergencyId}
             focusTrigger={focusTrigger}
+            clusterGroupRef={clusterGroupRef}
+            setLockedClusterId={setLockedClusterId}
           />
           <MapEventsHandler
             onMapClick={() => setSelectedEmergency(null)}
@@ -634,6 +695,7 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
             setLockedClusterId={setLockedClusterId}
           />
           <ResizeMap />
+          <SyncMap mapRef={mapRef} />
 
           <MarkerClusterGroup
             ref={clusterGroupRef}
@@ -641,10 +703,15 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
             maxClusterRadius={60}
             spiderfyOnMaxZoom={true}
             showCoverageOnHover={false}
-            zoomToBoundsOnClick={true}
+            zoomToBoundsOnClick={false}
             spiderfyDistanceMultiplier={2}
             spiderLegPolylineOptions={useMemo(() => ({ weight: 1.5, color: isDarkMode ? '#475569' : '#cbd5e1', opacity: 0.5 }), [isDarkMode])}
             onClusterClick={(cluster: any) => {
+              // Detener propagación para que el mapa no lo capture como un click vacío
+              if (cluster.originalEvent) {
+                L.DomEvent.stopPropagation(cluster.originalEvent);
+              }
+
               const clusterId = L.stamp(cluster.layer);
 
               if (spiderfyTimerRef.current) {
@@ -669,8 +736,19 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
                   L.DomEvent.stop(cluster.originalEvent);
                 }
               } else {
-                // Dejamos que la librería haga su zoomToBoundsOnClick normal.
-                // Pero programamos el bloqueo automático si termina spiderfied.
+                // Enfoque manual del cluster (Single Click)
+                if (cluster.layer && mapRef.current) {
+                  const bounds = cluster.layer.getBounds();
+                  if (bounds.isValid()) {
+                    mapRef.current.fitBounds(bounds, {
+                      padding: [60, 60],
+                      animate: true,
+                      duration: 0.6
+                    });
+                  }
+                }
+
+                // Programamos el bloqueo automático si termina spiderfied
                 setTimeout(() => {
                   if (cluster.layer && cluster.layer._spiderfied) {
                     if (clusterGroupRef.current) {
@@ -681,7 +759,7 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
                     lockedClusterIdRef.current = clusterId;
                     activeSpiderfiedClusterRef.current = cluster.layer;
                   }
-                }, 50);
+                }, 100);
               }
               popupBus.hide();
             }}
@@ -729,29 +807,35 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
 
               const hasActive = statuses.includes('active');
               const hasAttending = statuses.includes('attending');
+              const hasResolved = statuses.includes('resolved');
 
-              let colorClass = 'bg-slate-800 text-white';
+              let colorClass = 'bg-slate-400 text-white';
               let borderClass = 'border-slate-300';
               let shadowClass = 'shadow-lg';
               let pulseColor = '';
 
               if (hasActive) {
-                // Prioridad 1: Alguna activa
+                // Prioridad 1: Alguna activa (Rojo)
                 colorClass = 'bg-red-500 text-white';
                 borderClass = 'border-red-200';
                 shadowClass = 'shadow-[0_0_15px_rgba(239,68,68,0.6)]';
                 pulseColor = 'border-red-500';
               } else if (hasAttending) {
-                // Prioridad 2: Alguna atendiendo (y ninguna activa)
+                // Prioridad 2: Alguna atendiendo (Naranja)
                 colorClass = 'bg-orange-500 text-white';
                 borderClass = 'border-orange-200';
                 shadowClass = 'shadow-[0_0_15px_rgba(249,115,22,0.4)]';
                 pulseColor = 'border-orange-500';
-              } else {
-                // Prioridad 3: Todo resuelto o cancelado (o vacío)
+              } else if (hasResolved) {
+                // Prioridad 3: Alguna resuelta (Verde)
                 colorClass = 'bg-emerald-500 text-white';
                 borderClass = 'border-emerald-200';
                 shadowClass = 'shadow-[0_0_15px_rgba(16,185,129,0.4)]';
+              } else {
+                // Prioridad 4: Todas canceladas o sin estado reconocido (Gris suave)
+                colorClass = 'bg-slate-500 text-white';
+                borderClass = 'border-slate-300';
+                shadowClass = 'shadow-md';
               }
 
               return L.divIcon({
@@ -773,7 +857,7 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
               <Marker
                 key={emergency.id}
                 position={[emergency.location.latitude, emergency.location.longitude]}
-                icon={createCustomIcon(emergency.status, emergency.status === 'active' || emergency.status === 'attending')}
+                icon={createCustomIcon(emergency.status, emergency.status === 'active' || emergency.status === 'attending', emergency.id)}
                 eventHandlers={{
                   mouseover: (e) => handleMarkerMouseOver(emergency, e),
                   mouseout: () => handleMarkerMouseOut(),
