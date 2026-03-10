@@ -108,3 +108,9 @@ code {
 .animate-ping-slow {
   animation: cluster-pulse 2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
+
+/* Máscara de foco táctico circular para evitar el efecto "cuadrado" */
+.mask-spotlight {
+  mask-image: radial-gradient(circle at 30% 50%, black 30%, transparent 85%);
+  -webkit-mask-image: radial-gradient(circle at 30% 50%, black 30%, transparent 85%);
+}

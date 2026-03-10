@@ -23,6 +23,10 @@ interface NotificationContextType {
     focusTrigger: number;
     setFocusedEmergencyId: (id: string | null) => void;
     setNotificationsHistory: (notifications: ToastNotification[]) => void;
+    isQuietMode: boolean;
+    setIsQuietMode: (quiet: boolean) => void;
+    isSoundEnabled: boolean;
+    setIsSoundEnabled: (enabled: boolean) => void;
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
@@ -31,8 +35,22 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const [toasts, setToasts] = useState<ToastNotification[]>([]);
     const [history, setHistory] = useState<ToastNotification[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
+    const [isQuietMode, setIsQuietMode] = useState(false);
+    const [isSoundEnabled, setIsSoundEnabledState] = useState(() => {
+        const saved = localStorage.getItem('app_sound_enabled');
+        return saved !== null ? JSON.parse(saved) : true;
+    });
     const [focusedEmergencyId, setFocusedEmergencyIdState] = useState<string | null>(null);
     const [focusTrigger, setFocusTrigger] = useState(0);
+
+    // Cola para gestionar el flujo de notificaciones y evitar saturación
+    const [toastQueue, setToastQueue] = useState<ToastNotification[]>([]);
+    const processingRef = useRef(false);
+
+    const setIsSoundEnabled = useCallback((enabled: boolean) => {
+        setIsSoundEnabledState(enabled);
+        localStorage.setItem('app_sound_enabled', JSON.stringify(enabled));
+    }, []);
 
     const setFocusedEmergencyId = useCallback((id: string | null) => {
         setFocusedEmergencyIdState(id);
@@ -44,7 +62,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     // Initialize audio context for synthesized alert
     const playAlertSound = useCallback(() => {
         try {
-            const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+            const AudioContext = (window as any).AudioContext || (window as any).webkitAudioContext;
+            if (!AudioContext) return;
             const context = new AudioContext();
             const oscillator = context.createOscillator();
             const gainNode = context.createGain();
@@ -66,6 +85,42 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         }
     }, []);
 
+    // Procesador de la cola: Saca un elemento de la cola cada 2 segundos (ritmo Zen)
+    useEffect(() => {
+        if (toastQueue.length > 0 && !processingRef.current) {
+            processingRef.current = true;
+
+            const nextToast = toastQueue[0];
+
+            // 1. Mostrar en pantalla (Máximo 2 para foco total)
+            setToasts(prev => {
+                const alreadyVisible = prev.some(t => t.emergency?.id === nextToast.emergency?.id);
+                if (alreadyVisible && nextToast.emergency?.id) {
+                    // Si ya existe, actualizamos el mensaje en lugar de duplicar
+                    return prev.map(t => t.emergency?.id === nextToast.emergency?.id ? nextToast : t);
+                }
+                return [nextToast, ...prev].slice(0, 2);
+            });
+
+            // 2. Ejecutar sonido si corresponde
+            if (nextToast.type === 'emergency' && isSoundEnabled) {
+                playAlertSound();
+            }
+
+            // 3. Programar el auto-cierre (Estandarizado a 30s)
+            const duration = 30000;
+            setTimeout(() => {
+                setToasts(prev => prev.filter(t => t.id !== nextToast.id));
+            }, duration);
+
+            // 4. Ritmo de entrada Zen: Slower (2 segundos entre entradas)
+            setTimeout(() => {
+                setToastQueue(prev => prev.slice(1));
+                processingRef.current = false;
+            }, 2000);
+        }
+    }, [toastQueue, isSoundEnabled, playAlertSound]);
+
     const addToast = useCallback((toast: Omit<ToastNotification, 'id' | 'timestamp'>) => {
         const id = Math.random().toString(36).substr(2, 9);
         const newToast: ToastNotification = {
@@ -74,33 +129,27 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             timestamp: new Date()
         };
 
-        // 1. Agregar a popups visibles (máximo 5)
-        setToasts(prev => [newToast, ...prev].slice(0, 5));
-
-        // 2. Agregar al historial (máximo 20)
+        // Agregar al historial siempre (inmediato)
         setHistory(prev => [newToast, ...prev].slice(0, 20));
         setUnreadCount(prev => prev + 1);
 
-        // Sonido
-        if (toast.type === 'emergency') {
-            playAlertSound();
-        }
-
-        // Auto-quitar de la pantalla (SOLO del array de toasts, no de history)
-        if (toast.type !== 'emergency') {
-            setTimeout(() => {
-                setToasts(prev => prev.filter(t => t.id !== id));
-            }, 5000);
-        }
-    }, [playAlertSound]);
+        // Enviar a la cola de procesamiento visual (con chequeo de duplicados)
+        setToastQueue(prev => {
+            if (toast.emergency?.id && prev.some(t => t.emergency?.id === toast.emergency?.id)) {
+                // Si ya está en la cola, actualizamos el que está ahí para que tenga la info más fresca
+                return prev.map(t => t.emergency?.id === toast.emergency?.id ? newToast : t);
+            }
+            return [...prev, newToast];
+        });
+    }, []);
 
     const removeToast = useCallback((id: string) => {
         setToasts(prev => prev.filter(t => t.id !== id));
-        // No lo quitamos de history para que persista en la campana
     }, []);
 
     const clearToasts = useCallback(() => {
         setToasts([]);
+        setToastQueue([]);
     }, []);
 
     const markAllAsRead = useCallback(() => {
@@ -118,7 +167,6 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             timestamp: new Date(n.timestamp)
         })) as ToastNotification[];
         setHistory(formatted);
-        // Opcionalmente podrías contar las no leídas si el servidor las enviara
     }, []);
 
     return (
@@ -134,7 +182,11 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             focusedEmergencyId,
             focusTrigger,
             setFocusedEmergencyId,
-            setNotificationsHistory
+            setNotificationsHistory,
+            isQuietMode,
+            setIsQuietMode,
+            isSoundEnabled,
+            setIsSoundEnabled
         }}>
             {children}
         </NotificationContext.Provider>

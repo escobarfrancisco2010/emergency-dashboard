@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState, SetStateAction } from 'react';
 import ReactDOM from 'react-dom';
 import { useNotifications, ToastNotification } from '../contexts/NotificationContext';
 import { useTheme } from '../contexts/ThemeContext';
 
-const Toast: React.FC<{ toast: ToastNotification }> = ({ toast }) => {
+const Toast: React.FC<{ toast: ToastNotification; isQuiet?: boolean; index: number }> = ({ toast, isQuiet, index }) => {
     const { isDarkMode } = useTheme();
     const { removeToast, setFocusedEmergencyId } = useNotifications();
 
@@ -14,141 +14,159 @@ const Toast: React.FC<{ toast: ToastNotification }> = ({ toast }) => {
         }
     };
 
-    const getIcon = () => {
-        // Solo mostramos icono si no es una emergencia para no saturar
-        if (toast.type === 'emergency' || toast.type === 'attending' || toast.type === 'resolved') {
-            return null;
+    const getStatusColor = () => {
+        switch (toast.type) {
+            case 'emergency': return 'rgba(239, 68, 68, 1)';
+            case 'attending': return 'rgba(249, 115, 22, 1)';
+            case 'resolved': return 'rgba(16, 185, 129, 1)';
+            case 'success': return 'rgba(34, 197, 94, 1)';
+            case 'error': return 'rgba(239, 68, 68, 1)';
+            default: return 'rgba(59, 130, 246, 1)';
         }
-
-        const bgClass =
-            toast.type === 'success' ? 'bg-green-500' :
-                toast.type === 'error' ? 'bg-red-600' : 'bg-blue-500';
-
-        return (
-            <div className={`p-2.5 ${bgClass} rounded-xl text-white transition-transform duration-500 group-hover:scale-110 shadow-lg`}>
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    {toast.type === 'success' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />}
-                    {toast.type === 'error' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />}
-                    {toast.type === 'info' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />}
-                </svg>
-            </div>
-        );
     };
 
     const getTypeClasses = () => {
-        const glow =
-            toast.type === 'emergency' ? 'border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.3)] shadow-red-500/20' :
-                toast.type === 'attending' ? 'border-orange-500 shadow-[0_0_20px_rgba(249,115,22,0.3)] shadow-orange-500/20' :
-                    toast.type === 'resolved' ? 'border-green-500 shadow-[0_0_15px_rgba(34,197,94,0.3)] shadow-green-500/20' :
-                        toast.type === 'cancelled' ? 'border-slate-500' :
-                            toast.type === 'success' ? 'border-green-500' :
-                                toast.type === 'error' ? 'border-red-600 shadow-[0_0_15px_rgba(239,68,68,0.3)]' : 'border-blue-500/30';
-
         if (isDarkMode) {
-            return `${glow} bg-slate-950/80 ring-1 ring-white/5`;
+            return isQuiet
+                ? 'bg-slate-950/30 border-white/5 text-white/95 ring-1 ring-white/10'
+                : 'bg-slate-950/60 border-white/5 text-white/95 ring-1 ring-white/10';
         } else {
-            return `${glow} bg-white/90 border-slate-200`;
+            return isQuiet
+                ? 'bg-white/30 border-slate-200 text-slate-900 shadow-xl ring-1 ring-black/5'
+                : 'bg-white/60 border-slate-200 text-slate-900 shadow-xl ring-1 ring-black/5';
         }
     };
 
     return (
         <div
             onClick={handleFocus}
-            className={`w-[420px] backdrop-blur-3xl border rounded-2xl shadow-2xl p-5 animate-ghost-slide pointer-events-auto relative overflow-hidden group transition-all duration-500 ${getTypeClasses()} 
-            ${isDarkMode ? 'text-white' : 'text-slate-900'} ${toast.emergency ? 'cursor-pointer hover:border-white/30 hover:shadow-white/5' : ''}`}
+            className={`w-[360px] h-[90px] p-4 ${isQuiet ? 'backdrop-blur-[8px]' : 'backdrop-blur-[20px]'} border rounded-xl animate-ghost-slide pointer-events-auto relative group flex items-center transition-all duration-1000 ${getTypeClasses()} 
+            ${toast.emergency ? 'cursor-pointer' : ''}`}
+            style={{
+                borderColor: `${getStatusColor()}`,
+                borderWidth: '1.2px',
+                borderStyle: 'solid',
+                boxShadow: `0 10px 30px -10px rgba(0,0,0,0.5)`,
+            }}
         >
-            {/* Ghost Glass Overlay Pattern */}
-            <div className="absolute inset-0 opacity-[0.05] pointer-events-none technical-mesh"></div>
+            <div className="absolute inset-0 opacity-[0.02] pointer-events-none technical-mesh rounded-xl overflow-hidden"></div>
 
-            {/* Shine effect animation */}
-            <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                <div className="absolute top-0 -left-full w-1/2 h-full bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shine"></div>
-            </div>
-
-            {/* Top Border Reflection (High-end glass look) */}
-            <div className="absolute top-0 left-4 right-4 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
-
-            <div className="flex items-start gap-4 relative z-10">
-                {getIcon() && (
-                    <div className="shrink-0">{getIcon()}</div>
-                )}
-
-                <div className="flex-1 min-w-0 pt-0.5">
-                    <div className="flex items-center justify-between mb-1">
-                        <div className="flex items-center gap-2">
-                            <h4 className={`text-[10px] font-black uppercase tracking-[0.2em] font-mono 
-                                ${toast.type === 'emergency' ? 'text-red-500' :
-                                    toast.type === 'attending' ? 'text-orange-500' :
-                                        toast.type === 'resolved' ? 'text-green-500' :
-                                            toast.type === 'cancelled' ? 'text-slate-500' :
-                                                (isDarkMode ? 'text-blue-400' : 'text-blue-700')}`}>
-                                {toast.title}
-                            </h4>
-                        </div>
-                        <span className="text-[9px] font-mono opacity-40 font-bold">
+            <div className="flex-1 flex gap-4 items-center relative z-10 min-w-0">
+                <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-0.5">
+                        <span className="text-[8px] font-mono opacity-30">
                             {new Date(toast.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                     </div>
 
-                    <div className="mb-4">
+                    <div className="mb-0">
                         {toast.emergency ? (
-                            <div className="flex flex-col gap-1">
-                                <div className={`text-xl font-mono font-black tracking-tighter ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                                    <span className="text-sm opacity-40 mr-1">ALERTA</span>
-                                    #{toast.emergency.id.split('_')[1] || toast.emergency.id.substring(0, 6)}
-                                </div>
-                                <p className={`text-[11px] font-medium opacity-60 leading-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                                    {toast.message.split('.')[0]} {/* Simplificamos quitando el 'Por favor...' */}
+                            <div className="flex flex-col gap-0">
+                                <span className="text-xl font-black tracking-tight uppercase leading-tight">
+                                    {toast.title}
+                                </span>
+                                <p className={`text-[10px] font-mono leading-tight opacity-60 truncate mt-0.5`}>
+                                    {toast.message}
                                 </p>
                             </div>
                         ) : (
-                            <p className={`text-[13px] font-black leading-relaxed ${isDarkMode ? 'text-slate-100' : 'text-slate-900'}`}>
+                            <p className="text-[12px] font-bold leading-tight line-clamp-2 pr-2">
                                 {toast.message}
                             </p>
                         )}
                     </div>
-
-                    {toast.emergency && (
-                        <button
-                            onClick={handleFocus}
-                            className={`w-full py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all
-                                ${toast.type === 'emergency' ? 'bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-500/20' :
-                                    toast.type === 'attending' ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-lg shadow-orange-500/20' :
-                                        'bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/20'}`}
-                        >
-                            VER DETALLES EN MAPA
-                        </button>
-                    )}
                 </div>
 
-                <button
-                    onClick={(e) => { e.stopPropagation(); removeToast(toast.id); }}
-                    className={`shrink-0 p-1.5 rounded-lg transition-all duration-300 ${isDarkMode ? 'text-white/20 hover:text-white hover:bg-white/10' : 'text-slate-300 hover:text-slate-600 hover:bg-slate-100'}`}
-                >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M6 18L18 6M6 6l12 12" /></svg>
-                </button>
+                <div className="flex items-center gap-2">
+                    <button
+                        onClick={(e) => { e.stopPropagation(); removeToast(toast.id); }}
+                        className={`p-1.5 rounded-lg transition-all duration-300 ${isDarkMode ? 'text-white/20 hover:text-white hover:bg-white/10' : 'text-slate-300 hover:text-slate-600 hover:bg-slate-100'}`}
+                    >
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                </div>
             </div>
 
-            {/* Progress bar (Technical style) */}
-            {toast.type !== 'emergency' && (
-                <div className="absolute bottom-0 left-0 w-full h-[2px] bg-slate-800/10">
-                    <div className={`h-full animate-progress-bar ${toast.type === 'success' ? 'bg-green-500/50' : 'bg-blue-500/50'}`}></div>
-                </div>
-            )}
+            <div className="absolute bottom-1.5 left-5 right-5 h-[1.2px] bg-white/5 rounded-full overflow-hidden">
+                <div
+                    className="h-full animate-progress-bar rounded-full opacity-60"
+                    style={{
+                        backgroundColor: getStatusColor(),
+                        // Estabilizado a 30s para todas las alertas
+                        animationDuration: '30s'
+                    }}
+                ></div>
+            </div>
         </div>
     );
 };
 
 export const ToastContainer: React.FC = () => {
-    const { toasts } = useNotifications();
+    const { toasts, isQuietMode } = useNotifications();
+    const [renderingToasts, setRenderingToasts] = useState<ToastNotification[]>([]);
+    const [exitingIds, setExitingIds] = useState<Set<string>>(new Set());
 
-    if (toasts.length === 0) return null;
+    useEffect(() => {
+        const currentToastsIds = new Set(toasts.map(t => t.id));
+        const renderingIds = new Set(renderingToasts.map(t => t.id));
+
+        // Incorporar nuevos Toasts del contexto
+        const newToasts = toasts.filter(t => !renderingIds.has(t.id));
+
+        // Identificar quiénes deberían estar saliendo (estaban en rendering pero ya no en toasts)
+        const shouldExitEntries = renderingToasts.filter(t => !currentToastsIds.has(t.id) && !exitingIds.has(t.id));
+
+        if (newToasts.length > 0) {
+            setRenderingToasts(prev => [...newToasts, ...prev]);
+        }
+
+        if (shouldExitEntries.length > 0) {
+            const nextExiting = new Set(exitingIds);
+            shouldExitEntries.forEach(t => nextExiting.add(t.id));
+            setExitingIds(nextExiting);
+
+            setTimeout(() => {
+                setRenderingToasts(prev => prev.filter(t => currentToastsIds.has(t.id)));
+                setExitingIds(prev => {
+                    const next = new Set(prev);
+                    shouldExitEntries.forEach(t => next.delete(t.id));
+                    return next;
+                });
+            }, 1000);
+        }
+    }, [toasts, renderingToasts, exitingIds]);
+
+    if (renderingToasts.length === 0) return null;
+
+    // Límite de vista ultra-estricto para evitar saturación (Máximo 2)
+    const maxVisible = 2;
+    const activeRendering = renderingToasts.slice(0, maxVisible + exitingIds.size);
+
+    // Reducimos el GAP al mínimo (gap-1) para que estén bien pegados
+    const containerClasses = isQuietMode
+        ? "fixed top-2 right-[45vw] lg:right-[40vw] z-[99999999] flex flex-col items-end gap-1.5 transition-all duration-1000 pointer-events-none"
+        : "fixed top-24 right-8 z-[99999999] flex flex-col items-end gap-2 transition-all duration-1000 pointer-events-none";
 
     return ReactDOM.createPortal(
-        <div className="fixed inset-0 z-[99999999] flex flex-col items-end p-6 pt-24 gap-4 pointer-events-none">
-            {toasts.map(toast => (
-                <Toast key={toast.id} toast={toast} />
-            ))}
+        <div className={containerClasses}>
+            {activeRendering.map((toast, index) => {
+                const isExiting = exitingIds.has(toast.id);
+                return (
+                    <div
+                        key={toast.id}
+                        className={`transition-all duration-1000 transform origin-top ${isExiting ? 'opacity-0 scale-90 -translate-y-4' : 'opacity-100 scale-100 translate-y-0'}`}
+                        style={{
+                            maxHeight: isExiting ? '0px' : '110px',
+                            // Margen mínimo entre ellos (4px)
+                            marginBottom: isExiting ? '0px' : '4px',
+                            pointerEvents: isExiting ? 'none' : 'auto',
+                            overflow: 'visible'
+                        }}
+                    >
+                        <Toast toast={toast} isQuiet={isQuietMode} index={index} />
+                    </div>
+                );
+            })}
         </div>,
         document.body
     );

@@ -1,0 +1,1438 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - img "Logo" [ref=e8]
+        - generic [ref=e9]:
+          - generic [ref=e10]: Emergency Response
+          - generic [ref=e11]: System
+      - button "«" [ref=e12] [cursor=pointer]
+    - generic [ref=e13]:
+      - button "📡 Monitor en Vivo" [ref=e14] [cursor=pointer]:
+        - generic [ref=e15]: 📡
+        - generic [ref=e16]: Monitor en Vivo
+      - button "📊 Analíticas" [ref=e17] [cursor=pointer]:
+        - generic [ref=e18]: 📊
+        - generic [ref=e19]: Analíticas
+      - button "📋 Historial" [ref=e20] [cursor=pointer]:
+        - generic [ref=e21]: 📋
+        - generic [ref=e22]: Historial
+      - button "👥 Usuarios" [ref=e23] [cursor=pointer]:
+        - generic [ref=e24]: 👥
+        - generic [ref=e25]: Usuarios
+      - button "🔍 Auditoría" [ref=e26] [cursor=pointer]:
+        - generic [ref=e27]: 🔍
+        - generic [ref=e28]: Auditoría
+    - button "👑 Administrador Sistema Mi Perfil" [ref=e30] [cursor=pointer]:
+      - generic [ref=e31]: 👑
+      - generic [ref=e32]:
+        - generic [ref=e33]: Administrador Sistema
+        - generic [ref=e34]: Mi Perfil
+  - generic [ref=e35]:
+    - banner [ref=e36]:
+      - heading "Command Center" [level=1] [ref=e39]
+      - generic [ref=e40]:
+        - button "1" [ref=e42] [cursor=pointer]:
+          - generic [ref=e43]:
+            - img [ref=e44]
+            - generic [ref=e47]: "1"
+        - button "🌙" [ref=e49] [cursor=pointer]
+        - button "⏻" [ref=e51] [cursor=pointer]
+    - main [ref=e52]:
+      - generic [ref=e56]:
+        - generic [ref=e59]:
+          - generic [ref=e60]:
+            - button "📍" [ref=e61] [cursor=pointer]:
+              - generic [ref=e62]: 📍
+            - button "🖥️" [ref=e63] [cursor=pointer]:
+              - generic [ref=e64]: 🖥️
+          - generic [ref=e65]:
+            - generic:
+              - generic:
+                - button "✅" [ref=e66] [cursor=pointer]:
+                  - generic [ref=e68]: ✅
+                - button "👨‍⚕️" [ref=e69] [cursor=pointer]:
+                  - generic [ref=e71]: 👨‍⚕️
+                - button "✅" [ref=e73] [cursor=pointer]:
+                  - generic [ref=e75]: ✅
+                - button "❌" [ref=e76] [cursor=pointer]:
+                  - generic [ref=e78]: ❌
+                - button "132":
+                  - generic [ref=e80] [cursor=pointer]: "132"
+                - button "17":
+                  - generic [ref=e83] [cursor=pointer]: "17"
+                - button "49":
+                  - generic [ref=e86] [cursor=pointer]: "49"
+            - generic:
+              - generic [ref=e88]:
+                - button "Zoom in" [ref=e89] [cursor=pointer]: +
+                - button "Zoom out" [ref=e90] [cursor=pointer]: −
+              - generic [ref=e91]:
+                - link "Leaflet" [ref=e92] [cursor=pointer]:
+                  - /url: https://leafletjs.com
+                  - img [ref=e93]
+                  - text: Leaflet
+                - text: "| ©"
+                - link "OpenStreetMap" [ref=e97] [cursor=pointer]:
+                  - /url: https://www.openstreetmap.org/copyright
+                - text: contributors ©
+                - link "CARTO" [ref=e98] [cursor=pointer]:
+                  - /url: https://carto.com/attributions
+        - generic:
+          - generic [ref=e99]:
+            - generic [ref=e100]:
+              - heading "Emergencias en Tiempo Real" [level=2] [ref=e101]
+              - paragraph [ref=e102]: Monitoreo y gestión de alertas
+            - generic [ref=e103]:
+              - button "🚨 Ver 1" [ref=e104] [cursor=pointer]:
+                - generic [ref=e105]: 🚨
+                - generic [ref=e106]: Ver 1
+              - generic [ref=e108]: Conectado
+          - generic [ref=e109]:
+            - generic [ref=e111] [cursor=pointer]:
+              - paragraph [ref=e112]: Total
+              - paragraph [ref=e113]: "202"
+            - generic [ref=e115] [cursor=pointer]:
+              - paragraph [ref=e116]: Activas
+              - paragraph [ref=e117]: "97"
+            - generic [ref=e119] [cursor=pointer]:
+              - paragraph [ref=e120]: Atendiendo
+              - paragraph [ref=e121]: "23"
+            - generic [ref=e123] [cursor=pointer]:
+              - paragraph [ref=e124]: Resueltas
+              - paragraph [ref=e125]: "54"
+            - generic [ref=e127] [cursor=pointer]:
+              - paragraph [ref=e128]: Canceladas
+              - paragraph [ref=e129]: "28"
+          - generic [ref=e130]:
+            - generic [ref=e131] [cursor=pointer]:
+              - generic [ref=e132]:
+                - generic [ref=e133]: 🚨
+                - generic [ref=e134]: Alertas Activas
+                - generic [ref=e135]: 120 en curso
+              - img [ref=e137]
+            - generic [ref=e140]:
+              - generic [ref=e141] [cursor=pointer]:
+                - generic [ref=e142]:
+                  - generic [ref=e143]: 🚨
+                  - generic [ref=e144]:
+                    - heading "#1773103398979" [level=4] [ref=e145]
+                    - generic [ref=e146]: "|"
+                    - paragraph [ref=e147]: Invitado•Asunción
+                    - generic [ref=e148]: ACTIVE
+                - generic [ref=e149]:
+                  - button "DETALLES" [ref=e150]
+                  - button "GESTIONAR" [ref=e151]
+              - generic [ref=e152] [cursor=pointer]:
+                - generic [ref=e153]:
+                  - generic [ref=e154]: 🚨
+                  - generic [ref=e155]:
+                    - heading "#1773102917491" [level=4] [ref=e156]
+                    - generic [ref=e157]: "|"
+                    - paragraph [ref=e158]: Invitado•Asunción
+                    - generic [ref=e159]: ACTIVE
+                - generic [ref=e160]:
+                  - button "DETALLES" [ref=e161]
+                  - button "GESTIONAR" [ref=e162]
+              - generic [ref=e163] [cursor=pointer]:
+                - generic [ref=e164]:
+                  - generic [ref=e165]: 🚨
+                  - generic [ref=e166]:
+                    - heading "#test" [level=4] [ref=e167]
+                    - generic [ref=e168]: "|"
+                    - paragraph [ref=e169]: Invitado•Localizando...
+                    - generic [ref=e170]: ACTIVE
+                - generic [ref=e171]:
+                  - button "DETALLES" [ref=e172]
+                  - button "GESTIONAR" [ref=e173]
+              - generic [ref=e174] [cursor=pointer]:
+                - generic [ref=e175]:
+                  - generic [ref=e176]: 🚨
+                  - generic [ref=e177]:
+                    - heading "#test" [level=4] [ref=e178]
+                    - generic [ref=e179]: "|"
+                    - paragraph [ref=e180]: Invitado•Localizando...
+                    - generic [ref=e181]: ACTIVE
+                - generic [ref=e182]:
+                  - button "DETALLES" [ref=e183]
+                  - button "GESTIONAR" [ref=e184]
+              - generic [ref=e185] [cursor=pointer]:
+                - generic [ref=e186]:
+                  - generic [ref=e187]: 🚨
+                  - generic [ref=e188]:
+                    - heading "#test" [level=4] [ref=e189]
+                    - generic [ref=e190]: "|"
+                    - paragraph [ref=e191]: Invitado•Localizando...
+                    - generic [ref=e192]: ACTIVE
+                - generic [ref=e193]:
+                  - button "DETALLES" [ref=e194]
+                  - button "GESTIONAR" [ref=e195]
+              - generic [ref=e196] [cursor=pointer]:
+                - generic [ref=e197]:
+                  - generic [ref=e198]: 🚨
+                  - generic [ref=e199]:
+                    - heading "#test" [level=4] [ref=e200]
+                    - generic [ref=e201]: "|"
+                    - paragraph [ref=e202]: Invitado•Localizando...
+                    - generic [ref=e203]: ACTIVE
+                - generic [ref=e204]:
+                  - button "DETALLES" [ref=e205]
+                  - button "GESTIONAR" [ref=e206]
+              - generic [ref=e207] [cursor=pointer]:
+                - generic [ref=e208]:
+                  - generic [ref=e209]: 🚨
+                  - generic [ref=e210]:
+                    - heading "#test" [level=4] [ref=e211]
+                    - generic [ref=e212]: "|"
+                    - paragraph [ref=e213]: Invitado•Localizando...
+                    - generic [ref=e214]: ACTIVE
+                - generic [ref=e215]:
+                  - button "DETALLES" [ref=e216]
+                  - button "GESTIONAR" [ref=e217]
+              - generic [ref=e218] [cursor=pointer]:
+                - generic [ref=e219]:
+                  - generic [ref=e220]: 🚨
+                  - generic [ref=e221]:
+                    - heading "#test" [level=4] [ref=e222]
+                    - generic [ref=e223]: "|"
+                    - paragraph [ref=e224]: Invitado•Localizando...
+                    - generic [ref=e225]: ACTIVE
+                - generic [ref=e226]:
+                  - button "DETALLES" [ref=e227]
+                  - button "GESTIONAR" [ref=e228]
+              - generic [ref=e229] [cursor=pointer]:
+                - generic [ref=e230]:
+                  - generic [ref=e231]: 🚨
+                  - generic [ref=e232]:
+                    - heading "#test" [level=4] [ref=e233]
+                    - generic [ref=e234]: "|"
+                    - paragraph [ref=e235]: Invitado•Localizando...
+                    - generic [ref=e236]: ACTIVE
+                - generic [ref=e237]:
+                  - button "DETALLES" [ref=e238]
+                  - button "GESTIONAR" [ref=e239]
+              - generic [ref=e240] [cursor=pointer]:
+                - generic [ref=e241]:
+                  - generic [ref=e242]: 🚨
+                  - generic [ref=e243]:
+                    - heading "#test" [level=4] [ref=e244]
+                    - generic [ref=e245]: "|"
+                    - paragraph [ref=e246]: Invitado•Localizando...
+                    - generic [ref=e247]: ACTIVE
+                - generic [ref=e248]:
+                  - button "DETALLES" [ref=e249]
+                  - button "GESTIONAR" [ref=e250]
+              - generic [ref=e251] [cursor=pointer]:
+                - generic [ref=e252]:
+                  - generic [ref=e253]: 👨‍🚒
+                  - generic [ref=e254]:
+                    - heading "#test" [level=4] [ref=e255]
+                    - generic [ref=e256]: "|"
+                    - paragraph [ref=e257]: Invitado•Localizando...
+                    - generic [ref=e258]: ATTENDING
+                - generic [ref=e259]:
+                  - button "DETALLES" [ref=e260]
+                  - button "GESTIONAR" [ref=e261]
+              - generic [ref=e262] [cursor=pointer]:
+                - generic [ref=e263]:
+                  - generic [ref=e264]: 🚨
+                  - generic [ref=e265]:
+                    - heading "#test" [level=4] [ref=e266]
+                    - generic [ref=e267]: "|"
+                    - paragraph [ref=e268]: Invitado•Localizando...
+                    - generic [ref=e269]: ACTIVE
+                - generic [ref=e270]:
+                  - button "DETALLES" [ref=e271]
+                  - button "GESTIONAR" [ref=e272]
+              - generic [ref=e273] [cursor=pointer]:
+                - generic [ref=e274]:
+                  - generic [ref=e275]: 🚨
+                  - generic [ref=e276]:
+                    - heading "#test" [level=4] [ref=e277]
+                    - generic [ref=e278]: "|"
+                    - paragraph [ref=e279]: Invitado•Localizando...
+                    - generic [ref=e280]: ACTIVE
+                - generic [ref=e281]:
+                  - button "DETALLES" [ref=e282]
+                  - button "GESTIONAR" [ref=e283]
+              - generic [ref=e284] [cursor=pointer]:
+                - generic [ref=e285]:
+                  - generic [ref=e286]: 🚨
+                  - generic [ref=e287]:
+                    - heading "#test" [level=4] [ref=e288]
+                    - generic [ref=e289]: "|"
+                    - paragraph [ref=e290]: Invitado•Localizando...
+                    - generic [ref=e291]: ACTIVE
+                - generic [ref=e292]:
+                  - button "DETALLES" [ref=e293]
+                  - button "GESTIONAR" [ref=e294]
+              - generic [ref=e295] [cursor=pointer]:
+                - generic [ref=e296]:
+                  - generic [ref=e297]: 🚨
+                  - generic [ref=e298]:
+                    - heading "#test" [level=4] [ref=e299]
+                    - generic [ref=e300]: "|"
+                    - paragraph [ref=e301]: Invitado•Localizando...
+                    - generic [ref=e302]: ACTIVE
+                - generic [ref=e303]:
+                  - button "DETALLES" [ref=e304]
+                  - button "GESTIONAR" [ref=e305]
+              - generic [ref=e306] [cursor=pointer]:
+                - generic [ref=e307]:
+                  - generic [ref=e308]: 🚨
+                  - generic [ref=e309]:
+                    - heading "#test" [level=4] [ref=e310]
+                    - generic [ref=e311]: "|"
+                    - paragraph [ref=e312]: Invitado•Localizando...
+                    - generic [ref=e313]: ACTIVE
+                - generic [ref=e314]:
+                  - button "DETALLES" [ref=e315]
+                  - button "GESTIONAR" [ref=e316]
+              - generic [ref=e317] [cursor=pointer]:
+                - generic [ref=e318]:
+                  - generic [ref=e319]: 🚨
+                  - generic [ref=e320]:
+                    - heading "#test" [level=4] [ref=e321]
+                    - generic [ref=e322]: "|"
+                    - paragraph [ref=e323]: Invitado•Localizando...
+                    - generic [ref=e324]: ACTIVE
+                - generic [ref=e325]:
+                  - button "DETALLES" [ref=e326]
+                  - button "GESTIONAR" [ref=e327]
+              - generic [ref=e328] [cursor=pointer]:
+                - generic [ref=e329]:
+                  - generic [ref=e330]: 🚨
+                  - generic [ref=e331]:
+                    - heading "#test" [level=4] [ref=e332]
+                    - generic [ref=e333]: "|"
+                    - paragraph [ref=e334]: Invitado•Localizando...
+                    - generic [ref=e335]: ACTIVE
+                - generic [ref=e336]:
+                  - button "DETALLES" [ref=e337]
+                  - button "GESTIONAR" [ref=e338]
+              - generic [ref=e339] [cursor=pointer]:
+                - generic [ref=e340]:
+                  - generic [ref=e341]: 🚨
+                  - generic [ref=e342]:
+                    - heading "#test" [level=4] [ref=e343]
+                    - generic [ref=e344]: "|"
+                    - paragraph [ref=e345]: Invitado•Localizando...
+                    - generic [ref=e346]: ACTIVE
+                - generic [ref=e347]:
+                  - button "DETALLES" [ref=e348]
+                  - button "GESTIONAR" [ref=e349]
+              - generic [ref=e350] [cursor=pointer]:
+                - generic [ref=e351]:
+                  - generic [ref=e352]: 🚨
+                  - generic [ref=e353]:
+                    - heading "#test" [level=4] [ref=e354]
+                    - generic [ref=e355]: "|"
+                    - paragraph [ref=e356]: Invitado•Localizando...
+                    - generic [ref=e357]: ACTIVE
+                - generic [ref=e358]:
+                  - button "DETALLES" [ref=e359]
+                  - button "GESTIONAR" [ref=e360]
+              - generic [ref=e361] [cursor=pointer]:
+                - generic [ref=e362]:
+                  - generic [ref=e363]: 🚨
+                  - generic [ref=e364]:
+                    - heading "#test" [level=4] [ref=e365]
+                    - generic [ref=e366]: "|"
+                    - paragraph [ref=e367]: Invitado•Localizando...
+                    - generic [ref=e368]: ACTIVE
+                - generic [ref=e369]:
+                  - button "DETALLES" [ref=e370]
+                  - button "GESTIONAR" [ref=e371]
+              - generic [ref=e372] [cursor=pointer]:
+                - generic [ref=e373]:
+                  - generic [ref=e374]: 🚨
+                  - generic [ref=e375]:
+                    - heading "#test" [level=4] [ref=e376]
+                    - generic [ref=e377]: "|"
+                    - paragraph [ref=e378]: Invitado•Localizando...
+                    - generic [ref=e379]: ACTIVE
+                - generic [ref=e380]:
+                  - button "DETALLES" [ref=e381]
+                  - button "GESTIONAR" [ref=e382]
+              - generic [ref=e383] [cursor=pointer]:
+                - generic [ref=e384]:
+                  - generic [ref=e385]: 👨‍🚒
+                  - generic [ref=e386]:
+                    - heading "#test" [level=4] [ref=e387]
+                    - generic [ref=e388]: "|"
+                    - paragraph [ref=e389]: Invitado•Localizando...
+                    - generic [ref=e390]: ATTENDING
+                - generic [ref=e391]:
+                  - button "DETALLES" [ref=e392]
+                  - button "GESTIONAR" [ref=e393]
+              - generic [ref=e394] [cursor=pointer]:
+                - generic [ref=e395]:
+                  - generic [ref=e396]: 🚨
+                  - generic [ref=e397]:
+                    - heading "#test" [level=4] [ref=e398]
+                    - generic [ref=e399]: "|"
+                    - paragraph [ref=e400]: Invitado•Localizando...
+                    - generic [ref=e401]: ACTIVE
+                - generic [ref=e402]:
+                  - button "DETALLES" [ref=e403]
+                  - button "GESTIONAR" [ref=e404]
+              - generic [ref=e405] [cursor=pointer]:
+                - generic [ref=e406]:
+                  - generic [ref=e407]: 🚨
+                  - generic [ref=e408]:
+                    - heading "#test" [level=4] [ref=e409]
+                    - generic [ref=e410]: "|"
+                    - paragraph [ref=e411]: Invitado•Localizando...
+                    - generic [ref=e412]: ACTIVE
+                - generic [ref=e413]:
+                  - button "DETALLES" [ref=e414]
+                  - button "GESTIONAR" [ref=e415]
+              - generic [ref=e416] [cursor=pointer]:
+                - generic [ref=e417]:
+                  - generic [ref=e418]: 🚨
+                  - generic [ref=e419]:
+                    - heading "#test" [level=4] [ref=e420]
+                    - generic [ref=e421]: "|"
+                    - paragraph [ref=e422]: Invitado•Localizando...
+                    - generic [ref=e423]: ACTIVE
+                - generic [ref=e424]:
+                  - button "DETALLES" [ref=e425]
+                  - button "GESTIONAR" [ref=e426]
+              - generic [ref=e427] [cursor=pointer]:
+                - generic [ref=e428]:
+                  - generic [ref=e429]: 🚨
+                  - generic [ref=e430]:
+                    - heading "#test" [level=4] [ref=e431]
+                    - generic [ref=e432]: "|"
+                    - paragraph [ref=e433]: Invitado•Localizando...
+                    - generic [ref=e434]: ACTIVE
+                - generic [ref=e435]:
+                  - button "DETALLES" [ref=e436]
+                  - button "GESTIONAR" [ref=e437]
+              - generic [ref=e438] [cursor=pointer]:
+                - generic [ref=e439]:
+                  - generic [ref=e440]: 🚨
+                  - generic [ref=e441]:
+                    - heading "#test" [level=4] [ref=e442]
+                    - generic [ref=e443]: "|"
+                    - paragraph [ref=e444]: Invitado•Localizando...
+                    - generic [ref=e445]: ACTIVE
+                - generic [ref=e446]:
+                  - button "DETALLES" [ref=e447]
+                  - button "GESTIONAR" [ref=e448]
+              - generic [ref=e449] [cursor=pointer]:
+                - generic [ref=e450]:
+                  - generic [ref=e451]: 🚨
+                  - generic [ref=e452]:
+                    - heading "#test" [level=4] [ref=e453]
+                    - generic [ref=e454]: "|"
+                    - paragraph [ref=e455]: Invitado•Localizando...
+                    - generic [ref=e456]: ACTIVE
+                - generic [ref=e457]:
+                  - button "DETALLES" [ref=e458]
+                  - button "GESTIONAR" [ref=e459]
+              - generic [ref=e460] [cursor=pointer]:
+                - generic [ref=e461]:
+                  - generic [ref=e462]: 🚨
+                  - generic [ref=e463]:
+                    - heading "#test" [level=4] [ref=e464]
+                    - generic [ref=e465]: "|"
+                    - paragraph [ref=e466]: Invitado•Localizando...
+                    - generic [ref=e467]: ACTIVE
+                - generic [ref=e468]:
+                  - button "DETALLES" [ref=e469]
+                  - button "GESTIONAR" [ref=e470]
+              - generic [ref=e471] [cursor=pointer]:
+                - generic [ref=e472]:
+                  - generic [ref=e473]: 🚨
+                  - generic [ref=e474]:
+                    - heading "#test" [level=4] [ref=e475]
+                    - generic [ref=e476]: "|"
+                    - paragraph [ref=e477]: Invitado•Localizando...
+                    - generic [ref=e478]: ACTIVE
+                - generic [ref=e479]:
+                  - button "DETALLES" [ref=e480]
+                  - button "GESTIONAR" [ref=e481]
+              - generic [ref=e482] [cursor=pointer]:
+                - generic [ref=e483]:
+                  - generic [ref=e484]: 🚨
+                  - generic [ref=e485]:
+                    - heading "#test" [level=4] [ref=e486]
+                    - generic [ref=e487]: "|"
+                    - paragraph [ref=e488]: Invitado•Localizando...
+                    - generic [ref=e489]: ACTIVE
+                - generic [ref=e490]:
+                  - button "DETALLES" [ref=e491]
+                  - button "GESTIONAR" [ref=e492]
+              - generic [ref=e493] [cursor=pointer]:
+                - generic [ref=e494]:
+                  - generic [ref=e495]: 🚨
+                  - generic [ref=e496]:
+                    - heading "#test" [level=4] [ref=e497]
+                    - generic [ref=e498]: "|"
+                    - paragraph [ref=e499]: Invitado•Localizando...
+                    - generic [ref=e500]: ACTIVE
+                - generic [ref=e501]:
+                  - button "DETALLES" [ref=e502]
+                  - button "GESTIONAR" [ref=e503]
+              - generic [ref=e504] [cursor=pointer]:
+                - generic [ref=e505]:
+                  - generic [ref=e506]: 🚨
+                  - generic [ref=e507]:
+                    - heading "#test" [level=4] [ref=e508]
+                    - generic [ref=e509]: "|"
+                    - paragraph [ref=e510]: Invitado•Localizando...
+                    - generic [ref=e511]: ACTIVE
+                - generic [ref=e512]:
+                  - button "DETALLES" [ref=e513]
+                  - button "GESTIONAR" [ref=e514]
+              - generic [ref=e515] [cursor=pointer]:
+                - generic [ref=e516]:
+                  - generic [ref=e517]: 🚨
+                  - generic [ref=e518]:
+                    - heading "#test" [level=4] [ref=e519]
+                    - generic [ref=e520]: "|"
+                    - paragraph [ref=e521]: Invitado•Localizando...
+                    - generic [ref=e522]: ACTIVE
+                - generic [ref=e523]:
+                  - button "DETALLES" [ref=e524]
+                  - button "GESTIONAR" [ref=e525]
+              - generic [ref=e526] [cursor=pointer]:
+                - generic [ref=e527]:
+                  - generic [ref=e528]: 🚨
+                  - generic [ref=e529]:
+                    - heading "#test" [level=4] [ref=e530]
+                    - generic [ref=e531]: "|"
+                    - paragraph [ref=e532]: Invitado•Localizando...
+                    - generic [ref=e533]: ACTIVE
+                - generic [ref=e534]:
+                  - button "DETALLES" [ref=e535]
+                  - button "GESTIONAR" [ref=e536]
+              - generic [ref=e537] [cursor=pointer]:
+                - generic [ref=e538]:
+                  - generic [ref=e539]: 🚨
+                  - generic [ref=e540]:
+                    - heading "#test" [level=4] [ref=e541]
+                    - generic [ref=e542]: "|"
+                    - paragraph [ref=e543]: Invitado•Localizando...
+                    - generic [ref=e544]: ACTIVE
+                - generic [ref=e545]:
+                  - button "DETALLES" [ref=e546]
+                  - button "GESTIONAR" [ref=e547]
+              - generic [ref=e548] [cursor=pointer]:
+                - generic [ref=e549]:
+                  - generic [ref=e550]: 🚨
+                  - generic [ref=e551]:
+                    - heading "#test" [level=4] [ref=e552]
+                    - generic [ref=e553]: "|"
+                    - paragraph [ref=e554]: Invitado•Localizando...
+                    - generic [ref=e555]: ACTIVE
+                - generic [ref=e556]:
+                  - button "DETALLES" [ref=e557]
+                  - button "GESTIONAR" [ref=e558]
+              - generic [ref=e559] [cursor=pointer]:
+                - generic [ref=e560]:
+                  - generic [ref=e561]: 🚨
+                  - generic [ref=e562]:
+                    - heading "#test" [level=4] [ref=e563]
+                    - generic [ref=e564]: "|"
+                    - paragraph [ref=e565]: Invitado•Localizando...
+                    - generic [ref=e566]: ACTIVE
+                - generic [ref=e567]:
+                  - button "DETALLES" [ref=e568]
+                  - button "GESTIONAR" [ref=e569]
+              - generic [ref=e570] [cursor=pointer]:
+                - generic [ref=e571]:
+                  - generic [ref=e572]: 🚨
+                  - generic [ref=e573]:
+                    - heading "#test" [level=4] [ref=e574]
+                    - generic [ref=e575]: "|"
+                    - paragraph [ref=e576]: Invitado•Localizando...
+                    - generic [ref=e577]: ACTIVE
+                - generic [ref=e578]:
+                  - button "DETALLES" [ref=e579]
+                  - button "GESTIONAR" [ref=e580]
+              - generic [ref=e581] [cursor=pointer]:
+                - generic [ref=e582]:
+                  - generic [ref=e583]: 🚨
+                  - generic [ref=e584]:
+                    - heading "#test" [level=4] [ref=e585]
+                    - generic [ref=e586]: "|"
+                    - paragraph [ref=e587]: Invitado•Localizando...
+                    - generic [ref=e588]: ACTIVE
+                - generic [ref=e589]:
+                  - button "DETALLES" [ref=e590]
+                  - button "GESTIONAR" [ref=e591]
+              - generic [ref=e592] [cursor=pointer]:
+                - generic [ref=e593]:
+                  - generic [ref=e594]: 🚨
+                  - generic [ref=e595]:
+                    - heading "#test" [level=4] [ref=e596]
+                    - generic [ref=e597]: "|"
+                    - paragraph [ref=e598]: Invitado•Localizando...
+                    - generic [ref=e599]: ACTIVE
+                - generic [ref=e600]:
+                  - button "DETALLES" [ref=e601]
+                  - button "GESTIONAR" [ref=e602]
+              - generic [ref=e603] [cursor=pointer]:
+                - generic [ref=e604]:
+                  - generic [ref=e605]: 🚨
+                  - generic [ref=e606]:
+                    - heading "#test" [level=4] [ref=e607]
+                    - generic [ref=e608]: "|"
+                    - paragraph [ref=e609]: Invitado•Localizando...
+                    - generic [ref=e610]: ACTIVE
+                - generic [ref=e611]:
+                  - button "DETALLES" [ref=e612]
+                  - button "GESTIONAR" [ref=e613]
+              - generic [ref=e614] [cursor=pointer]:
+                - generic [ref=e615]:
+                  - generic [ref=e616]: 🚨
+                  - generic [ref=e617]:
+                    - heading "#test" [level=4] [ref=e618]
+                    - generic [ref=e619]: "|"
+                    - paragraph [ref=e620]: Invitado•Localizando...
+                    - generic [ref=e621]: ACTIVE
+                - generic [ref=e622]:
+                  - button "DETALLES" [ref=e623]
+                  - button "GESTIONAR" [ref=e624]
+              - generic [ref=e625] [cursor=pointer]:
+                - generic [ref=e626]:
+                  - generic [ref=e627]: 🚨
+                  - generic [ref=e628]:
+                    - heading "#test" [level=4] [ref=e629]
+                    - generic [ref=e630]: "|"
+                    - paragraph [ref=e631]: Invitado•Localizando...
+                    - generic [ref=e632]: ACTIVE
+                - generic [ref=e633]:
+                  - button "DETALLES" [ref=e634]
+                  - button "GESTIONAR" [ref=e635]
+              - generic [ref=e636] [cursor=pointer]:
+                - generic [ref=e637]:
+                  - generic [ref=e638]: 🚨
+                  - generic [ref=e639]:
+                    - heading "#test" [level=4] [ref=e640]
+                    - generic [ref=e641]: "|"
+                    - paragraph [ref=e642]: Invitado•Localizando...
+                    - generic [ref=e643]: ACTIVE
+                - generic [ref=e644]:
+                  - button "DETALLES" [ref=e645]
+                  - button "GESTIONAR" [ref=e646]
+              - generic [ref=e647] [cursor=pointer]:
+                - generic [ref=e648]:
+                  - generic [ref=e649]: 🚨
+                  - generic [ref=e650]:
+                    - heading "#test" [level=4] [ref=e651]
+                    - generic [ref=e652]: "|"
+                    - paragraph [ref=e653]: Invitado•Localizando...
+                    - generic [ref=e654]: ACTIVE
+                - generic [ref=e655]:
+                  - button "DETALLES" [ref=e656]
+                  - button "GESTIONAR" [ref=e657]
+              - generic [ref=e658] [cursor=pointer]:
+                - generic [ref=e659]:
+                  - generic [ref=e660]: 🚨
+                  - generic [ref=e661]:
+                    - heading "#test" [level=4] [ref=e662]
+                    - generic [ref=e663]: "|"
+                    - paragraph [ref=e664]: Invitado•Localizando...
+                    - generic [ref=e665]: ACTIVE
+                - generic [ref=e666]:
+                  - button "DETALLES" [ref=e667]
+                  - button "GESTIONAR" [ref=e668]
+              - generic [ref=e669] [cursor=pointer]:
+                - generic [ref=e670]:
+                  - generic [ref=e671]: 🚨
+                  - generic [ref=e672]:
+                    - heading "#test" [level=4] [ref=e673]
+                    - generic [ref=e674]: "|"
+                    - paragraph [ref=e675]: Invitado•Localizando...
+                    - generic [ref=e676]: ACTIVE
+                - generic [ref=e677]:
+                  - button "DETALLES" [ref=e678]
+                  - button "GESTIONAR" [ref=e679]
+              - generic [ref=e680] [cursor=pointer]:
+                - generic [ref=e681]:
+                  - generic [ref=e682]: 🚨
+                  - generic [ref=e683]:
+                    - heading "#test" [level=4] [ref=e684]
+                    - generic [ref=e685]: "|"
+                    - paragraph [ref=e686]: Invitado•Localizando...
+                    - generic [ref=e687]: ACTIVE
+                - generic [ref=e688]:
+                  - button "DETALLES" [ref=e689]
+                  - button "GESTIONAR" [ref=e690]
+              - generic [ref=e691] [cursor=pointer]:
+                - generic [ref=e692]:
+                  - generic [ref=e693]: 🚨
+                  - generic [ref=e694]:
+                    - heading "#test" [level=4] [ref=e695]
+                    - generic [ref=e696]: "|"
+                    - paragraph [ref=e697]: Invitado•Localizando...
+                    - generic [ref=e698]: ACTIVE
+                - generic [ref=e699]:
+                  - button "DETALLES" [ref=e700]
+                  - button "GESTIONAR" [ref=e701]
+              - generic [ref=e702] [cursor=pointer]:
+                - generic [ref=e703]:
+                  - generic [ref=e704]: 🚨
+                  - generic [ref=e705]:
+                    - heading "#test" [level=4] [ref=e706]
+                    - generic [ref=e707]: "|"
+                    - paragraph [ref=e708]: Invitado•Localizando...
+                    - generic [ref=e709]: ACTIVE
+                - generic [ref=e710]:
+                  - button "DETALLES" [ref=e711]
+                  - button "GESTIONAR" [ref=e712]
+              - generic [ref=e713] [cursor=pointer]:
+                - generic [ref=e714]:
+                  - generic [ref=e715]: 🚨
+                  - generic [ref=e716]:
+                    - heading "#test" [level=4] [ref=e717]
+                    - generic [ref=e718]: "|"
+                    - paragraph [ref=e719]: Invitado•Localizando...
+                    - generic [ref=e720]: ACTIVE
+                - generic [ref=e721]:
+                  - button "DETALLES" [ref=e722]
+                  - button "GESTIONAR" [ref=e723]
+              - generic [ref=e724] [cursor=pointer]:
+                - generic [ref=e725]:
+                  - generic [ref=e726]: 🚨
+                  - generic [ref=e727]:
+                    - heading "#test" [level=4] [ref=e728]
+                    - generic [ref=e729]: "|"
+                    - paragraph [ref=e730]: Invitado•Localizando...
+                    - generic [ref=e731]: ACTIVE
+                - generic [ref=e732]:
+                  - button "DETALLES" [ref=e733]
+                  - button "GESTIONAR" [ref=e734]
+              - generic [ref=e735] [cursor=pointer]:
+                - generic [ref=e736]:
+                  - generic [ref=e737]: 🚨
+                  - generic [ref=e738]:
+                    - heading "#test" [level=4] [ref=e739]
+                    - generic [ref=e740]: "|"
+                    - paragraph [ref=e741]: Invitado•Localizando...
+                    - generic [ref=e742]: ACTIVE
+                - generic [ref=e743]:
+                  - button "DETALLES" [ref=e744]
+                  - button "GESTIONAR" [ref=e745]
+              - generic [ref=e746] [cursor=pointer]:
+                - generic [ref=e747]:
+                  - generic [ref=e748]: 🚨
+                  - generic [ref=e749]:
+                    - heading "#test" [level=4] [ref=e750]
+                    - generic [ref=e751]: "|"
+                    - paragraph [ref=e752]: Invitado•Localizando...
+                    - generic [ref=e753]: ACTIVE
+                - generic [ref=e754]:
+                  - button "DETALLES" [ref=e755]
+                  - button "GESTIONAR" [ref=e756]
+              - generic [ref=e757] [cursor=pointer]:
+                - generic [ref=e758]:
+                  - generic [ref=e759]: 🚨
+                  - generic [ref=e760]:
+                    - heading "#test" [level=4] [ref=e761]
+                    - generic [ref=e762]: "|"
+                    - paragraph [ref=e763]: Invitado•Localizando...
+                    - generic [ref=e764]: ACTIVE
+                - generic [ref=e765]:
+                  - button "DETALLES" [ref=e766]
+                  - button "GESTIONAR" [ref=e767]
+              - generic [ref=e768] [cursor=pointer]:
+                - generic [ref=e769]:
+                  - generic [ref=e770]: 🚨
+                  - generic [ref=e771]:
+                    - heading "#test" [level=4] [ref=e772]
+                    - generic [ref=e773]: "|"
+                    - paragraph [ref=e774]: Invitado•Localizando...
+                    - generic [ref=e775]: ACTIVE
+                - generic [ref=e776]:
+                  - button "DETALLES" [ref=e777]
+                  - button "GESTIONAR" [ref=e778]
+              - generic [ref=e779] [cursor=pointer]:
+                - generic [ref=e780]:
+                  - generic [ref=e781]: 🚨
+                  - generic [ref=e782]:
+                    - heading "#test" [level=4] [ref=e783]
+                    - generic [ref=e784]: "|"
+                    - paragraph [ref=e785]: Invitado•Localizando...
+                    - generic [ref=e786]: ACTIVE
+                - generic [ref=e787]:
+                  - button "DETALLES" [ref=e788]
+                  - button "GESTIONAR" [ref=e789]
+              - generic [ref=e790] [cursor=pointer]:
+                - generic [ref=e791]:
+                  - generic [ref=e792]: 🚨
+                  - generic [ref=e793]:
+                    - heading "#test" [level=4] [ref=e794]
+                    - generic [ref=e795]: "|"
+                    - paragraph [ref=e796]: Invitado•Localizando...
+                    - generic [ref=e797]: ACTIVE
+                - generic [ref=e798]:
+                  - button "DETALLES" [ref=e799]
+                  - button "GESTIONAR" [ref=e800]
+              - generic [ref=e801] [cursor=pointer]:
+                - generic [ref=e802]:
+                  - generic [ref=e803]: 🚨
+                  - generic [ref=e804]:
+                    - heading "#test" [level=4] [ref=e805]
+                    - generic [ref=e806]: "|"
+                    - paragraph [ref=e807]: Invitado•Localizando...
+                    - generic [ref=e808]: ACTIVE
+                - generic [ref=e809]:
+                  - button "DETALLES" [ref=e810]
+                  - button "GESTIONAR" [ref=e811]
+              - generic [ref=e812] [cursor=pointer]:
+                - generic [ref=e813]:
+                  - generic [ref=e814]: 🚨
+                  - generic [ref=e815]:
+                    - heading "#test" [level=4] [ref=e816]
+                    - generic [ref=e817]: "|"
+                    - paragraph [ref=e818]: Invitado•Localizando...
+                    - generic [ref=e819]: ACTIVE
+                - generic [ref=e820]:
+                  - button "DETALLES" [ref=e821]
+                  - button "GESTIONAR" [ref=e822]
+              - generic [ref=e823] [cursor=pointer]:
+                - generic [ref=e824]:
+                  - generic [ref=e825]: 🚨
+                  - generic [ref=e826]:
+                    - heading "#test" [level=4] [ref=e827]
+                    - generic [ref=e828]: "|"
+                    - paragraph [ref=e829]: Invitado•Localizando...
+                    - generic [ref=e830]: ACTIVE
+                - generic [ref=e831]:
+                  - button "DETALLES" [ref=e832]
+                  - button "GESTIONAR" [ref=e833]
+              - generic [ref=e834] [cursor=pointer]:
+                - generic [ref=e835]:
+                  - generic [ref=e836]: 🚨
+                  - generic [ref=e837]:
+                    - heading "#test" [level=4] [ref=e838]
+                    - generic [ref=e839]: "|"
+                    - paragraph [ref=e840]: Invitado•Localizando...
+                    - generic [ref=e841]: ACTIVE
+                - generic [ref=e842]:
+                  - button "DETALLES" [ref=e843]
+                  - button "GESTIONAR" [ref=e844]
+              - generic [ref=e845] [cursor=pointer]:
+                - generic [ref=e846]:
+                  - generic [ref=e847]: 🚨
+                  - generic [ref=e848]:
+                    - heading "#test" [level=4] [ref=e849]
+                    - generic [ref=e850]: "|"
+                    - paragraph [ref=e851]: Invitado•Localizando...
+                    - generic [ref=e852]: ACTIVE
+                - generic [ref=e853]:
+                  - button "DETALLES" [ref=e854]
+                  - button "GESTIONAR" [ref=e855]
+              - generic [ref=e856] [cursor=pointer]:
+                - generic [ref=e857]:
+                  - generic [ref=e858]: 🚨
+                  - generic [ref=e859]:
+                    - heading "#test" [level=4] [ref=e860]
+                    - generic [ref=e861]: "|"
+                    - paragraph [ref=e862]: Invitado•Localizando...
+                    - generic [ref=e863]: ACTIVE
+                - generic [ref=e864]:
+                  - button "DETALLES" [ref=e865]
+                  - button "GESTIONAR" [ref=e866]
+              - generic [ref=e867] [cursor=pointer]:
+                - generic [ref=e868]:
+                  - generic [ref=e869]: 🚨
+                  - generic [ref=e870]:
+                    - heading "#test" [level=4] [ref=e871]
+                    - generic [ref=e872]: "|"
+                    - paragraph [ref=e873]: Invitado•Localizando...
+                    - generic [ref=e874]: ACTIVE
+                - generic [ref=e875]:
+                  - button "DETALLES" [ref=e876]
+                  - button "GESTIONAR" [ref=e877]
+              - generic [ref=e878] [cursor=pointer]:
+                - generic [ref=e879]:
+                  - generic [ref=e880]: 🚨
+                  - generic [ref=e881]:
+                    - heading "#test" [level=4] [ref=e882]
+                    - generic [ref=e883]: "|"
+                    - paragraph [ref=e884]: Invitado•Localizando...
+                    - generic [ref=e885]: ACTIVE
+                - generic [ref=e886]:
+                  - button "DETALLES" [ref=e887]
+                  - button "GESTIONAR" [ref=e888]
+              - generic [ref=e889] [cursor=pointer]:
+                - generic [ref=e890]:
+                  - generic [ref=e891]: 🚨
+                  - generic [ref=e892]:
+                    - heading "#test" [level=4] [ref=e893]
+                    - generic [ref=e894]: "|"
+                    - paragraph [ref=e895]: Invitado•Localizando...
+                    - generic [ref=e896]: ACTIVE
+                - generic [ref=e897]:
+                  - button "DETALLES" [ref=e898]
+                  - button "GESTIONAR" [ref=e899]
+              - generic [ref=e900] [cursor=pointer]:
+                - generic [ref=e901]:
+                  - generic [ref=e902]: 🚨
+                  - generic [ref=e903]:
+                    - heading "#test" [level=4] [ref=e904]
+                    - generic [ref=e905]: "|"
+                    - paragraph [ref=e906]: Invitado•Localizando...
+                    - generic [ref=e907]: ACTIVE
+                - generic [ref=e908]:
+                  - button "DETALLES" [ref=e909]
+                  - button "GESTIONAR" [ref=e910]
+              - generic [ref=e911] [cursor=pointer]:
+                - generic [ref=e912]:
+                  - generic [ref=e913]: 🚨
+                  - generic [ref=e914]:
+                    - heading "#test" [level=4] [ref=e915]
+                    - generic [ref=e916]: "|"
+                    - paragraph [ref=e917]: Invitado•Localizando...
+                    - generic [ref=e918]: ACTIVE
+                - generic [ref=e919]:
+                  - button "DETALLES" [ref=e920]
+                  - button "GESTIONAR" [ref=e921]
+              - generic [ref=e922] [cursor=pointer]:
+                - generic [ref=e923]:
+                  - generic [ref=e924]: 🚨
+                  - generic [ref=e925]:
+                    - heading "#test" [level=4] [ref=e926]
+                    - generic [ref=e927]: "|"
+                    - paragraph [ref=e928]: Invitado•Localizando...
+                    - generic [ref=e929]: ACTIVE
+                - generic [ref=e930]:
+                  - button "DETALLES" [ref=e931]
+                  - button "GESTIONAR" [ref=e932]
+              - generic [ref=e933] [cursor=pointer]:
+                - generic [ref=e934]:
+                  - generic [ref=e935]: 🚨
+                  - generic [ref=e936]:
+                    - heading "#test" [level=4] [ref=e937]
+                    - generic [ref=e938]: "|"
+                    - paragraph [ref=e939]: Invitado•Localizando...
+                    - generic [ref=e940]: ACTIVE
+                - generic [ref=e941]:
+                  - button "DETALLES" [ref=e942]
+                  - button "GESTIONAR" [ref=e943]
+              - generic [ref=e944] [cursor=pointer]:
+                - generic [ref=e945]:
+                  - generic [ref=e946]: 🚨
+                  - generic [ref=e947]:
+                    - heading "#test" [level=4] [ref=e948]
+                    - generic [ref=e949]: "|"
+                    - paragraph [ref=e950]: Invitado•Localizando...
+                    - generic [ref=e951]: ACTIVE
+                - generic [ref=e952]:
+                  - button "DETALLES" [ref=e953]
+                  - button "GESTIONAR" [ref=e954]
+              - generic [ref=e955] [cursor=pointer]:
+                - generic [ref=e956]:
+                  - generic [ref=e957]: 🚨
+                  - generic [ref=e958]:
+                    - heading "#test" [level=4] [ref=e959]
+                    - generic [ref=e960]: "|"
+                    - paragraph [ref=e961]: Invitado•Localizando...
+                    - generic [ref=e962]: ACTIVE
+                - generic [ref=e963]:
+                  - button "DETALLES" [ref=e964]
+                  - button "GESTIONAR" [ref=e965]
+              - generic [ref=e966] [cursor=pointer]:
+                - generic [ref=e967]:
+                  - generic [ref=e968]: 🚨
+                  - generic [ref=e969]:
+                    - heading "#test" [level=4] [ref=e970]
+                    - generic [ref=e971]: "|"
+                    - paragraph [ref=e972]: Invitado•Localizando...
+                    - generic [ref=e973]: ACTIVE
+                - generic [ref=e974]:
+                  - button "DETALLES" [ref=e975]
+                  - button "GESTIONAR" [ref=e976]
+              - generic [ref=e977] [cursor=pointer]:
+                - generic [ref=e978]:
+                  - generic [ref=e979]: 🚨
+                  - generic [ref=e980]:
+                    - heading "#test" [level=4] [ref=e981]
+                    - generic [ref=e982]: "|"
+                    - paragraph [ref=e983]: Invitado•Localizando...
+                    - generic [ref=e984]: ACTIVE
+                - generic [ref=e985]:
+                  - button "DETALLES" [ref=e986]
+                  - button "GESTIONAR" [ref=e987]
+              - generic [ref=e988] [cursor=pointer]:
+                - generic [ref=e989]:
+                  - generic [ref=e990]: 🚨
+                  - generic [ref=e991]:
+                    - heading "#test" [level=4] [ref=e992]
+                    - generic [ref=e993]: "|"
+                    - paragraph [ref=e994]: Invitado•Localizando...
+                    - generic [ref=e995]: ACTIVE
+                - generic [ref=e996]:
+                  - button "DETALLES" [ref=e997]
+                  - button "GESTIONAR" [ref=e998]
+              - generic [ref=e999] [cursor=pointer]:
+                - generic [ref=e1000]:
+                  - generic [ref=e1001]: 🚨
+                  - generic [ref=e1002]:
+                    - heading "#test" [level=4] [ref=e1003]
+                    - generic [ref=e1004]: "|"
+                    - paragraph [ref=e1005]: Invitado•Localizando...
+                    - generic [ref=e1006]: ACTIVE
+                - generic [ref=e1007]:
+                  - button "DETALLES" [ref=e1008]
+                  - button "GESTIONAR" [ref=e1009]
+              - generic [ref=e1010] [cursor=pointer]:
+                - generic [ref=e1011]:
+                  - generic [ref=e1012]: 🚨
+                  - generic [ref=e1013]:
+                    - heading "#test" [level=4] [ref=e1014]
+                    - generic [ref=e1015]: "|"
+                    - paragraph [ref=e1016]: Invitado•Localizando...
+                    - generic [ref=e1017]: ACTIVE
+                - generic [ref=e1018]:
+                  - button "DETALLES" [ref=e1019]
+                  - button "GESTIONAR" [ref=e1020]
+              - generic [ref=e1021] [cursor=pointer]:
+                - generic [ref=e1022]:
+                  - generic [ref=e1023]: 🚨
+                  - generic [ref=e1024]:
+                    - heading "#test" [level=4] [ref=e1025]
+                    - generic [ref=e1026]: "|"
+                    - paragraph [ref=e1027]: Invitado•Localizando...
+                    - generic [ref=e1028]: ACTIVE
+                - generic [ref=e1029]:
+                  - button "DETALLES" [ref=e1030]
+                  - button "GESTIONAR" [ref=e1031]
+              - generic [ref=e1032] [cursor=pointer]:
+                - generic [ref=e1033]:
+                  - generic [ref=e1034]: 🚨
+                  - generic [ref=e1035]:
+                    - heading "#test" [level=4] [ref=e1036]
+                    - generic [ref=e1037]: "|"
+                    - paragraph [ref=e1038]: Invitado•Localizando...
+                    - generic [ref=e1039]: ACTIVE
+                - generic [ref=e1040]:
+                  - button "DETALLES" [ref=e1041]
+                  - button "GESTIONAR" [ref=e1042]
+              - generic [ref=e1043] [cursor=pointer]:
+                - generic [ref=e1044]:
+                  - generic [ref=e1045]: 🚨
+                  - generic [ref=e1046]:
+                    - heading "#test" [level=4] [ref=e1047]
+                    - generic [ref=e1048]: "|"
+                    - paragraph [ref=e1049]: Invitado•Localizando...
+                    - generic [ref=e1050]: ACTIVE
+                - generic [ref=e1051]:
+                  - button "DETALLES" [ref=e1052]
+                  - button "GESTIONAR" [ref=e1053]
+              - generic [ref=e1054] [cursor=pointer]:
+                - generic [ref=e1055]:
+                  - generic [ref=e1056]: 🚨
+                  - generic [ref=e1057]:
+                    - heading "#test" [level=4] [ref=e1058]
+                    - generic [ref=e1059]: "|"
+                    - paragraph [ref=e1060]: Invitado•Localizando...
+                    - generic [ref=e1061]: ACTIVE
+                - generic [ref=e1062]:
+                  - button "DETALLES" [ref=e1063]
+                  - button "GESTIONAR" [ref=e1064]
+              - generic [ref=e1065] [cursor=pointer]:
+                - generic [ref=e1066]:
+                  - generic [ref=e1067]: 🚨
+                  - generic [ref=e1068]:
+                    - heading "#test" [level=4] [ref=e1069]
+                    - generic [ref=e1070]: "|"
+                    - paragraph [ref=e1071]: Invitado•Localizando...
+                    - generic [ref=e1072]: ACTIVE
+                - generic [ref=e1073]:
+                  - button "DETALLES" [ref=e1074]
+                  - button "GESTIONAR" [ref=e1075]
+              - generic [ref=e1076] [cursor=pointer]:
+                - generic [ref=e1077]:
+                  - generic [ref=e1078]: 🚨
+                  - generic [ref=e1079]:
+                    - heading "#test" [level=4] [ref=e1080]
+                    - generic [ref=e1081]: "|"
+                    - paragraph [ref=e1082]: Invitado•Localizando...
+                    - generic [ref=e1083]: ACTIVE
+                - generic [ref=e1084]:
+                  - button "DETALLES" [ref=e1085]
+                  - button "GESTIONAR" [ref=e1086]
+              - generic [ref=e1087] [cursor=pointer]:
+                - generic [ref=e1088]:
+                  - generic [ref=e1089]: 🚨
+                  - generic [ref=e1090]:
+                    - heading "#test" [level=4] [ref=e1091]
+                    - generic [ref=e1092]: "|"
+                    - paragraph [ref=e1093]: Invitado•Localizando...
+                    - generic [ref=e1094]: ACTIVE
+                - generic [ref=e1095]:
+                  - button "DETALLES" [ref=e1096]
+                  - button "GESTIONAR" [ref=e1097]
+              - generic [ref=e1098] [cursor=pointer]:
+                - generic [ref=e1099]:
+                  - generic [ref=e1100]: 🚨
+                  - generic [ref=e1101]:
+                    - heading "#test" [level=4] [ref=e1102]
+                    - generic [ref=e1103]: "|"
+                    - paragraph [ref=e1104]: Invitado•Localizando...
+                    - generic [ref=e1105]: ACTIVE
+                - generic [ref=e1106]:
+                  - button "DETALLES" [ref=e1107]
+                  - button "GESTIONAR" [ref=e1108]
+              - generic [ref=e1109] [cursor=pointer]:
+                - generic [ref=e1110]:
+                  - generic [ref=e1111]: 🚨
+                  - generic [ref=e1112]:
+                    - heading "#test" [level=4] [ref=e1113]
+                    - generic [ref=e1114]: "|"
+                    - paragraph [ref=e1115]: Invitado•Localizando...
+                    - generic [ref=e1116]: ACTIVE
+                - generic [ref=e1117]:
+                  - button "DETALLES" [ref=e1118]
+                  - button "GESTIONAR" [ref=e1119]
+              - generic [ref=e1120] [cursor=pointer]:
+                - generic [ref=e1121]:
+                  - generic [ref=e1122]: 🚨
+                  - generic [ref=e1123]:
+                    - heading "#test" [level=4] [ref=e1124]
+                    - generic [ref=e1125]: "|"
+                    - paragraph [ref=e1126]: Invitado•Localizando...
+                    - generic [ref=e1127]: ACTIVE
+                - generic [ref=e1128]:
+                  - button "DETALLES" [ref=e1129]
+                  - button "GESTIONAR" [ref=e1130]
+              - generic [ref=e1131] [cursor=pointer]:
+                - generic [ref=e1132]:
+                  - generic [ref=e1133]: 🚨
+                  - generic [ref=e1134]:
+                    - heading "#test" [level=4] [ref=e1135]
+                    - generic [ref=e1136]: "|"
+                    - paragraph [ref=e1137]: Invitado•Localizando...
+                    - generic [ref=e1138]: ACTIVE
+                - generic [ref=e1139]:
+                  - button "DETALLES" [ref=e1140]
+                  - button "GESTIONAR" [ref=e1141]
+              - generic [ref=e1142] [cursor=pointer]:
+                - generic [ref=e1143]:
+                  - generic [ref=e1144]: 🚨
+                  - generic [ref=e1145]:
+                    - heading "#test" [level=4] [ref=e1146]
+                    - generic [ref=e1147]: "|"
+                    - paragraph [ref=e1148]: Invitado•Localizando...
+                    - generic [ref=e1149]: ACTIVE
+                - generic [ref=e1150]:
+                  - button "DETALLES" [ref=e1151]
+                  - button "GESTIONAR" [ref=e1152]
+              - generic [ref=e1153] [cursor=pointer]:
+                - generic [ref=e1154]:
+                  - generic [ref=e1155]: 🚨
+                  - generic [ref=e1156]:
+                    - heading "#test" [level=4] [ref=e1157]
+                    - generic [ref=e1158]: "|"
+                    - paragraph [ref=e1159]: Invitado•Localizando...
+                    - generic [ref=e1160]: ACTIVE
+                - generic [ref=e1161]:
+                  - button "DETALLES" [ref=e1162]
+                  - button "GESTIONAR" [ref=e1163]
+              - generic [ref=e1164] [cursor=pointer]:
+                - generic [ref=e1165]:
+                  - generic [ref=e1166]: 🚨
+                  - generic [ref=e1167]:
+                    - heading "#test" [level=4] [ref=e1168]
+                    - generic [ref=e1169]: "|"
+                    - paragraph [ref=e1170]: Invitado•Localizando...
+                    - generic [ref=e1171]: ACTIVE
+                - generic [ref=e1172]:
+                  - button "DETALLES" [ref=e1173]
+                  - button "GESTIONAR" [ref=e1174]
+              - generic [ref=e1175] [cursor=pointer]:
+                - generic [ref=e1176]:
+                  - generic [ref=e1177]: 🚨
+                  - generic [ref=e1178]:
+                    - heading "#test" [level=4] [ref=e1179]
+                    - generic [ref=e1180]: "|"
+                    - paragraph [ref=e1181]: Invitado•Localizando...
+                    - generic [ref=e1182]: ACTIVE
+                - generic [ref=e1183]:
+                  - button "DETALLES" [ref=e1184]
+                  - button "GESTIONAR" [ref=e1185]
+              - generic [ref=e1186] [cursor=pointer]:
+                - generic [ref=e1187]:
+                  - generic [ref=e1188]: 🚨
+                  - generic [ref=e1189]:
+                    - heading "#test" [level=4] [ref=e1190]
+                    - generic [ref=e1191]: "|"
+                    - paragraph [ref=e1192]: Invitado•Localizando...
+                    - generic [ref=e1193]: ACTIVE
+                - generic [ref=e1194]:
+                  - button "DETALLES" [ref=e1195]
+                  - button "GESTIONAR" [ref=e1196]
+              - generic [ref=e1197] [cursor=pointer]:
+                - generic [ref=e1198]:
+                  - generic [ref=e1199]: 🚨
+                  - generic [ref=e1200]:
+                    - heading "#test" [level=4] [ref=e1201]
+                    - generic [ref=e1202]: "|"
+                    - paragraph [ref=e1203]: Invitado•Localizando...
+                    - generic [ref=e1204]: ACTIVE
+                - generic [ref=e1205]:
+                  - button "DETALLES" [ref=e1206]
+                  - button "GESTIONAR" [ref=e1207]
+              - generic [ref=e1208] [cursor=pointer]:
+                - generic [ref=e1209]:
+                  - generic [ref=e1210]: 🚨
+                  - generic [ref=e1211]:
+                    - heading "#test" [level=4] [ref=e1212]
+                    - generic [ref=e1213]: "|"
+                    - paragraph [ref=e1214]: Invitado•Localizando...
+                    - generic [ref=e1215]: ACTIVE
+                - generic [ref=e1216]:
+                  - button "DETALLES" [ref=e1217]
+                  - button "GESTIONAR" [ref=e1218]
+              - generic [ref=e1219] [cursor=pointer]:
+                - generic [ref=e1220]:
+                  - generic [ref=e1221]: 🚨
+                  - generic [ref=e1222]:
+                    - heading "#test" [level=4] [ref=e1223]
+                    - generic [ref=e1224]: "|"
+                    - paragraph [ref=e1225]: Invitado•Localizando...
+                    - generic [ref=e1226]: ACTIVE
+                - generic [ref=e1227]:
+                  - button "DETALLES" [ref=e1228]
+                  - button "GESTIONAR" [ref=e1229]
+              - generic [ref=e1230] [cursor=pointer]:
+                - generic [ref=e1231]:
+                  - generic [ref=e1232]: 👨‍🚒
+                  - generic [ref=e1233]:
+                    - heading "#TEST" [level=4] [ref=e1234]
+                    - generic [ref=e1235]: "|"
+                    - paragraph [ref=e1236]: Invitado•Asunción
+                    - generic [ref=e1237]: ATTENDING
+                - generic [ref=e1238]:
+                  - button "DETALLES" [ref=e1239]
+                  - button "GESTIONAR" [ref=e1240]
+              - generic [ref=e1241] [cursor=pointer]:
+                - generic [ref=e1242]:
+                  - generic [ref=e1243]: 👨‍🚒
+                  - generic [ref=e1244]:
+                    - heading "#TEST" [level=4] [ref=e1245]
+                    - generic [ref=e1246]: "|"
+                    - paragraph [ref=e1247]: Invitado•Asunción
+                    - generic [ref=e1248]: ATTENDING
+                - generic [ref=e1249]:
+                  - button "DETALLES" [ref=e1250]
+                  - button "GESTIONAR" [ref=e1251]
+              - generic [ref=e1252] [cursor=pointer]:
+                - generic [ref=e1253]:
+                  - generic [ref=e1254]: 👨‍🚒
+                  - generic [ref=e1255]:
+                    - heading "#test" [level=4] [ref=e1256]
+                    - generic [ref=e1257]: "|"
+                    - paragraph [ref=e1258]: Luis Pérez•Asunción
+                    - generic [ref=e1259]: ATTENDING
+                - generic [ref=e1260]:
+                  - button "DETALLES" [ref=e1261]
+                  - button "GESTIONAR" [ref=e1262]
+              - generic [ref=e1263] [cursor=pointer]:
+                - generic [ref=e1264]:
+                  - generic [ref=e1265]: 👨‍🚒
+                  - generic [ref=e1266]:
+                    - heading "#test" [level=4] [ref=e1267]
+                    - generic [ref=e1268]: "|"
+                    - paragraph [ref=e1269]: Ana Martínez•Asunción
+                    - generic [ref=e1270]: ATTENDING
+                - generic [ref=e1271]:
+                  - button "DETALLES" [ref=e1272]
+                  - button "GESTIONAR" [ref=e1273]
+              - generic [ref=e1274] [cursor=pointer]:
+                - generic [ref=e1275]:
+                  - generic [ref=e1276]: 👨‍🚒
+                  - generic [ref=e1277]:
+                    - heading "#test" [level=4] [ref=e1278]
+                    - generic [ref=e1279]: "|"
+                    - paragraph [ref=e1280]: Carlos Rodríguez•Asunción
+                    - generic [ref=e1281]: ATTENDING
+                - generic [ref=e1282]:
+                  - button "DETALLES" [ref=e1283]
+                  - button "GESTIONAR" [ref=e1284]
+              - generic [ref=e1285] [cursor=pointer]:
+                - generic [ref=e1286]:
+                  - generic [ref=e1287]: 👨‍🚒
+                  - generic [ref=e1288]:
+                    - heading "#DEMO" [level=4] [ref=e1289]
+                    - generic [ref=e1290]: "|"
+                    - paragraph [ref=e1291]: Juan Pérez (REAL-TEST)•Asunción
+                    - generic [ref=e1292]: ATTENDING
+                - generic [ref=e1293]:
+                  - button "DETALLES" [ref=e1294]
+                  - button "GESTIONAR" [ref=e1295]
+              - generic [ref=e1296] [cursor=pointer]:
+                - generic [ref=e1297]:
+                  - generic [ref=e1298]: 👨‍🚒
+                  - generic [ref=e1299]:
+                    - heading "#1772866493831" [level=4] [ref=e1300]
+                    - generic [ref=e1301]: "|"
+                    - paragraph [ref=e1302]: Lucía Fernández•Asunción
+                    - generic [ref=e1303]: ATTENDING
+                - generic [ref=e1304]:
+                  - button "DETALLES" [ref=e1305]
+                  - button "GESTIONAR" [ref=e1306]
+              - generic [ref=e1307] [cursor=pointer]:
+                - generic [ref=e1308]:
+                  - generic [ref=e1309]: 👨‍🚒
+                  - generic [ref=e1310]:
+                    - heading "#1772857685802" [level=4] [ref=e1311]
+                    - generic [ref=e1312]: "|"
+                    - paragraph [ref=e1313]: Ana Martinez (Demo)•Asunción
+                    - generic [ref=e1314]: ATTENDING
+                - generic [ref=e1315]:
+                  - button "DETALLES" [ref=e1316]
+                  - button "GESTIONAR" [ref=e1317]
+              - generic [ref=e1318] [cursor=pointer]:
+                - generic [ref=e1319]:
+                  - generic [ref=e1320]: 👨‍🚒
+                  - generic [ref=e1321]:
+                    - heading "#1772857682802" [level=4] [ref=e1322]
+                    - generic [ref=e1323]: "|"
+                    - paragraph [ref=e1324]: Juan Perez (Demo)•Asunción
+                    - generic [ref=e1325]: ATTENDING
+                - generic [ref=e1326]:
+                  - button "DETALLES" [ref=e1327]
+                  - button "GESTIONAR" [ref=e1328]
+              - generic [ref=e1329] [cursor=pointer]:
+                - generic [ref=e1330]:
+                  - generic [ref=e1331]: 👨‍🚒
+                  - generic [ref=e1332]:
+                    - heading "#1772840965453" [level=4] [ref=e1333]
+                    - generic [ref=e1334]: "|"
+                    - paragraph [ref=e1335]: Empresa Demo•Asunción
+                    - generic [ref=e1336]: ATTENDING
+                - generic [ref=e1337]:
+                  - button "DETALLES" [ref=e1338]
+                  - button "GESTIONAR" [ref=e1339]
+              - generic [ref=e1340] [cursor=pointer]:
+                - generic [ref=e1341]:
+                  - generic [ref=e1342]: 👨‍🚒
+                  - generic [ref=e1343]:
+                    - heading "#1759041765139" [level=4] [ref=e1344]
+                    - generic [ref=e1345]: "|"
+                    - paragraph [ref=e1346]: Francisco Escobar•Asunción
+                    - generic [ref=e1347]: ATTENDING
+                - generic [ref=e1348]:
+                  - button "DETALLES" [ref=e1349]
+                  - button "GESTIONAR" [ref=e1350]
+              - generic [ref=e1351] [cursor=pointer]:
+                - generic [ref=e1352]:
+                  - generic [ref=e1353]: 👨‍🚒
+                  - generic [ref=e1354]:
+                    - heading "#1759039853331" [level=4] [ref=e1355]
+                    - generic [ref=e1356]: "|"
+                    - paragraph [ref=e1357]: Francisco Escobar•Asunción
+                    - generic [ref=e1358]: ATTENDING
+                - generic [ref=e1359]:
+                  - button "DETALLES" [ref=e1360]
+                  - button "GESTIONAR" [ref=e1361]
+              - generic [ref=e1362] [cursor=pointer]:
+                - generic [ref=e1363]:
+                  - generic [ref=e1364]: 👨‍🚒
+                  - generic [ref=e1365]:
+                    - heading "#1759039004294" [level=4] [ref=e1366]
+                    - generic [ref=e1367]: "|"
+                    - paragraph [ref=e1368]: Francisco Escobar•Asunción
+                    - generic [ref=e1369]: ATTENDING
+                - generic [ref=e1370]:
+                  - button "DETALLES" [ref=e1371]
+                  - button "GESTIONAR" [ref=e1372]
+              - generic [ref=e1373] [cursor=pointer]:
+                - generic [ref=e1374]:
+                  - generic [ref=e1375]: 👨‍🚒
+                  - generic [ref=e1376]:
+                    - heading "#1757573815766" [level=4] [ref=e1377]
+                    - generic [ref=e1378]: "|"
+                    - paragraph [ref=e1379]: Invitado•Asunción
+                    - generic [ref=e1380]: ATTENDING
+                - generic [ref=e1381]:
+                  - button "DETALLES" [ref=e1382]
+                  - button "GESTIONAR" [ref=e1383]
+              - generic [ref=e1384] [cursor=pointer]:
+                - generic [ref=e1385]:
+                  - generic [ref=e1386]: 👨‍🚒
+                  - generic [ref=e1387]:
+                    - heading "#test" [level=4] [ref=e1388]
+                    - generic [ref=e1389]: "|"
+                    - paragraph [ref=e1390]: Usuario de Prueba•Asunción
+                    - generic [ref=e1391]: ATTENDING
+                - generic [ref=e1392]:
+                  - button "DETALLES" [ref=e1393]
+                  - button "GESTIONAR" [ref=e1394]
+              - generic [ref=e1395] [cursor=pointer]:
+                - generic [ref=e1396]:
+                  - generic [ref=e1397]: 👨‍🚒
+                  - generic [ref=e1398]:
+                    - heading "#test" [level=4] [ref=e1399]
+                    - generic [ref=e1400]: "|"
+                    - paragraph [ref=e1401]: Usuario de Prueba•Asunción
+                    - generic [ref=e1402]: ATTENDING
+                - generic [ref=e1403]:
+                  - button "DETALLES" [ref=e1404]
+                  - button "GESTIONAR" [ref=e1405]
+              - generic [ref=e1406] [cursor=pointer]:
+                - generic [ref=e1407]:
+                  - generic [ref=e1408]: 👨‍🚒
+                  - generic [ref=e1409]:
+                    - heading "#test" [level=4] [ref=e1410]
+                    - generic [ref=e1411]: "|"
+                    - paragraph [ref=e1412]: Usuario de Prueba•Asunción
+                    - generic [ref=e1413]: ATTENDING
+                - generic [ref=e1414]:
+                  - button "DETALLES" [ref=e1415]
+                  - button "GESTIONAR" [ref=e1416]
+              - generic [ref=e1417] [cursor=pointer]:
+                - generic [ref=e1418]:
+                  - generic [ref=e1419]: 👨‍🚒
+                  - generic [ref=e1420]:
+                    - heading "#1757568185737" [level=4] [ref=e1421]
+                    - generic [ref=e1422]: "|"
+                    - paragraph [ref=e1423]: Invitado•Asunción
+                    - generic [ref=e1424]: ATTENDING
+                - generic [ref=e1425]:
+                  - button "DETALLES" [ref=e1426]
+                  - button "GESTIONAR" [ref=e1427]
+              - generic [ref=e1428] [cursor=pointer]:
+                - generic [ref=e1429]:
+                  - generic [ref=e1430]: 👨‍🚒
+                  - generic [ref=e1431]:
+                    - heading "#1757566464486" [level=4] [ref=e1432]
+                    - generic [ref=e1433]: "|"
+                    - paragraph [ref=e1434]: Invitado•Asunción
+                    - generic [ref=e1435]: ATTENDING
+                - generic [ref=e1436]:
+                  - button "DETALLES" [ref=e1437]
+                  - button "GESTIONAR" [ref=e1438]
+              - generic [ref=e1439] [cursor=pointer]:
+                - generic [ref=e1440]:
+                  - generic [ref=e1441]: 👨‍🚒
+                  - generic [ref=e1442]:
+                    - heading "#test" [level=4] [ref=e1443]
+                    - generic [ref=e1444]: "|"
+                    - paragraph [ref=e1445]: Carmen Silva•Asunción
+                    - generic [ref=e1446]: ATTENDING
+                - generic [ref=e1447]:
+                  - button "DETALLES" [ref=e1448]
+                  - button "GESTIONAR" [ref=e1449]
+              - generic [ref=e1450] [cursor=pointer]:
+                - generic [ref=e1451]:
+                  - generic [ref=e1452]: 👨‍🚒
+                  - generic [ref=e1453]:
+                    - heading "#test" [level=4] [ref=e1454]
+                    - generic [ref=e1455]: "|"
+                    - paragraph [ref=e1456]: Usuario de Prueba•Asunción
+                    - generic [ref=e1457]: ATTENDING
+                - generic [ref=e1458]:
+                  - button "DETALLES" [ref=e1459]
+                  - button "GESTIONAR" [ref=e1460]
+```

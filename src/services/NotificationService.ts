@@ -26,14 +26,14 @@ class NotificationService {
       const duration = 0.5; // 500ms
       const frequency = 800; // Hz
       const frames = sampleRate * duration;
-      
+
       const buffer = this.audioContext!.createBuffer(1, frames, sampleRate);
       const channelData = buffer.getChannelData(0);
-      
+
       for (let i = 0; i < frames; i++) {
         channelData[i] = Math.sin(2 * Math.PI * frequency * i / sampleRate) * 0.3;
       }
-      
+
       this.notificationSound = buffer;
     } catch (error) {
       console.warn('No se pudo cargar el sonido de notificación:', error);
@@ -133,8 +133,9 @@ class NotificationService {
     const title = '🚨 NUEVA ALERTA DE EMERGENCIA';
     const body = `Emergencia activada desde ${emergency.triggerType || 'app móvil'}`;
 
-    // Sonido de alerta
-    await this.playNotificationSound();
+    // La alerta sonora ahora se gestiona centralizadamente desde NotificationContext 
+    // para respetar el estado de Mute del usuario.
+    // await this.playNotificationSound();
 
     // Flash visual
     this.triggerVisualAlert();
@@ -145,10 +146,12 @@ class NotificationService {
       data: emergency
     });
 
-    // Reproducir sonido adicional después de 1 segundo
+    // Reproducir sonido adicional después de 1 segundo (Desactivado por duplicidad)
+    /*
     setTimeout(() => {
       this.playNotificationSound();
     }, 1000);
+    */
   }
 
   public async notifyLocationUpdate(emergency: any) {

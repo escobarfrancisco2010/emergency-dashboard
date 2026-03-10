@@ -56,8 +56,9 @@ const MapController: React.FC<{
   focusEmergencyId?: string | null,
   focusTrigger?: number,
   clusterGroupRef?: React.RefObject<any>,
-  setLockedClusterId?: (id: number | null) => void
-}> = ({ emergencies, focusEmergencyId, focusTrigger, clusterGroupRef, setLockedClusterId }) => {
+  setLockedClusterId?: (id: number | null) => void,
+  isTacticalMode?: boolean
+}> = ({ emergencies, focusEmergencyId, focusTrigger, clusterGroupRef, setLockedClusterId, isTacticalMode }) => {
   const map = useMap();
   const initializedRef = useRef(false);
   const lastTriggerRef = useRef<number>(0);
@@ -98,7 +99,44 @@ const MapController: React.FC<{
 
           const performFocus = () => {
             const latLng = L.latLng(emergency.location.latitude, emergency.location.longitude);
+            const tacticalZoom = 17;
+            const standardZoom = 18;
+            const targetZoom = isTacticalMode ? tacticalZoom : standardZoom;
 
+            const applyFlyTo = (targetLatLng: L.LatLng, zoom: number) => {
+              if (isTacticalMode) {
+                const mapSize = map.getSize();
+                const modalWidth = mapSize.x * 0.40;
+                const sidebarWidth = 80;
+                const availableSpaceCenter = sidebarWidth + (mapSize.x - modalWidth - sidebarWidth) / 2;
+                const screenCenter = mapSize.x / 2;
+                const pixelOffset = screenCenter - availableSpaceCenter;
+
+                const targetPoint = map.project(targetLatLng, zoom);
+                const offsetPoint = targetPoint.add([pixelOffset, 0]);
+                const centerLatLng = map.unproject(offsetPoint, zoom);
+
+                map.flyTo(centerLatLng, zoom, {
+                  duration: 1.5,
+                  easeLinearity: 0.25,
+                  animate: true
+                });
+              } else {
+                map.flyTo(targetLatLng, zoom, {
+                  duration: 1.5,
+                  easeLinearity: 0.25,
+                  animate: true
+                });
+              }
+            };
+
+            // Si estamos en modo táctico, no usamos lógica de clusters para evitar errores de Leaflet.markercluster
+            if (isTacticalMode) {
+              applyFlyTo(latLng, tacticalZoom);
+              return;
+            }
+
+            // Lógica para modo general (con clusters)
             if (clusterGroupRef?.current) {
               const markers = clusterGroupRef.current.getLayers();
               const targetMarker = markers.find((m: any) =>
@@ -106,34 +144,24 @@ const MapController: React.FC<{
               );
 
               if (targetMarker) {
-                clusterGroupRef.current.zoomToShowLayer(targetMarker, () => {
-                  // Aumentamos zoom para asegurar que se vea el detalle y spiderfying
-                  map.flyTo(latLng, 19, { duration: 0.8, animate: true });
-
-                  // Forzamos el despliegue (spiderfy) del cluster que lo contiene
-                  setTimeout(() => {
-                    if (clusterGroupRef.current) {
-                      const parent = clusterGroupRef.current.getVisibleParent(targetMarker);
-                      if (parent && parent.spiderfy) {
-                        parent.spiderfy();
-                        // Bloqueamos el estado para que sea persistente y visible
-                        if (setLockedClusterId) {
-                          setLockedClusterId(L.stamp(parent));
-                          clusterGroupRef.current._spiderfyLocked = true;
-                        }
+                applyFlyTo(latLng, tacticalZoom);
+                setTimeout(() => {
+                  if (clusterGroupRef.current) {
+                    const parent = clusterGroupRef.current.getVisibleParent(targetMarker);
+                    if (parent && parent.spiderfy) {
+                      parent.spiderfy();
+                      if (setLockedClusterId) {
+                        setLockedClusterId(L.stamp(parent));
+                        clusterGroupRef.current._spiderfyLocked = true;
                       }
                     }
-                  }, 900);
-                });
+                  }
+                }, 1600);
                 return;
               }
             }
 
-            map.flyTo(latLng, 18, {
-              duration: 1.5,
-              easeLinearity: 0.25,
-              animate: true
-            });
+            applyFlyTo(latLng, targetZoom);
           };
 
           const timer = setTimeout(performFocus, 200);
@@ -159,18 +187,51 @@ const MapController: React.FC<{
         }
       }
     }
-  }, [focusEmergencyId, focusTrigger, emergencies, map, clusterGroupRef]);
+  }, [focusEmergencyId, focusTrigger, emergencies, map, clusterGroupRef, isTacticalMode]);
+
+  // Nuevo: Limitar la navegación para no perder el foco del punto en modo táctico
+  useEffect(() => {
+    if (isTacticalMode) {
+      // Forzar recalcular tamaño por si hubo cambios de layout
+      map.invalidateSize();
+
+      if (focusEmergencyId) {
+        const emergency = emergencies.find(e => e.id === focusEmergencyId);
+        if (emergency && emergency.location?.latitude && emergency.location?.longitude) {
+          const center = L.latLng(emergency.location.latitude, emergency.location.longitude);
+
+          // Configurar maxBounds dinámicos un poco más amplios para permitir el offset de cámara
+          const offset = 0.05; // Aprox 5km para mayor libertad táctica
+          const bounds = L.latLngBounds(
+            [center.lat - offset, center.lng - offset],
+            [center.lat + offset, center.lng + offset]
+          );
+
+          map.setMaxBounds(bounds);
+        }
+
+        // Al salir del modo tactico o cambiar de emergencia, limpiamos los limites
+        return () => {
+          map.setMaxBounds(null as any);
+          map.setMinZoom(undefined as any);
+        };
+      }
+    } else {
+      map.setMaxBounds(null as any);
+      map.setMinZoom(undefined as any);
+    }
+  }, [isTacticalMode, focusEmergencyId, emergencies, map]);
 
   return null;
 };
 
-// Recibe refs para gestionar el bloqueo del spiderfied view (usando el patch de la librería)
 const MapEventsHandler: React.FC<{
   onMapClick: () => void;
   isClusterLockedRef: React.MutableRefObject<boolean>;
   clusterGroupRef: React.RefObject<any>;
   setLockedClusterId: (id: number | null) => void;
-}> = ({ onMapClick, isClusterLockedRef, clusterGroupRef, setLockedClusterId }) => {
+  onInteractionChange?: (interacting: boolean) => void;
+}> = ({ onMapClick, isClusterLockedRef, clusterGroupRef, setLockedClusterId, onInteractionChange }) => {
   const map = useMap();
   useEffect(() => {
     const handler = (e: any) => {
@@ -185,10 +246,24 @@ const MapEventsHandler: React.FC<{
       onMapClick();
     };
     map.on('click', handler);
+
+    // Detección de interacción para HUD Táctico
+    const setInteracting = () => onInteractionChange?.(true);
+    const setNotInteracting = () => onInteractionChange?.(false);
+
+    map.on('movestart', setInteracting);
+    map.on('moveend', setNotInteracting);
+    map.on('zoomstart', setInteracting);
+    map.on('zoomend', setNotInteracting);
+
     return () => {
       map.off('click', handler);
+      map.off('movestart', setInteracting);
+      map.off('moveend', setNotInteracting);
+      map.off('zoomstart', setInteracting);
+      map.off('zoomend', setNotInteracting);
     };
-  }, [map, onMapClick, isClusterLockedRef, clusterGroupRef, setLockedClusterId]);
+  }, [map, onMapClick, isClusterLockedRef, clusterGroupRef, setLockedClusterId, onInteractionChange]);
   return null;
 };
 
@@ -200,6 +275,8 @@ interface EmergencyMapProps {
   height?: string;
   focusEmergencyId?: string | null;
   focusTrigger?: number; // Nuevo: para forzar re-enfoque
+  isTacticalMode?: boolean;
+  onInteractionChange?: (interacting: boolean) => void;
 }
 
 const EmergencyTimer: React.FC<{ activatedAt: string }> = ({ activatedAt }) => {
@@ -227,9 +304,11 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
   onEmergencySelect,
   onManageEmergency,
   className = '',
-  height = '500px',
-  focusEmergencyId,
-  focusTrigger = 0
+  height = '100%',
+  focusEmergencyId = null,
+  focusTrigger = 0,
+  isTacticalMode = false,
+  onInteractionChange
 }) => {
   const { isDarkMode } = useTheme();
   const classes = getThemeClasses(isDarkMode);
@@ -250,6 +329,61 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
   const clusterGroupRef = useRef<any>(null);
   // Ref al cluster layer actualmente spiderfied
   const activeSpiderfiedClusterRef = useRef<any>(null);
+
+  // Memoizar opciones de cluster para cumplir las reglas de hooks (no llamarlas condicionalmente)
+  const spiderLegPolylineOptions = useMemo(() => ({
+    weight: 1.5,
+    color: isDarkMode ? '#475569' : '#cbd5e1',
+    opacity: 0.5
+  }), [isDarkMode]);
+
+  const clusterIconCreateFunction = useMemo(() => (cluster: any) => {
+    const count = cluster.getChildCount();
+    const markers = cluster.getAllChildMarkers();
+    const statuses = markers.map((m: any) => m.options.icon?.options?.status);
+    const hasActive = statuses.includes('active');
+    const hasAttending = statuses.includes('attending');
+    const hasResolved = statuses.includes('resolved');
+
+    let colorClass = 'bg-slate-400 text-white';
+    let borderClass = 'border-slate-300';
+    let shadowClass = 'shadow-lg';
+    let pulseColor = '';
+
+    if (hasActive) {
+      colorClass = 'bg-red-500 text-white';
+      borderClass = 'border-red-200';
+      shadowClass = 'shadow-[0_0_15px_rgba(239,68,68,0.6)]';
+      pulseColor = 'border-red-500';
+    } else if (hasAttending) {
+      colorClass = 'bg-orange-500 text-white';
+      borderClass = 'border-orange-200';
+      shadowClass = 'shadow-[0_0_15px_rgba(249,115,22,0.4)]';
+      pulseColor = 'border-orange-500';
+    } else if (hasResolved) {
+      colorClass = 'bg-emerald-500 text-white';
+      borderClass = 'border-emerald-200';
+      shadowClass = 'shadow-[0_0_15px_rgba(16,185,129,0.4)]';
+    } else {
+      colorClass = 'bg-slate-500 text-white';
+      borderClass = 'border-slate-300';
+      shadowClass = 'shadow-md';
+    }
+
+    return L.divIcon({
+      html: `
+        <div class="relative w-12 h-12 flex items-center justify-center">
+          <div class="w-10 h-10 rounded-full ${colorClass} ${borderClass} border-[3px] ${shadowClass} flex items-center justify-center font-black text-sm z-10 transition-transform duration-300 transform hover:scale-110">
+            ${count}
+          </div>
+          ${(hasActive || hasAttending) ? `<div class="absolute inset-1 rounded-full border-2 ${pulseColor} animate-ping opacity-60"></div>` : ''}
+        </div>
+      `,
+      className: 'custom-cluster-icon',
+      iconSize: [48, 48],
+      iconAnchor: [24, 24]
+    });
+  }, [isDarkMode]);
 
   // Efecto para sincronizar los refs y el estado del patch de la librería
   useEffect(() => {
@@ -359,6 +493,10 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
     }
   };
 
+  const handleMapClick = () => {
+    setSelectedEmergency(null);
+  };
+
   const formatTime = (timestamp: string) => {
     return new Date(timestamp).toLocaleString('es-ES', {
       year: 'numeric',
@@ -457,7 +595,7 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
     return null;
   };
 
-  const HoverPopupManager = ({ isDarkMode, onManageEmergency, mapRef }: any) => {
+  const HoverPopupManager = ({ isDarkMode, onManageEmergency, mapRef, isTacticalMode }: any) => {
     const [emergency, setEmergency] = useState<Emergency | null>(null);
     const [position, setPosition] = useState<any>(null);
     const hideTimeoutRef = useRef<any>(null);
@@ -531,7 +669,7 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
       };
     }, [emergency, mapRef]);
 
-    if (!emergency || !position) return null;
+    if (!emergency || !position || isTacticalMode) return null;
 
     return ReactDOM.createPortal(
       <div
@@ -673,204 +811,136 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
           className="emergency-map"
         >
           <TileLayer
-            url={isDarkMode
+            url={isTacticalMode
               ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-              : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+              : (isDarkMode
+                ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+                : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png")
             }
             maxZoom={20}
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
           />
 
           <MapController
-            emergencies={validEmergencies}
+            emergencies={emergencies}
             focusEmergencyId={focusEmergencyId}
             focusTrigger={focusTrigger}
             clusterGroupRef={clusterGroupRef}
             setLockedClusterId={setLockedClusterId}
+            isTacticalMode={isTacticalMode}
           />
           <MapEventsHandler
-            onMapClick={() => setSelectedEmergency(null)}
+            onMapClick={handleMapClick}
             isClusterLockedRef={isClusterLockedRef}
             clusterGroupRef={clusterGroupRef}
             setLockedClusterId={setLockedClusterId}
+            onInteractionChange={onInteractionChange}
           />
           <ResizeMap />
           <SyncMap mapRef={mapRef} />
 
-          <MarkerClusterGroup
-            ref={clusterGroupRef}
-            chunkedLoading
-            maxClusterRadius={60}
-            spiderfyOnMaxZoom={true}
-            showCoverageOnHover={false}
-            zoomToBoundsOnClick={false}
-            spiderfyDistanceMultiplier={2}
-            spiderLegPolylineOptions={useMemo(() => ({ weight: 1.5, color: isDarkMode ? '#475569' : '#cbd5e1', opacity: 0.5 }), [isDarkMode])}
-            onClusterClick={(cluster: any) => {
-              // Detener propagación para que el mapa no lo capture como un click vacío
-              if (cluster.originalEvent) {
-                L.DomEvent.stopPropagation(cluster.originalEvent);
-              }
-
-              const clusterId = L.stamp(cluster.layer);
-
-              if (spiderfyTimerRef.current) {
-                clearTimeout(spiderfyTimerRef.current);
-                spiderfyTimerRef.current = null;
-              }
-
-              // Si ya hay un cluster bloqueado y es este mismo, al segundo click lo cerramos
-              if (isClusterLockedRef.current && lockedClusterIdRef.current === clusterId) {
-                if (clusterGroupRef.current) {
-                  clusterGroupRef.current._spiderfyLocked = false;
-                }
-                setLockedClusterId(null);
-                isClusterLockedRef.current = false;
-                lockedClusterIdRef.current = null;
-                activeSpiderfiedClusterRef.current = null;
-                if (cluster.layer && typeof cluster.layer.unspiderfy === 'function') {
-                  cluster.layer.unspiderfy();
-                }
-                // Detenemos propagación para que la librería no intente re-procesar el click
-                if (cluster.originalEvent) {
-                  L.DomEvent.stop(cluster.originalEvent);
-                }
-              } else {
-                // Enfoque manual del cluster (Single Click)
-                if (cluster.layer && mapRef.current) {
-                  const bounds = cluster.layer.getBounds();
-                  if (bounds.isValid()) {
-                    mapRef.current.fitBounds(bounds, {
-                      padding: [60, 60],
-                      animate: true,
-                      duration: 0.6
-                    });
-                  }
-                }
-
-                // Programamos el bloqueo automático si termina spiderfied
-                setTimeout(() => {
-                  if (cluster.layer && cluster.layer._spiderfied) {
-                    if (clusterGroupRef.current) {
-                      clusterGroupRef.current._spiderfyLocked = true;
-                    }
-                    setLockedClusterId(clusterId);
-                    isClusterLockedRef.current = true;
-                    lockedClusterIdRef.current = clusterId;
-                    activeSpiderfiedClusterRef.current = cluster.layer;
-                  }
-                }, 100);
-              }
-              popupBus.hide();
-            }}
-            onClusterMouseOver={(cluster: any) => {
-              if (spiderfyTimerRef.current) {
-                clearTimeout(spiderfyTimerRef.current);
-                spiderfyTimerRef.current = null;
-              }
-
-              // Al entrar al cluster matamos el popup activo para evitar interferencias
-              popupBus.hide();
-
-              // Guardar referencia al cluster activo
-              activeSpiderfiedClusterRef.current = cluster.layer;
-
-              if (cluster.layer && typeof cluster.layer.spiderfy === 'function') {
-                cluster.layer.spiderfy();
-              }
-            }}
-            onClusterMouseOut={(cluster: any) => {
-              // Si hay un cluster bloqueado por click del usuario, NO cerramos al salir con el mouse
-              // Usamos el ref (no el estado) para evitar closures obsoletos
-              if (isClusterLockedRef.current) return;
-
-              if (spiderfyTimerRef.current) clearTimeout(spiderfyTimerRef.current);
-
-              spiderfyTimerRef.current = setTimeout(() => {
-                // Solo cerramos si el cursor no está en un popup ni en un marcador spiderfied
-                if (!isClusterLockedRef.current) {
-                  if (cluster.layer && typeof cluster.layer.unspiderfy === 'function') {
-                    cluster.layer.unspiderfy();
-                  }
-                  activeSpiderfiedClusterRef.current = null;
-                  popupBus.hide();
-                }
-                spiderfyTimerRef.current = null;
-              }, 600);
-            }}
-            iconCreateFunction={useMemo(() => (cluster: any) => {
-              const count = cluster.getChildCount();
-              const markers = cluster.getAllChildMarkers();
-
-              // Extraer estados de los marcadores (guardados en las opciones del icono)
-              const statuses = markers.map((m: any) => m.options.icon?.options?.status);
-
-              const hasActive = statuses.includes('active');
-              const hasAttending = statuses.includes('attending');
-              const hasResolved = statuses.includes('resolved');
-
-              let colorClass = 'bg-slate-400 text-white';
-              let borderClass = 'border-slate-300';
-              let shadowClass = 'shadow-lg';
-              let pulseColor = '';
-
-              if (hasActive) {
-                // Prioridad 1: Alguna activa (Rojo)
-                colorClass = 'bg-red-500 text-white';
-                borderClass = 'border-red-200';
-                shadowClass = 'shadow-[0_0_15px_rgba(239,68,68,0.6)]';
-                pulseColor = 'border-red-500';
-              } else if (hasAttending) {
-                // Prioridad 2: Alguna atendiendo (Naranja)
-                colorClass = 'bg-orange-500 text-white';
-                borderClass = 'border-orange-200';
-                shadowClass = 'shadow-[0_0_15px_rgba(249,115,22,0.4)]';
-                pulseColor = 'border-orange-500';
-              } else if (hasResolved) {
-                // Prioridad 3: Alguna resuelta (Verde)
-                colorClass = 'bg-emerald-500 text-white';
-                borderClass = 'border-emerald-200';
-                shadowClass = 'shadow-[0_0_15px_rgba(16,185,129,0.4)]';
-              } else {
-                // Prioridad 4: Todas canceladas o sin estado reconocido (Gris suave)
-                colorClass = 'bg-slate-500 text-white';
-                borderClass = 'border-slate-300';
-                shadowClass = 'shadow-md';
-              }
-
-              return L.divIcon({
-                html: `
-                  <div class="relative w-12 h-12 flex items-center justify-center">
-                    <div class="w-10 h-10 rounded-full ${colorClass} ${borderClass} border-[3px] ${shadowClass} flex items-center justify-center font-black text-sm z-10 transition-transform duration-300 transform hover:scale-110">
-                      ${count}
-                    </div>
-                    ${(hasActive || hasAttending) ? `<div class="absolute inset-1 rounded-full border-2 ${pulseColor} animate-ping opacity-60"></div>` : ''}
-                  </div>
-                `,
-                className: 'custom-cluster-icon',
-                iconSize: [48, 48],
-                iconAnchor: [24, 24]
-              });
-            }, [isDarkMode])}
-          >
-            {validEmergencies.map((emergency) => (
+          {isTacticalMode ? (
+            // En modo táctico renderizamos los marcadores directamente para evitar errores de MarkerClusterGroup
+            // cuando hay transiciones rápidas o solo un elemento.
+            validEmergencies.map((emergency) => (
               <Marker
                 key={emergency.id}
                 position={[emergency.location.latitude, emergency.location.longitude]}
-                icon={createCustomIcon(emergency.status, emergency.status === 'active' || emergency.status === 'attending', emergency.id)}
+                icon={createCustomIcon(emergency.status, true, emergency.id)}
                 eventHandlers={{
                   mouseover: (e) => handleMarkerMouseOver(emergency, e),
                   mouseout: () => handleMarkerMouseOut(),
                   click: (e) => handleMarkerClick(emergency, e)
                 }}
               />
-            ))}
-          </MarkerClusterGroup>
+            ))
+          ) : (
+            <MarkerClusterGroup
+              ref={clusterGroupRef}
+              chunkedLoading
+              maxClusterRadius={60}
+              spiderfyOnMaxZoom={true}
+              showCoverageOnHover={false}
+              zoomToBoundsOnClick={false}
+              spiderfyDistanceMultiplier={2}
+              spiderLegPolylineOptions={spiderLegPolylineOptions}
+              onClusterClick={(cluster: any) => {
+                if (cluster.originalEvent) L.DomEvent.stopPropagation(cluster.originalEvent);
+                const clusterId = L.stamp(cluster.layer);
+                if (spiderfyTimerRef.current) {
+                  clearTimeout(spiderfyTimerRef.current);
+                  spiderfyTimerRef.current = null;
+                }
+                if (isClusterLockedRef.current && lockedClusterIdRef.current === clusterId) {
+                  if (clusterGroupRef.current) clusterGroupRef.current._spiderfyLocked = false;
+                  setLockedClusterId(null);
+                  isClusterLockedRef.current = false;
+                  lockedClusterIdRef.current = null;
+                  activeSpiderfiedClusterRef.current = null;
+                  if (cluster.layer && typeof cluster.layer.unspiderfy === 'function') cluster.layer.unspiderfy();
+                  if (cluster.originalEvent) L.DomEvent.stop(cluster.originalEvent);
+                } else {
+                  if (cluster.layer && mapRef.current) {
+                    const bounds = cluster.layer.getBounds();
+                    if (bounds.isValid()) {
+                      mapRef.current.fitBounds(bounds, { padding: [60, 60], animate: true, duration: 0.6 });
+                    }
+                  }
+                  setTimeout(() => {
+                    if (cluster.layer && cluster.layer._spiderfied) {
+                      if (clusterGroupRef.current) clusterGroupRef.current._spiderfyLocked = true;
+                      setLockedClusterId(clusterId);
+                      isClusterLockedRef.current = true;
+                      lockedClusterIdRef.current = clusterId;
+                      activeSpiderfiedClusterRef.current = cluster.layer;
+                    }
+                  }, 100);
+                }
+                popupBus.hide();
+              }}
+              onClusterMouseOver={(cluster: any) => {
+                if (spiderfyTimerRef.current) {
+                  clearTimeout(spiderfyTimerRef.current);
+                  spiderfyTimerRef.current = null;
+                }
+                popupBus.hide();
+                activeSpiderfiedClusterRef.current = cluster.layer;
+                if (cluster.layer && typeof cluster.layer.spiderfy === 'function') cluster.layer.spiderfy();
+              }}
+              onClusterMouseOut={(cluster: any) => {
+                if (isClusterLockedRef.current) return;
+                if (spiderfyTimerRef.current) clearTimeout(spiderfyTimerRef.current);
+                spiderfyTimerRef.current = setTimeout(() => {
+                  if (!isClusterLockedRef.current) {
+                    if (cluster.layer && typeof cluster.layer.unspiderfy === 'function') cluster.layer.unspiderfy();
+                    activeSpiderfiedClusterRef.current = null;
+                    popupBus.hide();
+                  }
+                  spiderfyTimerRef.current = null;
+                }, 600);
+              }}
+              iconCreateFunction={clusterIconCreateFunction}
+            >
+              {validEmergencies.map((emergency) => (
+                <Marker
+                  key={emergency.id}
+                  position={[emergency.location.latitude, emergency.location.longitude]}
+                  icon={createCustomIcon(emergency.status, emergency.status === 'active' || emergency.status === 'attending', emergency.id)}
+                  eventHandlers={{
+                    mouseover: (e) => handleMarkerMouseOver(emergency, e),
+                    mouseout: () => handleMarkerMouseOut(),
+                    click: (e) => handleMarkerClick(emergency, e)
+                  }}
+                />
+              ))}
+            </MarkerClusterGroup>
+          )}
 
           <HoverPopupManager
             isDarkMode={isDarkMode}
             onManageEmergency={onManageEmergency}
             mapRef={mapRef}
+            isTacticalMode={isTacticalMode}
           />
         </MapContainer>
       </div>

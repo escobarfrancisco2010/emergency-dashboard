@@ -10,21 +10,21 @@ const NotificationBell: React.FC = () => {
   const { isDarkMode } = useTheme();
   const classes = getThemeClasses(isDarkMode);
 
-  const [isSoundEnabled, setIsSoundEnabled] = useState(true);
   const [isVisualEnabled, setIsVisualEnabled] = useState(true);
   const [isNotificationEnabled, setIsNotificationEnabled] = useState(true);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'alerts' | 'settings'>('alerts');
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const { unreadCount, markAllAsRead, addToast, history, clearHistory, setFocusedEmergencyId } = useNotifications();
+  const {
+    unreadCount, markAllAsRead, addToast, history, clearHistory,
+    setFocusedEmergencyId, isSoundEnabled, setIsSoundEnabled
+  } = useNotifications();
 
   useEffect(() => {
     // Cargar configuración guardada
-    const savedSound = localStorage.getItem('notification-sound-enabled');
     const savedVisual = localStorage.getItem('notification-visual-enabled');
     const savedNotification = localStorage.getItem('notification-browser-enabled');
 
-    if (savedSound !== null) setIsSoundEnabled(savedSound === 'true');
     if (savedVisual !== null) setIsVisualEnabled(savedVisual === 'true');
     if (savedNotification !== null) setIsNotificationEnabled(savedNotification === 'true');
   }, []);
@@ -48,10 +48,7 @@ const NotificationBell: React.FC = () => {
   }, []);
 
   const handleSoundToggle = () => {
-    const newValue = !isSoundEnabled;
-    setIsSoundEnabled(newValue);
-    notificationService.setSoundEnabled(newValue);
-    localStorage.setItem('notification-sound-enabled', newValue.toString());
+    setIsSoundEnabled(!isSoundEnabled);
   };
 
   const handleVisualToggle = () => {
@@ -180,7 +177,7 @@ const NotificationBell: React.FC = () => {
       {/* Dropdown usando Portal */}
       {isDropdownOpen && ReactDOM.createPortal(
         <div
-          className={`fixed top-16 right-6 w-80 backdrop-blur-3xl rounded-2xl shadow-2xl border overflow-hidden animate-fade-in notification-portal-dropdown ${isDarkMode ? 'bg-slate-900/70 border-white/10' : 'bg-white/90 border-slate-200/60'}`}
+          className={`fixed top-16 right-6 w-[450px] backdrop-blur-3xl rounded-2xl shadow-2xl border overflow-hidden animate-fade-in notification-portal-dropdown ${isDarkMode ? 'bg-slate-900/70 border-white/10' : 'bg-white/90 border-slate-200/60'}`}
           style={{ zIndex: 9999999 }}
         >
           {/* Header del dropdown con TABS */}
@@ -215,7 +212,7 @@ const NotificationBell: React.FC = () => {
           </div>
 
           {/* Contenido Dinámico según Pestaña */}
-          <div className="h-[320px] overflow-y-auto custom-scrollbar">
+          <div className="h-[500px] overflow-y-auto custom-scrollbar">
             {activeTab === 'alerts' ? (
               /* LISTA DE ALERTAS */
               <div className="p-3 space-y-3">

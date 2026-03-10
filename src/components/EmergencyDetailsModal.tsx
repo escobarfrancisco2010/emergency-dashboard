@@ -169,76 +169,88 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
 
   return (
     <div
-      className={`!m-0 !p-0 fixed inset-0 z-[1060] overflow-hidden flex justify-end transition-opacity ease-in-out ${showAnimation && isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+      className={`!m-0 !p-0 fixed inset-0 z-[1060] overflow-hidden flex justify-end transition-opacity ease-in-out pointer-events-none ${showAnimation && isOpen ? 'opacity-100' : 'opacity-0'}`}
       style={{ transitionDuration: '1200ms' }}
     >
-      {/* Backdrop — respeta el sidebar */}
+      {/* Backdrop de fondo — Muy sutil para que el ojo se enfoque en el cristal lateral */}
       <div
-        className={`absolute inset-0 bg-black/70 backdrop-blur-md transition-opacity ${showAnimation && isOpen ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 bg-black/10 transition-opacity pointer-events-none ${showAnimation && isOpen ? 'opacity-100' : 'opacity-0'}`}
         style={{ transitionDuration: '1000ms' }}
-        onClick={onClose}
       />
 
-      {/* Panel Lateral */}
+      {/* Panel Lateral — Ghost Glass de Alta Definición (Cristal Extremo) */}
       <div
-        className={`relative h-full shadow-2xl flex flex-col transform transition-transform ease-[cubic-bezier(0.22,1,0.36,1)] border-l w-full md:w-[45vw] lg:w-[40vw]
-          ${isDarkMode ? 'bg-slate-950 border-blue-500/10' : 'bg-white border-blue-200/50'}
+        className={`relative h-full shadow-2xl flex flex-col transform transition-transform ease-[cubic-bezier(0.22,1,0.36,1)] border-l w-full md:w-[45vw] lg:w-[40vw] pointer-events-auto backdrop-blur-3xl
+          ${isDarkMode ? 'bg-slate-950/35 border-white/20' : 'bg-white/45 border-blue-200/50'}
           ${showAnimation && isOpen ? 'translate-x-0' : 'translate-x-full'}`}
         style={{
           transitionDuration: '1200ms'
         }}
       >
-        <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col bg-transparent">
-          {/* Header Ghost Glass Ultra-Fino */}
-          <div className={`sticky top-0 z-[1070] flex justify-between items-center px-4 md:px-8 py-4 md:py-5 border-b transition-all duration-300 ${isDarkMode ? 'bg-slate-900/5 border-white/5' : 'bg-white/5 border-slate-200/20'} backdrop-blur-[100px]`}>
-            <div className="flex items-center space-x-6">
-              <div className="flex flex-col">
-                <h1 className={`text-lg md:text-xl font-bold tracking-tight flex items-center gap-3 ${isDarkMode ? 'text-white/95' : 'text-slate-900'}`}>
-                  <span className="truncate">Detalle de Emergencia</span>
-                  <span className={`font-mono text-base md:text-lg opacity-20 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+        {/* Header Ghost Glass Superior Fixed — Totalmente Sincronizado (Transparente) */}
+        <div className={`sticky top-0 z-[1070] flex justify-between items-center pl-4 md:pl-8 pr-12 md:pr-16 py-4 md:py-6 border-b transition-all duration-300 ${isDarkMode ? 'bg-transparent border-white/10' : 'bg-transparent border-slate-200/20'}`}>
+          <div className="flex items-center space-x-6">
+            <div className="flex flex-col text-left">
+              <h1 className={`text-lg md:text-xl font-bold tracking-tight flex items-center gap-3 ${isDarkMode ? 'text-white/95' : 'text-slate-900'}`}>
+                <span className="truncate">Detalle de Emergencia</span>
+                <div className="flex items-center gap-2 group/id">
+                  <span className={`font-mono text-base md:text-lg opacity-40 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
                     #{emergency.id.split('_')[1]}
                   </span>
-                </h1>
-                <div className="flex items-center space-x-5 mt-1">
-                  <span className={`flex items-center px-3 py-1 rounded-md border text-[10px] font-bold uppercase tracking-[0.3em] whitespace-nowrap
-                    ${emergency.status === 'active' ? 'bg-red-500/5 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(239,68,68,0.05)]' :
-                      emergency.status === 'attending' ? 'bg-orange-500/5 border-orange-500/20 text-orange-500' :
-                        emergency.status === 'resolved' ? 'bg-green-500/5 border-green-500/20 text-green-500' :
-                          'bg-slate-500/5 border-slate-500/20 text-slate-400'
-                    }`}>
-                    <span className={`w-1.5 h-1.5 rounded-full mr-2.5 
-                      ${emergency.status === 'active' ? 'bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.5)]' :
-                        emergency.status === 'attending' ? 'bg-orange-500' :
-                          emergency.status === 'resolved' ? 'bg-green-500' :
-                            'bg-slate-500'
-                      }`}></span>
-                    {
-                      ({
-                        'active': 'Activa',
-                        'attending': 'En Proceso',
-                        'resolved': 'Resuelta',
-                        'cancelled': 'Anulada'
-                      } as Record<string, string>)[emergency.status] || 'Desconocido'
-                    }
-                  </span>
-                  <div className={`text-[10px] font-mono px-3 py-1 rounded-md border ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
-                    T+ {currentDuration}
-                  </div>
+                  <button
+                    onClick={() => {
+                      const id = `#${emergency.id.split('_')[1]}`;
+                      navigator.clipboard.writeText(id);
+                    }}
+                    className="p-1.5 rounded-md hover:bg-white/10 transition-all opacity-0 group-hover/id:opacity-100"
+                    title="Copiar ID"
+                  >
+                    <svg className="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>
+                  </button>
+                </div>
+              </h1>
+              <div className="flex items-center space-x-5 mt-1">
+                <span className={`flex items-center px-3 py-1 rounded-md border text-[10px] font-bold uppercase tracking-[0.3em] whitespace-nowrap
+                  ${emergency.status === 'active' ? 'bg-red-500/5 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(239,68,68,0.05)]' :
+                    emergency.status === 'attending' ? 'bg-orange-500/5 border-orange-500/20 text-orange-500' :
+                      emergency.status === 'resolved' ? 'bg-green-500/5 border-green-500/20 text-green-500' :
+                        'bg-slate-500/5 border-slate-500/20 text-slate-400'
+                  }`}>
+                  <span className={`w-1.5 h-1.5 rounded-full mr-2.5 
+                    ${emergency.status === 'active' ? 'bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.5)]' :
+                      emergency.status === 'attending' ? 'bg-orange-500' :
+                        emergency.status === 'resolved' ? 'bg-green-500' :
+                          'bg-slate-500'
+                    }`}></span>
+                  {
+                    ({
+                      'active': 'Activa',
+                      'attending': 'En Proceso',
+                      'resolved': 'Resuelta',
+                      'cancelled': 'Anulada'
+                    } as Record<string, string>)[emergency.status] || 'Desconocido'
+                  }
+                </span>
+                <div className={`text-[10px] font-mono px-3 py-1 rounded-md border ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
+                  T+ {currentDuration}
                 </div>
               </div>
             </div>
-            <button
-              onClick={onClose}
-              className={`rounded-xl w-10 h-10 flex items-center justify-center transition-all ${isDarkMode ? 'text-slate-400 hover:bg-white/10 hover:text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'} active:scale-90`}
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
-            </button>
           </div>
+          <button
+            onClick={onClose}
+            className={`absolute top-2 right-2 md:top-3 md:right-3 rounded-xl w-10 h-10 flex items-center justify-center transition-all z-[1080] ${isDarkMode ? 'text-slate-400 hover:bg-white/10 hover:text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'} active:scale-90`}
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
 
-          <div className="p-4 md:p-6 flex flex-col gap-6 md:gap-8 flex-1">
-            {/* Compact State Info - Technical Monochromatic */}
-            <div className={`${isDarkMode ? 'bg-blue-900/10 border-blue-500/20' : 'bg-blue-50 border-blue-100'} rounded-2xl border overflow-hidden`}>
-              <div className="p-4 md:p-6 flex flex-col gap-6">
+        {/* Cuerpo con Scroll — Transparencia Fluida */}
+        <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col bg-transparent">
+          <div className="p-4 md:p-8 flex flex-col gap-6 md:gap-10 flex-1">
+            {/* Compact State Info - Cristal Ultra-Fino */}
+            <div className={`${isDarkMode ? 'bg-blue-900/5 border-blue-500/15' : 'bg-blue-50/40 border-blue-100/50'} rounded-2xl border overflow-hidden`}>
+              <div className="p-4 md:p-8 flex flex-col gap-8">
                 <div className="flex items-center space-x-4">
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl border ${emergency.status === 'active' ? 'bg-red-500/10 text-red-500 border-red-500/20' :
                     'bg-blue-500/10 text-blue-400 border-blue-500/20'
@@ -760,31 +772,34 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
           </div>
         </div>
 
-        <div className={`p-4 md:p-5 border-t shrink-0 ${isDarkMode ? 'bg-slate-950 border-blue-900/50' : 'bg-blue-50/30 border-blue-100'}`}>
-          {/* Input de Nueva Gestión Compacto */}
-          <div className="mb-4">
-            <label htmlFor="emergency-notes" className={`block text-[10px] font-bold uppercase tracking-[0.2em] mb-2 opacity-50 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-              Nuevo Comentario de Gestión:
+        {/* Footer Ghost Glass — Totalmente Sincronizado (Transparente) */}
+        <div className={`p-4 md:p-6 border-t shrink-0 relative ${isDarkMode ? 'bg-transparent border-white/10' : 'bg-transparent border-blue-200/50'}`}>
+          {/* Input de Nueva Gestión — Estilo Ghost Glass Cristalino */}
+          <div className="mb-6">
+            <label htmlFor="emergency-notes" className={`block text-[10px] font-bold uppercase tracking-[0.3em] mb-3 opacity-60 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+              Registro / Gestión de Incidencia:
             </label>
-            <div className="relative">
+            <div className="relative group/notes">
               <textarea
                 id="emergency-notes"
-                rows={2}
+                rows={3}
                 readOnly={emergency.status === 'resolved' || emergency.status === 'cancelled' || emergency.status === 'active'}
-                className={`w-full rounded-2xl border p-4 text-sm outline-none transition-all focus:ring-2 focus:ring-blue-500/30 scrollbar-hide resize-none ${(emergency.status === 'resolved' || emergency.status === 'cancelled' || emergency.status === 'active')
-                  ? (isDarkMode ? 'bg-slate-950 border-blue-900/30 text-slate-500 cursor-not-allowed' : 'bg-slate-50 text-slate-400 cursor-not-allowed')
-                  : (isDarkMode ? 'bg-slate-950/80 border-blue-900/60 text-white/95 focus:border-blue-500/50' : 'bg-white border-blue-200 text-slate-900 focus:border-blue-400')
+                className={`w-full rounded-2xl border p-5 text-sm outline-none transition-all focus:ring-2 focus:ring-blue-500/30 scrollbar-hide resize-none shadow-inner
+                  ${(emergency.status === 'resolved' || emergency.status === 'cancelled' || emergency.status === 'active')
+                    ? (isDarkMode ? 'bg-black/20 border-white/5 text-slate-500 cursor-not-allowed' : 'bg-slate-50 border-blue-100 text-slate-400 cursor-not-allowed')
+                    : (isDarkMode ? 'bg-white/[0.03] border-white/10 text-white/95 focus:border-blue-500/50 hover:bg-white/[0.05]' : 'bg-white/40 border-blue-200/50 text-slate-900 focus:border-blue-400')
                   }`}
                 placeholder={
                   emergency.status === 'active'
-                    ? "Inicie la gestión (presione GESTIONAR) para añadir comentarios..."
+                    ? "Active la gestión (GESTIONAR) para registrar comentarios..."
                     : (emergency.status === 'resolved' || emergency.status === 'cancelled')
-                      ? "Registro Finalizado"
-                      : "Describa el procedimiento aquí..."
+                      ? "Incidencia cerrada administrativamente"
+                      : "Ingrese novedades, reportes o instrucciones aquí..."
                 }
                 value={(emergency.status === 'resolved' || emergency.status === 'cancelled') ? (emergency.resolutionNotes || emergency.cancellationReason || 'Cierre registrado') : notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
+              <div className="absolute inset-0 rounded-2xl pointer-events-none border border-white/5 group-hover/notes:border-white/10 transition-colors"></div>
               {emergency.status === 'attending' && (
                 <button
                   onClick={() => {
@@ -833,8 +848,8 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                     }
                   }}
                   className={`px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider transition-all border flex items-center gap-2.5 active:scale-95 text-[10px] shadow-sm 
-                    ${!notes.trim() ? 'opacity-30 cursor-not-allowed grayscale' : ''}
-                    ${isDarkMode ? 'bg-slate-800 hover:bg-slate-700 text-blue-400 border-blue-900/50' : 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200'}`}
+                    ${!notes.trim() ? 'opacity-20 cursor-not-allowed grayscale' : 'hover:bg-white/[0.08] hover:border-blue-500/40 hover:text-blue-400 shadow-blue-500/10'}
+                    ${isDarkMode ? 'bg-white/[0.03] text-blue-400/80 border-white/5' : 'bg-blue-50/50 text-blue-700 border-blue-200'}`}
                 >
                   <span className="opacity-70 text-xs">✅</span>
                   <span>Finalizar</span>
@@ -853,8 +868,8 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                     }
                   }}
                   className={`px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider transition-all border flex items-center gap-2.5 active:scale-95 text-[10px] shadow-sm 
-                    ${!notes.trim() ? 'opacity-30 cursor-not-allowed grayscale' : ''}
-                    ${isDarkMode ? 'bg-slate-800 hover:bg-slate-700 border-red-900/30' : 'bg-red-900/10 hover:bg-red-900/20 border-red-900/30'} text-red-500`}
+                    ${!notes.trim() ? 'opacity-20 cursor-not-allowed grayscale' : 'hover:bg-red-500/10 hover:border-red-500/40 shadow-red-500/10'}
+                    ${isDarkMode ? 'bg-white/[0.03] border-white/5 text-red-500/80' : 'bg-red-50/50 border-red-200 text-red-600'}`}
                 >
                   <span className="opacity-70 text-xs">❌</span>
                   <span>Anular</span>

@@ -292,8 +292,8 @@ async function handleEmergencyActivated(data, socket) {
 
     const notification = {
       type: 'emergency',
-      title: 'Nueva Emergencia',
-      message: `${emergency.triggerType === 'panic_button' ? '🚨' : '⚠️'} Alerta activada por ${emergency.userProfile?.fullName || 'Usuario'}`,
+      title: `#${emergency.id.split('_')[1] || emergency.id.substring(0, 6)}`,
+      message: `ESTADO: ACTIVO | ACCIÓN: ACTIVACIÓN | TIPO: ${emergency.triggerType.toUpperCase()} | NOMBRE: ${emergency.userProfile?.fullName || 'Usuario'}`,
       emergency: emergency,
       timestamp: emergency.activatedAt
     };
@@ -373,9 +373,9 @@ async function handleEmergencyResolved(data) {
       ]);
 
       const notification = {
-        type: 'success',
-        title: 'Emergencia Resuelta',
-        message: `La alerta ${emergency.id.split('-')[0]} ha sido finalizada correctamente por ${emergency.attendingOperator || 'el sistema'}.`,
+        type: 'resolved',
+        title: `#${emergency.id.split('_')[1] || emergency.id.substring(0, 6)}`,
+        message: `ESTADO: FINALIZADO | ACCIÓN: RESOLVER | OP: ${emergency.attendingOperator || 'Sistema'}`,
         emergency: emergency,
         timestamp: emergency.resolvedAt
       };
@@ -485,9 +485,9 @@ async function handleEmergencyCancelled(data) {
       ]);
 
       const notification = {
-        type: 'error',
-        title: 'Emergencia Anulada',
-        message: `La alerta ${emergency.id.split('-')[0]} fue cancelada: ${emergency.cancellationReason || 'Sin motivo'}.`,
+        type: 'cancelled',
+        title: `#${emergency.id.split('_')[1] || emergency.id.substring(0, 6)}`,
+        message: `ESTADO: ANULADO | ACCIÓN: CANCELAR | MOTIVO: ${emergency.cancellationReason || 'Sin motivo'}`,
         emergency: emergency,
         timestamp: emergency.cancelledAt
       };
@@ -565,9 +565,9 @@ async function handleEmergencyAttended(data) {
       ]);
 
       const notification = {
-        type: 'info',
-        title: 'Gestión Iniciada',
-        message: `El operador ${emergency.assignedOperator} ha comenzado a atender la alerta ${emergency.id.split('-')[0]}.`,
+        type: 'attending',
+        title: `#${emergency.id.split('_')[1] || emergency.id.substring(0, 6)}`,
+        message: `ESTADO: EN GESTIÓN | ACCIÓN: ATENDER | OP: ${emergency.assignedOperator}`,
         emergency: emergency,
         timestamp: emergency.attendingAt
       };
@@ -1120,6 +1120,88 @@ app.get('*', (req, res) => {
 });
 
 // Puerto ya definido al inicio del archivo
+// =============================================
+// MONITOR DE EMERGENCIAS SINCRO-PULSADO (Evita Saturación)
+// =============================================
+// Secuencia de pausas en minutos: 5', 10', 3', 7'
+const PULSE_OFF_INTERVALS = [5, 10, 3, 7];
+let currentPulseIndex = 0;
+let reminderBacklogOffset = 0;
+
+async function runReminderCycle() {
+  try {
+    const unattended = await db.getActiveEmergencies();
+    if (unattended.length === 0) {
+      // Si no hay nada, reintentar en 1 minuto
+      setTimeout(runReminderCycle, 60000);
+      return;
+    }
+
+    const numOperators = dashboardConnections.size || 1;
+    // Batch de 4 por operador para que el "pulso" sea significativo pero no sature
+    const maxBatchSize = Math.max(4, numOperators * 4);
+
+    // Ciclar a través de las 180+ alertas usando un offset para no repetir siempre las mismas
+    const sorted = unattended.sort((a, b) => new Date(a.activatedAt) - new Date(b.activatedAt));
+    if (reminderBacklogOffset >= sorted.length) reminderBacklogOffset = 0;
+
+    const prioritized = sorted.slice(reminderBacklogOffset, reminderBacklogOffset + maxBatchSize);
+    reminderBacklogOffset += maxBatchSize;
+
+    const now = new Date();
+    // En el pulso, las alertas llegan pegadas (cada 5s) para que se sientan como un "bloque" de aviso
+    const internalStagger = 5000;
+
+    console.log(`💓 Pulso de Recordatorio: Enviando ${prioritized.length} alertas. Siguiente pausa: ${PULSE_OFF_INTERVALS[currentPulseIndex]}min.`);
+
+    const formatDuration = (ms) => {
+      const seconds = Math.floor((ms / 1000) % 60);
+      const minutes = Math.floor((ms / (1000 * 60)) % 60);
+      const hours = Math.floor((ms / (1000 * 60 * 60)) % 24);
+      const days = Math.floor(ms / (1000 * 60 * 60 * 24));
+      const parts = [];
+      if (days > 0) parts.push(`${days}d`);
+      if (hours > 0) parts.push(`${hours}h`);
+      if (minutes > 0) parts.push(`${minutes}m`);
+      if (seconds > 0 || parts.length === 0) parts.push(`${seconds}s`);
+      return parts.join(' ');
+    };
+
+    prioritized.forEach((emergency, index) => {
+      setTimeout(() => {
+        const activatedAt = new Date(emergency.activatedAt);
+        const diffMs = now - activatedAt;
+        const durationStr = formatDuration(diffMs);
+
+        dashboardNamespace.emit('message', {
+          type: 'new_notification',
+          notification: {
+            id: `reminder_${emergency.id}`,
+            type: diffMs > 300000 ? 'error' : 'emergency', // Rojo si lleva > 5min
+            title: diffMs > 300000 ? '🚨 SLA EXCEDIDO' : 'RECORDATORIO',
+            message: `Alerta #${emergency.id.split('_')[1] || emergency.id.substring(0, 6)} sin atención hace ${durationStr}.`,
+            emergency: emergency,
+            timestamp: now.toISOString()
+          }
+        });
+      }, index * internalStagger);
+    });
+
+    // Programar la siguiente ráfaga según la secuencia de pausas
+    const nextPauseMin = PULSE_OFF_INTERVALS[currentPulseIndex];
+    currentPulseIndex = (currentPulseIndex + 1) % PULSE_OFF_INTERVALS.length;
+
+    setTimeout(runReminderCycle, nextPauseMin * 60 * 1000);
+
+  } catch (error) {
+    console.error('❌ Error en Monitor Sincro-Pulsado:', error);
+    setTimeout(runReminderCycle, 60000); // Reintentar en 1min si hay error
+  }
+}
+
+// Iniciar el ciclo de recordatorios
+setTimeout(runReminderCycle, 5000);
+
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`🚨 Servidor de Emergencias ejecutándose en puerto ${PORT}`);
   console.log(`📱 WebSocket disponible en ws://localhost:${PORT}`);

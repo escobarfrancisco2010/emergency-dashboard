@@ -16,7 +16,11 @@ interface LiveEmergencyDisplayProps {
 
 const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className = '', onViewHistory, onEmergenciesUpdate }) => {
   const { isDarkMode } = useTheme();
-  const { addToast, focusedEmergencyId, focusTrigger, setFocusedEmergencyId, setNotificationsHistory } = useNotifications();
+  const {
+    addToast, focusedEmergencyId, focusTrigger, setFocusedEmergencyId,
+    setNotificationsHistory, setIsQuietMode,
+    isSoundEnabled, setIsSoundEnabled
+  } = useNotifications();
   const { currentUser } = useUser();
   const [emergencies, setEmergencies] = useState<Emergency[]>([]);
   const [isConnected, setIsConnected] = useState(false);
@@ -27,6 +31,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const [isPanelExpanded, setIsPanelExpanded] = useState(false);
   const [isMapExpanded, setIsMapExpanded] = useState(true);
   const [localFocusTrigger, setLocalFocusTrigger] = useState(0);
+  const [isMapInteracting, setIsMapInteracting] = useState(false);
   const [stats, setStats] = useState({
     total: 0,
     active: 0,
@@ -254,6 +259,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
     };
   }, []); // [] para que solo se ejecute una vez al montar
 
+  // Sincronización de enfoque hacia una emergencia específica (Foco Externo)
   useEffect(() => {
     if (focusedEmergencyId && emergencies.length > 0) {
       const emergencyToFocus = emergencies.find(e => e.id === focusedEmergencyId);
@@ -262,8 +268,6 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         setIsMapExpanded(true);
         setLocalFocusTrigger(prev => prev + 1);
 
-        // Limpiar después de un delay para que MapController pueda usar el valor
-        // y a la vez permitir que futuros clics al mismo ID funcionen nuevamente
         const clearTimer = setTimeout(() => {
           setFocusedEmergencyId(null);
         }, 1000);
@@ -272,51 +276,11 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
     }
   }, [focusedEmergencyId, focusTrigger, emergencies, setFocusedEmergencyId]);
 
-  // Ref de seguimiento para notificaciones persistentes (evitar bucles infinitos)
+  // Ref de seguimiento para notificaciones persistentes (si es necesario en el futuro)
   const lastReminderTimeRef = useRef<{ [key: string]: number }>({});
 
-  // Efecto de Notificación Persistente (cada 30 segundos si no es atendida)
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const now = Date.now();
-      const unattended = emergencies.filter(e => e.status === 'active');
-
-      unattended.forEach(emergency => {
-        const lastTime = lastReminderTimeRef.current[emergency.id] || new Date(emergency.timestamp).getTime();
-
-        // Si han pasado más de 30 segundos desde la última notificación/creación
-        if (now - lastTime > 30000) {
-          console.log(`🔔 Notificando emergencia no atendida (Recordatorio): ${emergency.id}`);
-
-          notificationService.notifyNewEmergency(emergency);
-          addToast({
-            type: 'emergency',
-            title: 'NOTIFICACIÓN DE ALERTA',
-            message: `Alerta #${emergency.id.split('_')[1]} sigue sin atención.`,
-            emergency: emergency
-          });
-
-          lastReminderTimeRef.current[emergency.id] = now;
-        }
-
-        // 2. Alerta de Sistema (Cada 2 minutos si sigue "active" - Muy Crítico)
-        const startTime = new Date(emergency.timestamp).getTime();
-        const inactiveDuration = now - startTime;
-
-        if (inactiveDuration > 120000 && (now % 60000 < 10000)) { // Cada aprox 2 min
-          console.log(`🚨 ALERTA CRÍTICA: Emergencia ${emergency.id} sin atender por más de 2 minutos`);
-          addToast({
-            type: 'error',
-            title: '🆘 CRÍTICO: TIEMPO EXCEDIDO',
-            message: `La emergencia desde ${emergency.location?.address?.city || 'ubicación desconocida'} lleva 2 minutos sin respuesta.`,
-            emergency: emergency
-          });
-        }
-      });
-    }, 10000); // Revisar cada 10s
-
-    return () => clearInterval(interval);
-  }, [emergencies, addToast]);
+  // Las notificaciones de recordatorio y alertas de tiempo excedido ahora se manejan
+  // de forma centralizada desde el servidor para evitar duplicados y saturación.
 
   // Efecto centralizado para actualizar estadísticas e historial
   useEffect(() => {
@@ -345,20 +309,24 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
   const handleViewDetails = (emergency: Emergency) => {
     setSelectedEmergency(emergency);
-    // Ahora sí disparamos el foco porque el usuario quiere que el panel también lo haga
     setFocusedEmergencyId(emergency.id);
-    setIsModalOpen(false);
+    setIsModalOpen(true);
+    setIsQuietMode(true);
     setIsPanelExpanded(false);
+    // Disparar el foco del mapa inmediatamente
+    setLocalFocusTrigger(prev => prev + 1);
   };
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setSelectedEmergency(null);
+    setIsQuietMode(false);
   };
 
   const handleOpenActions = (emergency: Emergency) => {
     setSelectedEmergency(emergency);
     setIsModalOpen(true);
+    setIsQuietMode(true);
   };
 
 
@@ -423,29 +391,36 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       }));
 
       // 3. Mostrar notificación de éxito
-      const actionTexts: { [key: string]: string } = {
-        'resolve': 'resuelta',
-        'cancel': 'cancelada',
-        'attend': 'en proceso de atención',
-        'assign': 'asignada'
-      };
-
-      const successMsg = `Emergencia ${actionTexts[action] || 'actualizada'} exitosamente`;
-      notificationService.showSuccess(successMsg);
-
-      // Toast pequeño de confirmación (Solo si no es un comentario para no saturar)
+      // 3. Mostrar notificación técnica unificada
       if (action !== 'comment') {
         const op = data.operator || (currentUser ? `@${currentUser.username}` : '@Sistema');
+
+        const actionLabels: Record<string, string> = {
+          'attend': 'ATENDER',
+          'resolve': 'RESOLVER',
+          'cancel': 'CANCELAR',
+          'assign': 'ASIGNAR'
+        };
+
+        const statusLabels: Record<string, string> = {
+          'attend': 'EN GESTIÓN',
+          'resolve': 'FINALIZADO',
+          'cancel': 'ANULADO'
+        };
+
         const types: Record<string, 'attending' | 'resolved' | 'cancelled' | 'info'> = {
           'attend': 'attending',
           'resolve': 'resolved',
           'cancel': 'cancelled'
         };
 
+        const emergencyObj = emergencies.find(e => e.id === data.emergencyId);
+
         addToast({
           type: types[action] || 'info',
-          title: 'SISTEMA ACTUALIZADO',
-          message: `Alerta puesta ${actionTexts[action] || 'ACTUALIZADA'} por ${op}`
+          title: `#${data.emergencyId.split('_')[1] || data.emergencyId.substring(0, 6)}`,
+          message: `ACCIÓN: ${actionLabels[action] || action.toUpperCase()} | ESTADO: ${statusLabels[action] || 'ACTUALIZADO'} | OP: ${op}`,
+          emergency: emergencyObj
         });
       }
 
@@ -478,11 +453,11 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'active': return '🚨';
-      case 'attending': return '👨‍🚒';
-      case 'resolved': return '✅';
-      case 'cancelled': return '❌';
-      default: return '⏳';
+      case 'active': return <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />;
+      case 'attending': return <span className="w-2 h-2 rounded-full bg-orange-500" />;
+      case 'resolved': return <span className="w-2 h-2 rounded-full bg-green-500" />;
+      case 'cancelled': return <span className="w-2 h-2 rounded-full bg-slate-500" />;
+      default: return <span className="w-2 h-2 rounded-full bg-blue-500" />;
     }
   };
 
@@ -500,46 +475,110 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
     const diff = now.getTime() - activated.getTime();
     const minutes = Math.floor(diff / 60000);
     const seconds = Math.floor((diff % 60000) / 1000);
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    return `${minutes}:${seconds.toString().padStart(2, '0')} `;
   };
 
   return (
     <div className={`relative flex flex-col w-full h-full overflow-hidden ${className}`}>
       {/* Mapa como Fondo Absoluto sin z-index para que Leaflet pane index (400-700) suba naturalmente */}
-      <div className="absolute inset-0">
+      <div className="absolute inset-0 transition-all duration-1000">
         <EmergencyMap
-          emergencies={statusFilter ? emergencies.filter(e => e.status === statusFilter) : emergencies}
+          emergencies={isModalOpen && selectedEmergency
+            ? [selectedEmergency]
+            : (statusFilter ? emergencies.filter(e => e.status === statusFilter) : emergencies)}
           height="100%"
           onEmergencySelect={handleViewDetails}
           onManageEmergency={handleOpenActions}
-          focusEmergencyId={focusedEmergencyId || null}
+          focusEmergencyId={isModalOpen && selectedEmergency ? selectedEmergency.id : (focusedEmergencyId || null)}
           focusTrigger={localFocusTrigger}
+          isTacticalMode={isModalOpen}
+          onInteractionChange={setIsMapInteracting}
         />
-        {/* Viñeta Oscura Sutil (Vignette) adaptada al modo */}
-        {isDarkMode ? (
-          <>
-            <div className="absolute inset-0 shadow-[inset_0_0_60px_15px_rgba(0,0,0,0.6)] pointer-events-none z-[450]"></div>
-            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/50 via-transparent to-slate-950/80 pointer-events-none z-[450]"></div>
-          </>
-        ) : (
-          <>
-            <div className="absolute inset-0 shadow-[inset_0_0_40px_10px_rgba(0,0,0,0.2)] pointer-events-none z-[450]"></div>
-            <div className="absolute inset-0 bg-gradient-to-b from-slate-900/10 via-transparent to-slate-900/30 pointer-events-none z-[450]"></div>
-          </>
+        {/* Viñeta Cinematográfica Táctica - Dark Lens Focus */}
+        <div className={`absolute inset-0 pointer-events-none z-[452] transition-all duration-1000 ${isModalOpen
+          ? 'bg-[radial-gradient(circle_at_30%_50%,transparent_0%,rgba(0,0,0,0.5)_45%,rgba(0,0,0,0.9)_80%,rgba(0,0,0,1)_100%)]'
+          : (isDarkMode ? 'shadow-[inset_0_0_100px_rgba(0,0,0,0.8)]' : 'shadow-[inset_0_0_60px_rgba(0,0,0,0.1)]')
+          }`}></div>
+
+        {/* Capas de Degradado y Desenfoque Atmosférico - Máscara Circular Real */}
+        {isModalOpen && (
+          <div className="absolute inset-0 pointer-events-none z-[453] overflow-hidden mask-spotlight">
+            {/* Esquina Superior Izquierda - Brillo Táctico Suave */}
+            <div className="absolute -top-[10%] -left-[10%] w-[50%] h-[50%] bg-[radial-gradient(circle_at_center,rgba(30,58,138,0.2)_0%,transparent_80%)] blur-[120px]"></div>
+
+            {/* Esquina Inferior Derecha - Penumbra Profunda */}
+            <div className="absolute -bottom-[5%] -right-[5%] w-[60%] h-[60%] bg-[radial-gradient(circle_at_center,rgba(0,0,0,1)_0%,transparent_90%)] blur-[100px]"></div>
+
+            {/* Desenfoque de Lente Perimetral ( Lens Blur ) Intensificado */}
+            <div className="absolute inset-0 backdrop-blur-[8px] opacity-60"></div>
+          </div>
+        )}
+
+        {isDarkMode && !isModalOpen && (
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/50 via-transparent to-slate-950/80 pointer-events-none z-[450]"></div>
         )}
       </div>
 
-      {/* Contenedor Flotante de la UI z-[500] (debajo de popups 700 y tooltips 650) */}
-      <div className="absolute inset-0 flex flex-col pointer-events-none pt-4 px-4 pb-0 overflow-hidden z-[500]">
+      {/* Información Táctica Flotante ( HUD ) - Posicionado inferior izquierda (Cerca del sidebar) */}
+      {isModalOpen && selectedEmergency && (
+        <div className={`absolute left-[90px] bottom-[40px] z-[480] pointer-events-none transition-all duration-700 delay-100 ${isDarkMode ? 'text-white/70' : 'text-slate-900/70'} animate-fade-in select-none ${isMapInteracting ? 'opacity-0 scale-95 blur-sm' : 'opacity-100 scale-100 blur-none'}`}>
+          <div className="flex flex-col gap-6 font-mono tracking-tight">
 
-        {/* Encabezado Flotante */}
-        <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 sm:mb-4 pointer-events-auto backdrop-blur-3xl p-2.5 sm:p-4 rounded-2xl sm:rounded-[2rem] border shadow-[0_10px_40px_rgba(0,0,0,0.15)] shrink-0 transition-all duration-300 ${isDarkMode
+            <div className="flex gap-10">
+              <div>
+                <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1 opacity-40">Jurisdicción / Ciudad</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider">
+                  {typeof selectedEmergency.location.address === 'object' && selectedEmergency.location.address !== null
+                    ? (selectedEmergency.location.address.city || 'Asunción')
+                    : 'Asunción'}
+                </p>
+              </div>
+              <div>
+                <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1 opacity-40">Barrio / Zona</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider">
+                  {typeof selectedEmergency.location.address === 'object' && selectedEmergency.location.address !== null
+                    ? (selectedEmergency.location.address.neighborhood || 'Zona Operativa')
+                    : 'Zona Operativa'}
+                </p>
+              </div>
+            </div>
+
+            <div className="max-w-[380px]">
+              <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1.5 opacity-40">Ref. Exacta</p>
+              <p className="text-sm font-bold leading-tight uppercase tracking-tight">
+                {typeof selectedEmergency.location.address === 'string'
+                  ? selectedEmergency.location.address
+                  : (selectedEmergency.location.address?.fullAddress || 'Calle e/ Avda.')}
+              </p>
+            </div>
+
+            <div className="space-y-4 pt-4 border-t border-white/5">
+              <div className="flex gap-10">
+                <div>
+                  <p className="text-[8px] uppercase tracking-[0.2em] opacity-30 mb-0.5">Latitud</p>
+                  <p className="text-lg font-bold tracking-tighter leading-none">{selectedEmergency.location.latitude.toFixed(6)}</p>
+                </div>
+                <div>
+                  <p className="text-[8px] uppercase tracking-[0.2em] opacity-30 mb-0.5">Longitud</p>
+                  <p className="text-lg font-bold tracking-tighter leading-none">{selectedEmergency.location.longitude.toFixed(6)}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Contenedor Flotante de la UI z-[500] (debajo de popups 700 y tooltips 650) */}
+      <div className={`absolute inset-0 flex flex-col pointer-events-none pt-4 px-4 pb-0 overflow-hidden z-[500] transition-all duration-700 ${isModalOpen ? 'opacity-100' : 'opacity-100'}`}>
+
+        {/* Encabezado Flotante - Se oculta en modo tactico */}
+        <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 sm:mb-4 pointer-events-auto backdrop-blur-3xl p-2.5 sm:p-4 rounded-2xl sm:rounded-[2rem] border shadow-[0_10px_40px_rgba(0,0,0,0.15)] shrink-0 transition-all duration-700 ${isModalOpen ? '-translate-y-24 opacity-0 invisible' : 'translate-y-0 opacity-100 visible'} ${isDarkMode
           ? 'bg-white/[0.02] border-white/10'
           : 'bg-white/[0.05] border-white/60'
           }`}>
           <div className="flex flex-col">
-            <h2 className={`text-sm sm:text-lg font-bold leading-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Emergencias en Tiempo Real</h2>
-            <p className={`text-[10px] sm:text-xs ${isDarkMode ? 'text-slate-300' : 'text-slate-500'}`}>Monitoreo y gestión de alertas</p>
+            <h2 className={`text-xs font-black uppercase tracking-[0.3em] leading-tight ${isDarkMode ? 'text-white/90' : 'text-slate-900'}`}>Centro de Control Operativo</h2>
+            <p className={`text-[10px] font-mono mt-0.5 ${isDarkMode ? 'text-blue-400/60' : 'text-blue-600/60'}`}>RADAR DE EMERGENCIAS ACTIVO</p>
           </div>
           <div className="flex items-center space-x-2 sm:space-x-3 mt-2 sm:mt-0">
             {/* Botón de Notificaciones Nuevas */}
@@ -557,68 +596,91 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
             <span className={`text-[10px] sm:text-sm font-medium ${isConnected ? 'text-green-400' : 'text-red-400'}`}>
               {isConnected ? 'Conectado' : 'Desconectado'}
             </span>
+
+            {/* Selector de Audio */}
+            <button
+              onClick={() => setIsSoundEnabled(!isSoundEnabled)}
+              className={`ml-2 p-2 rounded-xl border transition-all duration-300 pointer-events-auto ${isDarkMode
+                ? 'bg-white/5 border-white/10 text-white/40 hover:text-white hover:bg-white/10'
+                : 'bg-slate-100 border-slate-200 text-slate-400 hover:text-slate-800 hover:bg-slate-200'
+                } ${!isSoundEnabled ? 'opacity-50' : ''}`}
+              title={isSoundEnabled ? 'Desactivar Alerta Sonora' : 'Activar Alerta Sonora'}
+            >
+              {isSoundEnabled ? (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+              ) : (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                </svg>
+              )}
+            </button>
           </div>
         </div>
 
-        {/* Estadísticas en Tiempo Real Flotantes */}
-        <div className="grid grid-cols-5 gap-1 sm:gap-3 pointer-events-auto shrink-0 mb-2 sm:mb-4">
-          {[
-            { id: 'total', label: 'Total', value: stats.total, color: 'slate' },
-            { id: 'active', label: 'Activas', value: stats.active, color: 'red' },
-            { id: 'attending', label: 'Atendiendo', value: stats.attending, color: 'orange' },
-            { id: 'resolved', label: 'Resueltas', value: stats.resolved, color: 'green' },
-            { id: 'cancelled', label: 'Canceladas', value: stats.cancelled, color: 'slate' }
-          ].map((stat) => (
-            <div
-              key={stat.id}
-              className={`backdrop-blur-3xl rounded-xl sm:rounded-3xl p-1.5 sm:p-4 border transition-all duration-500 cursor-pointer group shadow-[0_8px_32px_rgba(0,0,0,0.05)] relative overflow-hidden ${isDarkMode
-                ? (statusFilter === stat.id || (stat.id === 'total' && !statusFilter)
-                  ? 'bg-white/[0.15] border-white/40 ring-2 ring-white/20'
-                  : 'bg-white/[0.01] border-white/5 hover:bg-white/[0.05] hover:border-white/20')
-                : (statusFilter === stat.id || (stat.id === 'total' && !statusFilter)
-                  ? 'bg-white/[0.25] border-white/80 ring-2 ring-blue-500/20'
-                  : 'bg-white/[0.05] border-white/40 hover:bg-white/[0.15]')
-                } ${stat.color === 'red' ? 'hover:shadow-red-500/5' :
-                  stat.color === 'orange' ? 'hover:shadow-orange-500/5' :
-                    stat.color === 'green' ? 'hover:shadow-green-500/5' : ''
-                }`}
-              onClick={() => {
-                if (stat.id === 'total') {
-                  setStatusFilter(null);
-                  setSelectedEmergency(null);
-                  setLocalFocusTrigger(prev => prev + 1); // Forzar re-render del mapa
-                } else {
-                  setStatusFilter(statusFilter === stat.id ? null : stat.id);
-                  setSelectedEmergency(null);
-                  setLocalFocusTrigger(prev => prev + 1);
-                }
-              }}
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-              <div className="text-center">
-                <p className={`text-[8px] sm:text-xs font-medium mb-0 sm:mb-1 transition-colors ${isDarkMode ? 'text-slate-300' : 'text-slate-500'
-                  } ${stat.color === 'red' ? 'group-hover:text-red-500' :
-                    stat.color === 'orange' ? 'group-hover:text-orange-500' :
-                      stat.color === 'green' ? 'group-hover:text-green-500' : 'group-hover:text-blue-500'
-                  }`}>
-                  {stat.label === 'Canceladas' ? (
-                    <>
-                      <span className="sm:hidden">Canc.</span>
-                      <span className="hidden sm:inline">Canceladas</span>
-                    </>
-                  ) : stat.label}
-                </p>
-                <p className={`text-sm sm:text-xl font-bold font-mono transition-transform group-hover:scale-105 ${stat.color === 'red' ? 'text-red-500' :
-                  stat.color === 'orange' ? 'text-orange-500' :
-                    stat.color === 'green' ? 'text-green-500' :
-                      (isDarkMode ? 'text-white' : 'text-slate-900')
-                  }`}>
-                  {stat.value}
-                </p>
+        {/* Estadísticas en Tiempo Real Flotantes - Solo visibles cuando NO hay modal */}
+        {!isModalOpen && (
+          <div className="grid grid-cols-5 gap-1 sm:gap-3 pointer-events-auto shrink-0 mb-2 sm:mb-4 transition-all duration-700 opacity-100 translate-y-0 scale-100">
+            {[
+              { id: 'total', label: 'Total', value: stats.total, color: 'slate' },
+              { id: 'active', label: 'Activas', value: stats.active, color: 'red' },
+              { id: 'attending', label: 'Atendiendo', value: stats.attending, color: 'orange' },
+              { id: 'resolved', label: 'Resueltas', value: stats.resolved, color: 'green' },
+              { id: 'cancelled', label: 'Canceladas', value: stats.cancelled, color: 'slate' }
+            ].map((stat) => (
+              <div
+                key={stat.id}
+                className={`backdrop-blur-3xl rounded-xl sm:rounded-3xl p-1.5 sm:p-4 border transition-all duration-500 cursor-pointer group shadow-[0_8px_32px_rgba(0,0,0,0.05)] relative overflow-hidden ${isDarkMode
+                  ? (statusFilter === stat.id || (stat.id === 'total' && !statusFilter)
+                    ? 'bg-white/[0.15] border-white/40 ring-2 ring-white/20'
+                    : 'bg-white/[0.01] border-white/5 hover:bg-white/[0.05] hover:border-white/20')
+                  : (statusFilter === stat.id || (stat.id === 'total' && !statusFilter)
+                    ? 'bg-white/[0.25] border-white/80 ring-2 ring-blue-500/20'
+                    : 'bg-white/[0.05] border-white/40 hover:bg-white/[0.15]')
+                  } ${stat.color === 'red' ? 'hover:shadow-red-500/5' :
+                    stat.color === 'orange' ? 'hover:shadow-orange-500/5' :
+                      stat.color === 'green' ? 'hover:shadow-green-500/5' : ''
+                  }`}
+                onClick={() => {
+                  if (stat.id === 'total') {
+                    setStatusFilter(null);
+                    setSelectedEmergency(null);
+                    setLocalFocusTrigger(prev => prev + 1); // Forzar re-render del mapa
+                  } else {
+                    setStatusFilter(statusFilter === stat.id ? null : stat.id);
+                    setSelectedEmergency(null);
+                    setLocalFocusTrigger(prev => prev + 1);
+                  }
+                }}
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
+                <div className="text-center">
+                  <p className={`text-[8px] sm:text-xs font-medium mb-0 sm:mb-1 transition-colors ${isDarkMode ? 'text-slate-300' : 'text-slate-500'
+                    } ${stat.color === 'red' ? 'group-hover:text-red-500' :
+                      stat.color === 'orange' ? 'group-hover:text-orange-500' :
+                        stat.color === 'green' ? 'group-hover:text-green-500' : 'group-hover:text-blue-500'
+                    }`}>
+                    {stat.label === 'Canceladas' ? (
+                      <>
+                        <span className="sm:hidden">Canc.</span>
+                        <span className="hidden sm:inline">Canceladas</span>
+                      </>
+                    ) : stat.label}
+                  </p>
+                  <p className={`text-sm sm:text-xl font-bold font-mono transition-transform group-hover:scale-105 ${stat.color === 'red' ? 'text-red-500' :
+                    stat.color === 'orange' ? 'text-orange-500' :
+                      stat.color === 'green' ? 'text-green-500' :
+                        (isDarkMode ? 'text-white' : 'text-slate-900')
+                    }`}>
+                    {stat.value}
+                  </p>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
         {/* Espaciador flexible para mantener panel al fondo */}
         <div className="flex-1 min-h-[20px]"></div>
@@ -627,7 +689,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         <div className={`mt-auto w-full backdrop-blur-md border border-b-0 rounded-t-[2rem] shadow-[0_-10px_40px_rgba(0,0,0,0.15)] flex flex-col overflow-hidden pointer-events-auto transition-all duration-700 ease-in-out relative ${isDarkMode
           ? 'bg-black/20 border-white/5'
           : 'bg-white/10 border-white/20'
-          } ${isPanelExpanded ? 'max-h-[300px] sm:max-h-[110px]' : 'max-h-[60px] sm:max-h-[48px]'}`}>
+          } ${isPanelExpanded ? 'max-h-[300px] sm:max-h-[110px]' : 'max-h-[60px] sm:max-h-[48px]'} ${isModalOpen ? 'translate-y-40' : 'translate-y-0'}`}>
 
           {/* Header del Panel */}
           <div
@@ -641,11 +703,13 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
               <div className="absolute inset-0 bg-red-500/5 animate-pulse pointer-events-none"></div>
             )}
 
-            <div className="flex items-center space-x-3 relative z-10 w-full lg:w-auto">
-              <span className="text-lg animate-pulse">🚨</span>
-              <span className="font-medium text-sm hidden sm:block">Alertas Activas</span>
-              <span className="bg-red-500/20 text-red-500 py-1 px-3 rounded-full text-[10px] font-bold border border-red-500/20 whitespace-nowrap">
-                {emergencies.filter(e => e.status === 'active' || e.status === 'attending').length} en curso
+            <div className="flex items-center space-x-4 relative z-10 w-full lg:w-auto">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-red-500 animate-ping"></div>
+                <span className="font-black text-[10px] uppercase tracking-[0.2em]">Live Feed</span>
+              </div>
+              <span className="bg-red-500/10 text-red-500 py-1 px-3 rounded-lg text-[10px] font-black border border-red-500/10 whitespace-nowrap">
+                {emergencies.filter(e => e.status === 'active' || e.status === 'attending').length} Alertas
               </span>
             </div>
 
@@ -687,8 +751,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
                       {/* Info Básica */}
                       <div className="flex items-center space-x-3 lg:mb-0 w-full lg:w-auto min-w-0">
-                        <span className={`text-sm p-0.5 rounded-md border shadow-inner hidden sm:block shrink-0 ${isDarkMode ? 'bg-black/30 border-white/10' : 'bg-slate-100 border-slate-200'
-                          }`}>
+                        <span className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${isDarkMode ? 'bg-black/40 border-white/5' : 'bg-slate-50 border-slate-200'}`}>
                           {getStatusIcon(emergency.status)}
                         </span>
                         <div className="flex items-center space-x-2 min-w-0 truncate">
