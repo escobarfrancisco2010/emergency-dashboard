@@ -1,0 +1,221 @@
+class NotificationService {
+  private audioContext: AudioContext | null = null;
+  private notificationSound: AudioBuffer | null = null;
+  private isNotificationEnabled = true;
+  private isSoundEnabled = true;
+  private isVisualEnabled = true;
+
+  constructor() {
+    this.initAudioContext();
+    this.requestNotificationPermission();
+  }
+
+  private async initAudioContext() {
+    try {
+      this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      await this.loadNotificationSound();
+    } catch (error) {
+      console.warn('No se pudo inicializar el contexto de audio:', error);
+    }
+  }
+
+  private async loadNotificationSound() {
+    try {
+      // Crear un tono de alerta simple
+      const sampleRate = this.audioContext!.sampleRate;
+      const duration = 0.5; // 500ms
+      const frequency = 800; // Hz
+      const frames = sampleRate * duration;
+
+      const buffer = this.audioContext!.createBuffer(1, frames, sampleRate);
+      const channelData = buffer.getChannelData(0);
+
+      for (let i = 0; i < frames; i++) {
+        channelData[i] = Math.sin(2 * Math.PI * frequency * i / sampleRate) * 0.3;
+      }
+
+      this.notificationSound = buffer;
+    } catch (error) {
+      console.warn('No se pudo cargar el sonido de notificación:', error);
+    }
+  }
+
+  private async requestNotificationPermission() {
+    if ('Notification' in window) {
+      if (Notification.permission === 'default') {
+        await Notification.requestPermission();
+      }
+    }
+  }
+
+  public async playNotificationSound() {
+    if (!this.isSoundEnabled || !this.audioContext || !this.notificationSound) {
+      return;
+    }
+
+    try {
+      const source = this.audioContext.createBufferSource();
+      source.buffer = this.notificationSound;
+      source.connect(this.audioContext.destination);
+      source.start(0);
+    } catch (error) {
+      console.warn('No se pudo reproducir el sonido de notificación:', error);
+    }
+  }
+
+  public showBrowserNotification(title: string, options: NotificationOptions = {}) {
+    if (!this.isNotificationEnabled || !('Notification' in window)) {
+      return;
+    }
+
+    if (Notification.permission === 'granted') {
+      const notification = new Notification(title, {
+        icon: '/favicon.ico',
+        badge: '/favicon.ico',
+        tag: 'emergency-alert',
+        requireInteraction: true,
+        ...options
+      });
+
+      // Auto-cerrar después de 10 segundos
+      setTimeout(() => {
+        notification.close();
+      }, 10000);
+
+      return notification;
+    }
+  }
+
+  public triggerVisualAlert() {
+    if (!this.isVisualEnabled) {
+      return;
+    }
+
+    // Crear un flash visual en la página
+    const flash = document.createElement('div');
+    flash.style.cssText = `
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(239, 68, 68, 0.3);
+      z-index: 9999;
+      pointer-events: none;
+      animation: emergency-flash 0.5s ease-out;
+    `;
+
+    // Agregar la animación CSS
+    if (!document.getElementById('emergency-flash-style')) {
+      const style = document.createElement('style');
+      style.id = 'emergency-flash-style';
+      style.textContent = `
+        @keyframes emergency-flash {
+          0% { opacity: 0; }
+          50% { opacity: 1; }
+          100% { opacity: 0; }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    document.body.appendChild(flash);
+
+    // Remover después de la animación
+    setTimeout(() => {
+      if (flash.parentNode) {
+        flash.parentNode.removeChild(flash);
+      }
+    }, 500);
+  }
+
+  public async notifyNewEmergency(emergency: any) {
+    const title = '🚨 NUEVA ALERTA DE EMERGENCIA';
+    const body = `Emergencia activada desde ${emergency.triggerType || 'app móvil'}`;
+
+    // La alerta sonora ahora se gestiona centralizadamente desde NotificationContext 
+    // para respetar el estado de Mute del usuario.
+    // await this.playNotificationSound();
+
+    // Flash visual
+    this.triggerVisualAlert();
+
+    // Notificación del navegador
+    this.showBrowserNotification(title, {
+      body: body,
+      data: emergency
+    });
+
+    // Reproducir sonido adicional después de 1 segundo (Desactivado por duplicidad)
+    /*
+    setTimeout(() => {
+      this.playNotificationSound();
+    }, 1000);
+    */
+  }
+
+  public async notifyLocationUpdate(emergency: any) {
+    const title = '📍 ACTUALIZACIÓN DE UBICACIÓN';
+    const body = `Nueva ubicación para emergencia ${emergency.id}`;
+
+    this.showBrowserNotification(title, {
+      body: body,
+      data: emergency
+    });
+  }
+
+  public async notifyEmergencyResolved(emergency: any) {
+    const title = '✅ EMERGENCIA RESUELTA';
+    const body = `Emergencia ${emergency.id} ha sido resuelta`;
+
+    this.showBrowserNotification(title, {
+      body: body,
+      data: emergency
+    });
+  }
+
+  // Métodos para configurar las notificaciones
+  public setSoundEnabled(enabled: boolean) {
+    this.isSoundEnabled = enabled;
+  }
+
+  public setVisualEnabled(enabled: boolean) {
+    this.isVisualEnabled = enabled;
+  }
+
+  public setNotificationEnabled(enabled: boolean) {
+    this.isNotificationEnabled = enabled;
+  }
+
+  public isSoundEnabledState(): boolean {
+    return this.isSoundEnabled;
+  }
+
+  public isVisualEnabledState(): boolean {
+    return this.isVisualEnabled;
+  }
+
+  public isNotificationEnabledState(): boolean {
+    return this.isNotificationEnabled;
+  }
+
+  public showSuccess(message: string) {
+    this.showBrowserNotification('✅ Éxito', {
+      body: message,
+      icon: '/favicon.ico',
+      tag: 'success-notification'
+    });
+  }
+
+  public showError(message: string) {
+    this.showBrowserNotification('❌ Error', {
+      body: message,
+      icon: '/favicon.ico',
+      tag: 'error-notification'
+    });
+  }
+}
+
+// Instancia singleton
+export const notificationService = new NotificationService();
+export default NotificationService;

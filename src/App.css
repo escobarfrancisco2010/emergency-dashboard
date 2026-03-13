@@ -1,0 +1,315 @@
+/* Estilos personalizados adicionales */
+@keyframes blob {
+  0% {
+    transform: translate(0px, 0px) scale(1);
+  }
+
+  33% {
+    transform: translate(30px, -50px) scale(1.1);
+  }
+
+  66% {
+    transform: translate(-20px, 20px) scale(0.9);
+  }
+
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+}
+
+.animate-blob {
+  animation: blob 7s infinite;
+}
+
+.animation-delay-2000 {
+  animation-delay: 2s;
+}
+
+.animation-delay-4000 {
+  animation-delay: 4s;
+}
+
+/* Global Scrollbar Reset & Styling - Ultra-fino y Transparente */
+*::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(155, 155, 155, 0.2);
+  border-radius: 20px;
+  transition: background 0.3s ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(155, 155, 155, 0.4);
+}
+
+/* Firefox Support */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(155, 155, 155, 0.2) transparent;
+}
+
+/* Clases específicas para mayor control (Ghost Glass Style) */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 7px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  /* Más sutil */
+  border-left: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0 10px 10px 0;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  /* Más sutil por defecto */
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Scrollbar ultra-fino para áreas de texto y paneles técnicos */
+textarea.custom-scrollbar::-webkit-scrollbar,
+.technical-scroll::-webkit-scrollbar {
+  width: 3px;
+}
+
+/* Utilidad para ocultar el scroll visualmente manteniendo la funcionalidad */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Animaciones para la Cronología de Alertas */
+.chronology-item {
+  transition: all 3.5s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.chronology-item-hidden {
+  opacity: 0;
+  transform: translateX(-15px);
+  filter: blur(4px);
+}
+
+.chronology-item-visible {
+  opacity: 1;
+  transform: translateX(0);
+  filter: blur(0);
+}
+
+/* Estilos para el mapa de emergencias */
+.emergency-map {
+  z-index: 1;
+}
+
+.emergency-map .leaflet-control-container {
+  filter: invert(0);
+}
+
+/* Tema dark para controles del mapa */
+.dark .emergency-map .leaflet-control-zoom a,
+.dark .emergency-map .leaflet-control-attribution {
+  background-color: #374151 !important;
+  color: #f3f4f6 !important;
+  border-color: #4b5563 !important;
+}
+
+.dark .emergency-map .leaflet-control-attribution a {
+  color: #60a5fa !important;
+}
+
+/* Estilos para popups del mapa */
+.emergency-popup .leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  padding: 0;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+.emergency-popup .leaflet-popup-content {
+  margin: 0;
+  padding: 0;
+}
+
+.emergency-popup .leaflet-popup-tip {
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+/* Marcadores personalizados */
+.custom-emergency-marker {
+  background: transparent !important;
+  border: none !important;
+}
+
+/* Animaciones para marcadores activos */
+@keyframes emergency-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.1);
+    opacity: 0.7;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.marker-active {
+  animation: emergency-pulse 2s infinite;
+}
+
+/* ======================================================
+   Ghost Glass: Dropdown / Select option theming
+   Forces native browser dropdowns to respect dark/light
+   ====================================================== */
+
+/* Dark mode: force dark color-scheme so browser options are dark */
+.dark select {
+  color-scheme: dark;
+}
+
+.dark select option {
+  background-color: rgb(15, 23, 42);
+  color: #cbd5e1;
+}
+
+/* Light mode: options go crisp white */
+select option {
+  background-color: #ffffff;
+  color: #1e293b;
+}
+
+/* Ghost Glass scrollbar in light mode */
+body:not(.dark) .custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.08);
+  border-radius: 4px;
+}
+
+body:not(.dark) .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 4px;
+}
+
+body:not(.dark) .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
+
+/* Animaciones para Notificaciones Toast */
+@keyframes slide-in-right {
+  0% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pulse-slow {
+
+  0%,
+  100% {
+    opacity: 0.05;
+  }
+
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes progress-bar {
+  0% {
+    width: 100%;
+  }
+
+  100% {
+    width: 0%;
+  }
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 2s infinite ease-in-out;
+}
+
+.animate-progress-bar {
+  animation: progress-bar 5s linear forwards;
+}
+
+/* Ghost Glass Technical Utilities */
+.technical-mesh {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@keyframes ghost-slide-in {
+  0% {
+    transform: translateX(120%) scale(0.9);
+    opacity: 0;
+    filter: blur(10px);
+  }
+
+  100% {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.animate-ghost-slide {
+  animation: ghost-slide-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes glass-shine {
+  0% {
+    transform: translateX(-100%) skewX(-15deg);
+  }
+
+  100% {
+    transform: translateX(200%) skewX(-15deg);
+  }
+}
+
+.animate-shine {
+  animation: glass-shine 3s infinite ease-in-out;
+}
