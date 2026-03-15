@@ -12,6 +12,7 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
     setActiveEmergencies,
     addActiveEmergency,
     updateActiveEmergency,
+    removeActiveEmergency,
   } = useEmergencyStore();
 
   const [isConnected, setIsConnected] = useState(webSocketService.isConnected());
@@ -65,16 +66,16 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
 
     const handleEmergencyResolved = (data: WebSocketMessage) => {
       if (data.emergency) {
-        updateActiveEmergency(data.emergency);
+        removeActiveEmergency(data.emergency.id);
         if (onEmergenciesUpdate) {
-          onEmergenciesUpdate([...emergenciesRef.current]);
+          onEmergenciesUpdate([...emergenciesRef.current.filter(e => e.id !== data.emergency?.id)]);
         }
       }
     };
 
     const handleEmergencyCancelled = (data: WebSocketMessage) => {
       if (data.emergency) {
-        updateActiveEmergency(data.emergency);
+        removeActiveEmergency(data.emergency.id);
       }
     };
 
@@ -102,6 +103,22 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
       }
     };
 
+    const handleReinforcementsRequest = (data: any) => {
+       const emergency = data.emergency;
+       if (emergency) {
+          updateActiveEmergency(emergency);
+          
+          notificationService.notifyReinforcements(emergency);
+          
+          addToast({
+             type: 'reinforcements',
+             title: 'SOLICITUD DE REFUERZOS',
+             message: `EL USUARIO ${emergency.userProfile?.name || 'EN RIESGO'} SOLICITA APOYO INMEDIATO.`,
+             emergency: emergency,
+          });
+       }
+    };
+
     // Registrar listeners
     webSocketService.on('connected', handleConnected);
     webSocketService.on('disconnected', handleDisconnected);
@@ -112,6 +129,7 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
     webSocketService.on('emergency_attended', handleEmergencyAttended);
     webSocketService.on('location_update', handleLocationUpdate);
     webSocketService.on('comment_added', handleCommentAdded);
+    webSocketService.on('mobile_reinforcements_request', handleReinforcementsRequest);
     webSocketService.on('new_notification', handleNewNotification);
 
     if (webSocketService.isConnected()) {
@@ -129,6 +147,7 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
       webSocketService.off('emergency_attended', handleEmergencyAttended);
       webSocketService.off('location_update', handleLocationUpdate);
       webSocketService.off('comment_added', handleCommentAdded);
+      webSocketService.off('mobile_reinforcements_request', handleReinforcementsRequest);
       webSocketService.off('new_notification', handleNewNotification);
     };
   }, [addToast, onEmergenciesUpdate, setActiveEmergencies, setNotificationsHistory, addActiveEmergency, updateActiveEmergency]);

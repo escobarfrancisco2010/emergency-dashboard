@@ -10,6 +10,8 @@ const SocketHandler = require('./backend/sockets/SocketHandler');
 const ReminderService = require('./backend/services/ReminderService');
 const emergencyRoutes = require('./backend/routes/EmergencyRoutes');
 const authRoutes = require('./backend/routes/AuthRoutes');
+const userRoutes = require('./backend/routes/UserRoutes'); // Added userRoutes import
+const analyticsRoutes = require('./backend/routes/AnalyticsRoutes');
 const authMiddleware = require('./backend/middleware/authMiddleware');
 const logger = require('./backend/services/LoggerService');
 const globalErrorHandler = require('./backend/middleware/errorMiddleware');
@@ -43,8 +45,6 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'build')));
-
 // Socket.io Setup
 const io = new Server(server, {
   cors: {
@@ -54,13 +54,22 @@ const io = new Server(server, {
   pingTimeout: 60000,
 });
 
+io.on('new_namespace', (namespace) => {
+  logger.info(`🔌 New namespace created: ${namespace.name}`);
+});
+
 // Initialize Handlers and Services
 const socketHandler = new SocketHandler(io);
 const reminderService = new ReminderService(socketHandler);
 
 // HTTP Routes
+app.get('/api/auth', authRoutes); // Fixed: should be app.use
 app.use('/api/auth', authRoutes);
-app.use('/api', authMiddleware, emergencyRoutes); // Protect all emergency routes
+app.use('/api/users', userRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.use('/api/emergencies', authMiddleware, emergencyRoutes);
+
+app.use(express.static(path.join(__dirname, 'build')));
 
 // Fallback to React app
 app.get('*', (req, res) => {

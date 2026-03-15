@@ -58,7 +58,19 @@ const NotificationBell: React.FC = () => {
     localStorage.setItem('notification-visual-enabled', newValue.toString());
   };
 
-  const handleNotificationToggle = () => {
+  const handleNotificationToggle = async () => {
+    if ('Notification' in window && Notification.permission !== 'granted') {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        addToast({
+          type: 'error',
+          title: 'PERMISO DENEGADO',
+          message: 'Debes habilitar las notificaciones en el navegador para recibir alertas fuera de la pestaña.'
+        });
+        return;
+      }
+    }
+    
     const newValue = !isNotificationEnabled;
     setIsNotificationEnabled(newValue);
     notificationService.setNotificationEnabled(newValue);
@@ -321,9 +333,24 @@ const NotificationBell: React.FC = () => {
                   </button>
                 </div>
 
-                {/* Estado de Permisos */}
-                <div className={`text-[10px] ${classes.textSecondary} text-center opacity-60`}>
-                  Navegador: {Notification.permission === 'granted' ? '✅ Concedido' : '⚠️ Pendiente'}
+                {/* Estado de Permisos y Botón de Activación */}
+                <div className={`border-t ${classes.borderPrimary} pt-4 flex flex-col items-center gap-3`}>
+                  <div className={`text-[10px] ${classes.textSecondary} text-center opacity-60`}>
+                    Estado del Navegador: {Notification.permission === 'granted' ? '✅ Concedido' : Notification.permission === 'denied' ? '❌ Bloqueado' : '⚠️ Pendiente'}
+                  </div>
+                  
+                  {Notification.permission !== 'granted' && (
+                    <button
+                      onClick={handleNotificationToggle}
+                      className={`w-full py-2 rounded-lg text-[10px] font-black tracking-widest transition-all ${isDarkMode ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30 hover:bg-orange-500/30' : 'bg-orange-100 text-orange-700 border border-orange-200 hover:bg-orange-200'}`}
+                    >
+                      HABILITAR ALERTAS DE ESCRITORIO
+                    </button>
+                  )}
+                  
+                  <div className={`text-[9px] ${classes.textSecondary} text-center opacity-40 leading-tight italic`}>
+                    * Necesario para ver alertas cuando el dashboard está minimizado.
+                  </div>
                 </div>
               </div>
             )}

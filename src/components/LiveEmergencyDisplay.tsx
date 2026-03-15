@@ -99,12 +99,20 @@ const TacticalOverlay = React.memo(({ emergency, isDarkMode, isMapInteracting }:
         </div>
         <div>
           <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1 opacity-40">Barrio / Zona</p>
-          <p className="text-[11px] font-bold uppercase tracking-wider">{emergency.location?.address?.neighborhood || 'Zona Operativa'}</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider">{emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood || 'Zona Operativa'}</p>
         </div>
       </div>
-      <div className="max-w-[380px]">
-        <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1.5 opacity-40">Ref. Exacta</p>
-        <p className="text-sm font-bold leading-tight uppercase tracking-tight">{emergency.location?.address?.full || 'Calle e/ Avda.'}</p>
+      <div className="flex gap-10">
+        <div className="max-w-[380px]">
+          <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1.5 opacity-40">Ref. Exacta</p>
+          <p className="text-sm font-bold leading-tight uppercase tracking-tight truncate">{emergency.location?.address?.full || 'Calle e/ Avda.'}</p>
+        </div>
+        {emergency.userProfile?.email && (
+          <div>
+            <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1 opacity-40">Correo Electrónico</p>
+            <p className="text-[11px] font-bold tracking-wider break-all">{emergency.userProfile.email}</p>
+          </div>
+        )}
       </div>
       <div className="space-y-4 pt-4 border-t border-white/5">
         <div className="flex gap-10">
@@ -210,7 +218,13 @@ const LiveFeedPanel = React.memo(({
                     <p className={`text-xs truncate ${isDarkMode ? 'text-slate-300' : 'text-slate-500'}`}>
                       <span className="font-medium">{emergency.userProfile?.name || 'Invitado'}</span>
                       <span className="mx-1 opacity-50">•</span>
-                      <span>{emergency.location?.address?.city || 'Localizando...'}</span>
+                      <span>{emergency.location?.address?.city || emergency.userProfile?.city || 'Localizando...'}</span>
+                      { (emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood) && (
+                        <>
+                          <span className="mx-1 opacity-30">•</span>
+                          <span>{emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood}</span>
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -279,7 +293,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   // Sincronización de enfoque hacia una emergencia específica (Foco Externo)
   useEffect(() => {
     if (contextFocusedId && emergencies.length > 0) {
-      const emergencyToFocus = emergencies.find(e => e.id === contextFocusedId);
+      const emergencyToFocus = emergencies.find((e: Emergency) => e.id === contextFocusedId);
       if (emergencyToFocus) {
         setSelectedEmergency(emergencyToFocus);
         setLocalFocusTrigger(prev => prev + 1);
@@ -291,6 +305,16 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       }
     }
   }, [contextFocusedId, focusTrigger, emergencies, setContextFocusedId]);
+
+  // Sincronizar selectedEmergency con los datos más recientes del store (actualización en tiempo real)
+  useEffect(() => {
+    if (selectedEmergency) {
+      const latest = emergencies.find((e: Emergency) => e.id === selectedEmergency.id);
+      if (latest && JSON.stringify(latest) !== JSON.stringify(selectedEmergency)) {
+        setSelectedEmergency(latest);
+      }
+    }
+  }, [emergencies, selectedEmergency]);
 
   const updateStats = useCallback((emergencyList: Emergency[]) => {
     setStats({
@@ -330,23 +354,26 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
     setIsQuietMode(true);
   }, [setIsQuietMode]);
 
-  const handleEmergencyAction = async (action: string, data: { emergencyId: string; notes?: string }) => {
+  const handleEmergencyAction = async (action: string, data: { emergencyId: string; notes?: string; status?: string; message?: string }) => {
     try {
       const payload = {
-        type: action,
+        type: action === 'attend' ? 'emergency_attend' : action === 'resolve' ? 'emergency_resolve' : action === 'cancel' ? 'emergency_cancel' : action === 'comment' ? 'emergency_comment' : action,
         emergencyId: data.emergencyId,
         operator: currentUser?.firstName || 'Sistema',
         notes: data.notes || '',
+        status: data.status,
+        message: data.message,
+        text: data.notes || '',
         timestamp: new Date().toISOString()
       };
 
       webSocketService.sendMessage(payload);
 
-      const actionLabels: Record<string, string> = { 'attend': 'Atendiendo', 'resolve': 'Resuelto', 'cancel': 'Cancelado' };
-      const statusLabels: Record<string, string> = { 'attend': 'EN PROCESO', 'resolve': 'FINALIZADO', 'cancel': 'ANULADO' };
-      const types: Record<string, 'success' | 'attending' | 'error' | 'info'> = { 'attend': 'attending', 'resolve': 'success', 'cancel': 'info' };
+      const actionLabels: Record<string, string> = { 'attend': 'Atendiendo', 'resolve': 'Resuelto', 'cancel': 'Cancelado', 'dashboard_response': 'Mensaje Enviado' };
+      const statusLabels: Record<string, string> = { 'attend': 'EN PROCESO', 'resolve': 'FINALIZADO', 'cancel': 'ANULADO', 'dashboard_response': data.status || 'INFORMADO' };
+      const types: Record<string, 'success' | 'attending' | 'error' | 'info'> = { 'attend': 'attending', 'resolve': 'success', 'cancel': 'info', 'dashboard_response': 'success' };
 
-      const emergencyObj = emergencies.find(e => e.id === data.emergencyId);
+      const emergencyObj = emergencies.find((e: Emergency) => e.id === data.emergencyId);
 
       addToast({
         type: types[action] || 'info',
@@ -363,7 +390,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
   const handleViewAllNewEmergencies = () => {
     if (newEmergencyCount > 0) {
-      const activeEmergency = emergencies.find(e => e.status === 'active' || e.status === 'attending');
+      const activeEmergency = emergencies.find((e: Emergency) => e.status === 'active' || e.status === 'attending');
       if (activeEmergency) {
         handleViewDetails(activeEmergency);
         setNewEmergencyCount(0);
@@ -387,7 +414,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         <EmergencyMap
           emergencies={isModalOpen && selectedEmergency
             ? [selectedEmergency]
-            : (statusFilter ? emergencies.filter(e => e.status === statusFilter) : emergencies)}
+            : (statusFilter ? emergencies.filter((e: Emergency) => e.status === statusFilter) : emergencies)}
           height="100%"
           onEmergencySelect={handleViewDetails}
           onManageEmergency={handleOpenActions}

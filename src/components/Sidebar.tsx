@@ -13,9 +13,13 @@ interface SidebarProps {
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setIsOpen }) => {
-    const { currentUser, logout, hasPermission } = useUser();
+    const { currentUser, logout, hasPermission, changePassword, isLoading } = useUser();
     const { isDarkMode } = useTheme();
     const [isCollapsed, setIsCollapsed] = useState(false);
+    const [showPasswordModal, setShowPasswordModal] = useState(false);
+    const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' });
+    const [error, setError] = useState<string | null>(null);
+    const [success, setSuccess] = useState(false);
 
     // Publica el ancho del sidebar como CSS var para que el modal pueda respetarlo
     useEffect(() => {
@@ -220,17 +224,153 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
                             <ConnectionStatus />
                         </div>
 
-                        {/* Logout action */}
-                        <button
-                            onClick={logout}
-                            className="w-full flex items-center justify-center space-x-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 px-4 py-2 rounded-lg transition-colors border border-red-500/20"
-                        >
-                            <span className="text-xl">⏻</span>
-                            <span className="font-medium text-sm">Cerrar Sesión</span>
-                        </button>
+                        {/* User Actions */}
+                        <div className="space-y-2 mb-4">
+                            <button
+                                onClick={() => {
+                                    setShowPasswordModal(true);
+                                    setError(null);
+                                    setSuccess(false);
+                                    setPasswords({ current: '', next: '', confirm: '' });
+                                }}
+                                className={`w-full flex items-center justify-center space-x-2 px-4 py-2 rounded-lg transition-colors border ${isDarkMode
+                                        ? 'bg-white/5 border-white/10 hover:bg-white/10 text-slate-300'
+                                        : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700'
+                                    }`}
+                            >
+                                <span className="text-lg">🔐</span>
+                                <span className="font-medium text-sm">Cambiar Contraseña</span>
+                            </button>
+
+                            <button
+                                onClick={logout}
+                                className="w-full flex items-center justify-center space-x-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 px-4 py-2 rounded-lg transition-colors border border-red-500/20"
+                            >
+                                <span className="text-xl">⏻</span>
+                                <span className="font-medium text-sm">Cerrar Sesión</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </aside>
+
+            {/* Modal de Cambio de Contraseña Personal */}
+            {showPasswordModal && (
+                <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4">
+                    <div
+                        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                        onClick={() => !isLoading && setShowPasswordModal(false)}
+                    ></div>
+                    <div className={`relative w-full max-w-sm backdrop-blur-3xl rounded-[2rem] p-8 border shadow-2xl animate-modal-enter ${isDarkMode ? 'bg-slate-900/90 border-white/10 text-white' : 'bg-white/90 border-slate-200 text-slate-900'}`}>
+                        <div className="flex items-center space-x-3 mb-6">
+                            <div className="p-3 rounded-2xl bg-blue-500/20 text-blue-500 font-bold text-xl">
+                                🔐
+                            </div>
+                            <div>
+                                <h2 className="text-xl font-bold">Cambiar Contraseña</h2>
+                                <p className="text-sm opacity-60">Actualiza tu clave de acceso</p>
+                            </div>
+                        </div>
+
+                        {success ? (
+                            <div className="text-center py-4">
+                                <div className="text-4xl mb-4">✅</div>
+                                <p className="text-green-500 font-bold mb-6">¡Contraseña actualizada!</p>
+                                <button
+                                    onClick={() => setShowPasswordModal(false)}
+                                    className="w-full px-6 py-3 rounded-xl font-semibold bg-blue-600 text-white"
+                                >
+                                    Entendido
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-xs font-bold uppercase tracking-wider opacity-50 mb-1 ml-1">Contraseña Actual</label>
+                                    <input
+                                        type="password"
+                                        value={passwords.current}
+                                        onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
+                                        className={`w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200'}`}
+                                        placeholder="••••••••"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-bold uppercase tracking-wider opacity-50 mb-1 ml-1">Nueva Contraseña</label>
+                                    <input
+                                        type="password"
+                                        value={passwords.next}
+                                        onChange={(e) => setPasswords({ ...passwords, next: e.target.value })}
+                                        className={`w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200'}`}
+                                        placeholder="Mínimo 6 caracteres"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-bold uppercase tracking-wider opacity-50 mb-1 ml-1">Confirmar Nueva</label>
+                                    <input
+                                        type="password"
+                                        value={passwords.confirm}
+                                        onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })}
+                                        className={`w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200'}`}
+                                        placeholder="••••••••"
+                                    />
+                                </div>
+
+                                {error && (
+                                    <p className="text-xs text-red-500 font-medium px-1 flex items-center space-x-1">
+                                        <span>⚠️</span>
+                                        <span>{error}</span>
+                                    </p>
+                                )}
+
+                                <div className="flex space-x-3 pt-4">
+                                    <button
+                                        onClick={() => setShowPasswordModal(false)}
+                                        disabled={isLoading}
+                                        className={`flex-1 px-4 py-3 rounded-xl font-semibold transition-all ${isDarkMode ? 'bg-white/5 hover:bg-white/10 border-white/10' : 'bg-slate-100 hover:bg-slate-200 border-slate-200'}`}
+                                    >
+                                        Cancelar
+                                    </button>
+                                    <button
+                                        onClick={async () => {
+                                            if (!passwords.current || !passwords.next) {
+                                                setError('Completa todos los campos');
+                                                return;
+                                            }
+                                            if (passwords.next.length < 6) {
+                                                setError('La nueva contraseña debe tener al menos 6 caracteres');
+                                                return;
+                                            }
+                                            if (passwords.next !== passwords.confirm) {
+                                                setError('Las nuevas contraseñas no coinciden');
+                                                return;
+                                            }
+                                            
+                                            setError(null);
+                                            try {
+                                                await changePassword(passwords.current, passwords.next);
+                                                setSuccess(true);
+                                            } catch (err: any) {
+                                                setError(err.message || 'Error al cambiar contraseña');
+                                            }
+                                        }}
+                                        disabled={isLoading}
+                                        className={`flex-[1.5] px-4 py-3 rounded-xl font-semibold bg-blue-600 text-white shadow-lg shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center`}
+                                    >
+                                        {isLoading ? (
+                                            <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                                        ) : (
+                                            'Actualizar'
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
         </>
     );
 };

@@ -42,7 +42,7 @@ interface EmergencyStore {
   fetchHistory: () => Promise<void>;
 }
 
-export const useEmergencyStore = create<EmergencyStore>((set, get) => ({
+export const useEmergencyStore = create<EmergencyStore>()((set: any, get: any) => ({
   activeEmergencies: [],
   historyEmergencies: [],
   pagination: {
@@ -62,36 +62,36 @@ export const useEmergencyStore = create<EmergencyStore>((set, get) => ({
   isLoading: false,
   focusedEmergencyId: null,
 
-  setActiveEmergencies: (emergencies) => set({ activeEmergencies: emergencies }),
+  setActiveEmergencies: (emergencies: Emergency[]) => set({ activeEmergencies: emergencies }),
   
-  addActiveEmergency: (emergency) => set((state) => ({ 
+  addActiveEmergency: (emergency: Emergency) => set((state: EmergencyStore) => ({ 
     activeEmergencies: [...state.activeEmergencies, emergency] 
   })),
 
-  updateActiveEmergency: (emergency) => set((state) => ({
-    activeEmergencies: state.activeEmergencies.map((e) => 
+  updateActiveEmergency: (emergency: Emergency) => set((state: EmergencyStore) => ({
+    activeEmergencies: state.activeEmergencies.map((e: Emergency) => 
       e.id === emergency.id ? { ...e, ...emergency } : e
     )
   })),
 
-  removeActiveEmergency: (id) => set((state) => ({
-    activeEmergencies: state.activeEmergencies.filter((e) => e.id !== id)
+  removeActiveEmergency: (id: string) => set((state: EmergencyStore) => ({
+    activeEmergencies: state.activeEmergencies.filter((e: Emergency) => e.id !== id)
   })),
 
-  setHistoryEmergencies: (emergencies) => set({ historyEmergencies: emergencies }),
+  setHistoryEmergencies: (emergencies: Emergency[]) => set({ historyEmergencies: emergencies }),
 
-  setPagination: (pagination) => set((state) => ({ 
+  setPagination: (pagination: Partial<PaginationState>) => set((state: EmergencyStore) => ({ 
     pagination: { ...state.pagination, ...pagination } 
   })),
 
-  setFilters: (filters) => set((state) => ({ 
+  setFilters: (filters: Partial<FilterOptions>) => set((state: EmergencyStore) => ({ 
     filters: { ...state.filters, ...filters },
     pagination: { ...state.pagination, page: 1 } // Reset to page 1 on filter change
   })),
 
-  setIsLoading: (isLoading) => set({ isLoading }),
+  setIsLoading: (isLoading: boolean) => set({ isLoading }),
 
-  setFocusedEmergencyId: (focusedEmergencyId) => set({ focusedEmergencyId }),
+  setFocusedEmergencyId: (focusedEmergencyId: string | null) => set({ focusedEmergencyId }),
 
   fetchHistory: async () => {
     const { pagination, filters } = get();

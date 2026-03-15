@@ -3,7 +3,7 @@ import { Emergency } from '../types';
 
 export interface ToastNotification {
     id: string;
-    type: 'emergency' | 'success' | 'error' | 'info' | 'attending' | 'resolved' | 'cancelled';
+    type: 'emergency' | 'success' | 'error' | 'info' | 'attending' | 'resolved' | 'cancelled' | 'reinforcements';
     title: string;
     message: string;
     emergency?: Emergency;

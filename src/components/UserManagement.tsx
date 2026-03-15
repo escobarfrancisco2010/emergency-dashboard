@@ -30,6 +30,8 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
     updateUser,
     deleteUser,
     toggleUserStatus,
+    changePassword,
+    resetUserPassword,
     hasPermission,
     isLoading
   } = useUser();
@@ -40,6 +42,8 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<UserRole | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [showPasswordModal, setShowPasswordModal] = useState<User | null>(null);
+  const [newPassword, setNewPassword] = useState('');
 
   const [formData, setFormData] = useState<UserFormData>({
     username: '',
@@ -88,10 +92,10 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
   // Filtrar usuarios
   const filteredUsers = users.filter(user => {
     const matchesSearch =
-      user.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchTerm.toLowerCase());
+      (user.firstName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (user.lastName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (user.username || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (user.email || '').toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesRole = roleFilter === 'all' || user.role === roleFilter;
     const matchesStatus = statusFilter === 'all' ||
@@ -100,6 +104,19 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
 
     return matchesSearch && matchesRole && matchesStatus;
   });
+
+  const handleResetPassword = async () => {
+    if (!showPasswordModal || !newPassword.trim()) return;
+
+    try {
+      await resetUserPassword(showPasswordModal.id, newPassword);
+      // Opcional: mostrar notificación de éxito
+      setShowPasswordModal(null);
+      setNewPassword('');
+    } catch (err) {
+      console.error('Error reseteando password:', err);
+    }
+  };
 
   const handleCreateUser = () => {
     setSelectedUser(null);
@@ -121,9 +138,9 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
     setSelectedUser(user);
     setFormData({
       username: user.username,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
+      email: user.email || '',
+      firstName: user.firstName || '',
+      lastName: user.lastName || '',
       role: user.role,
       phone: user.phone || '',
       department: user.department || '',
@@ -524,6 +541,22 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                                 )}
                               </span>
                               <span className="font-medium">{user.isActive ? 'Desactivar' : 'Activar'}</span>
+                            </button>
+                          )}
+
+                          {canEditUsers && (
+                            <button
+                              onClick={() => {
+                                setShowPasswordModal(user);
+                                setOpenActionMenuId(null);
+                                setMenuAnchorRect(null);
+                              }}
+                              className="w-full text-left px-4 py-2 text-sm flex items-center space-x-3 transition-colors text-white bg-purple-500 hover:bg-purple-600 rounded-xl mt-1"
+                            >
+                              <span className="text-base flex-shrink-0">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
+                              </span>
+                              <span className="font-medium">Reset Password</span>
                             </button>
                           )}
 
@@ -945,6 +978,68 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                   {isLoading ? 'Eliminando...' : 'Eliminar'}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Modal de Reset Password */}
+      {showPasswordModal && ReactDOM.createPortal(
+        <div className="fixed inset-0 z-[1060] flex items-center justify-center p-4" style={{ top: 0 }}>
+          <div 
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={() => {
+              setShowPasswordModal(null);
+              setNewPassword('');
+            }}
+          ></div>
+          <div className={`relative backdrop-blur-3xl rounded-3xl p-8 w-full max-w-md shadow-2xl border animate-modal-enter ${isDarkMode ? 'bg-slate-900/90 border-white/10 text-white' : 'bg-white/90 border-slate-200 text-slate-900'}`}>
+            <div className="flex items-center space-x-3 mb-6">
+              <div className="p-3 rounded-2xl bg-purple-500/20 text-purple-500">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
+              </div>
+              <div>
+                <h2 className="text-xl font-bold">Resetear Contraseña</h2>
+                <p className="text-sm opacity-60">Para @{showPasswordModal.username}</p>
+              </div>
+            </div>
+
+            <div className="space-y-4 mb-8">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider opacity-50 mb-2 ml-1">Nueva Contraseña</label>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  autoFocus
+                  placeholder="Mínimo 6 caracteres"
+                  className={`w-full px-4 py-3 rounded-xl border focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200'}`}
+                />
+              </div>
+            </div>
+
+            <div className="flex space-x-3">
+              <button
+                onClick={() => {
+                  setShowPasswordModal(null);
+                  setNewPassword('');
+                }}
+                className={`flex-1 px-6 py-3 rounded-xl font-semibold transition-all ${isDarkMode ? 'bg-white/5 hover:bg-white/10 border-white/10' : 'bg-slate-100 hover:bg-slate-200 border-slate-200'}`}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleResetPassword}
+                disabled={!newPassword.trim() || newPassword.length < 6 || isLoading}
+                className={`flex-1 px-6 py-3 rounded-xl font-semibold bg-gradient-to-r from-purple-500 to-blue-600 text-white shadow-lg shadow-purple-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 disabled:scale-100 flex items-center justify-center`}
+              >
+                {isLoading ? (
+                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                ) : (
+                  'Confirmar Reset'
+                )}
+              </button>
             </div>
           </div>
         </div>,

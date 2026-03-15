@@ -19,9 +19,9 @@ export interface Role {
 export interface User {
   id: string;
   username: string;
-  email: string;
-  firstName: string;
-  lastName: string;
+  email?: string;
+  firstName?: string;
+  lastName?: string;
   role: UserRole;
   avatar?: string;
   isActive: boolean;

@@ -73,6 +73,7 @@ export interface Emergency {
   attendingAt?: string;
   assignedOperator?: string;
   comments?: EmergencyComment[];
+  needsReinforcements?: boolean;
 }
 
 export interface WebSocketMessage {
@@ -89,6 +90,7 @@ export interface WebSocketMessage {
   timestamp?: string;
   notes?: string;
   reason?: string;
+  status?: 'active' | 'resolved' | 'cancelled' | 'attending';
 }
 
 export interface AuthUser {

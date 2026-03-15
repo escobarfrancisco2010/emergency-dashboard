@@ -379,6 +379,20 @@ class EmergencyModel {
       comments: row.comments ? JSON.parse(row.comments) : []
     };
   }
+
+  static deleteAll() {
+    return new Promise((resolve, reject) => {
+      db.serialize(() => {
+        db.run('DELETE FROM location_history', (err) => {
+          if (err) return reject(err);
+        });
+        db.run('DELETE FROM emergencies', (err) => {
+          if (err) reject(err);
+          else resolve(true);
+        });
+      });
+    });
+  }
 }
 
 module.exports = EmergencyModel;

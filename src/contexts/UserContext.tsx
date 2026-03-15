@@ -17,6 +17,8 @@ interface UserContextType {
   updateUser: (userId: string, userData: Partial<User>) => Promise<User>;
   deleteUser: (userId: string) => Promise<boolean>;
   toggleUserStatus: (userId: string) => Promise<User>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
+  resetUserPassword: (userId: string, newPassword: string) => Promise<boolean>;
   
   // Funciones de permisos
   hasPermission: (permission: string) => boolean;
@@ -33,84 +35,30 @@ interface UserContextType {
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
-// Datos de ejemplo para el sistema
-const SAMPLE_USERS: User[] = [
-  {
-    id: '1',
-    username: 'admin',
-    email: 'admin@emergency.com',
-    firstName: 'Administrador',
-    lastName: 'Sistema',
-    role: 'admin',
-    avatar: '👑',
-    isActive: true,
-    lastLogin: new Date().toISOString(),
-    createdAt: '2024-01-01T00:00:00.000Z',
-    updatedAt: new Date().toISOString(),
-    phone: '+595991234567',
-    department: 'TI'
-  },
-  {
-    id: '2',
-    username: 'supervisor1',
-    email: 'supervisor@emergency.com',
-    firstName: 'María',
-    lastName: 'González',
-    role: 'supervisor',
-    avatar: '👩‍💼',
-    isActive: true,
-    lastLogin: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-    createdAt: '2024-01-15T00:00:00.000Z',
-    updatedAt: new Date().toISOString(),
-    phone: '+595991234568',
-    department: 'Operaciones'
-  },
-  {
-    id: '3',
-    username: 'operator1',
-    email: 'operator1@emergency.com',
-    firstName: 'Carlos',
-    lastName: 'Rodríguez',
-    role: 'operator',
-    avatar: '👨‍💻',
-    isActive: true,
-    lastLogin: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-    createdAt: '2024-02-01T00:00:00.000Z',
-    updatedAt: new Date().toISOString(),
-    phone: '+595991234569',
-    department: 'Operaciones'
-  },
-  {
-    id: '4',
-    username: 'operator2',
-    email: 'operator2@emergency.com',
-    firstName: 'Ana',
-    lastName: 'Martínez',
-    role: 'operator',
-    avatar: '👩‍💻',
-    isActive: true,
-    lastLogin: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
-    createdAt: '2024-02-15T00:00:00.000Z',
-    updatedAt: new Date().toISOString(),
-    phone: '+595991234570',
-    department: 'Operaciones'
-  },
-  {
-    id: '5',
-    username: 'viewer1',
-    email: 'viewer@emergency.com',
-    firstName: 'Luis',
-    lastName: 'Fernández',
-    role: 'viewer',
-    avatar: '👁️',
-    isActive: false,
-    lastLogin: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-    createdAt: '2024-03-01T00:00:00.000Z',
-    updatedAt: new Date().toISOString(),
-    phone: '+595991234571',
-    department: 'Monitoreo'
-  }
-];
+const fetchUsers = async () => {
+    try {
+      const response = await fetch('/api/users/', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        }
+      });
+      const data = await response.json();
+      if (data.success) {
+        // Normalizar usuarios para asegurar campos obligatorios en la UI
+        return data.data.map((u: any) => ({
+          ...u,
+          firstName: u.firstName || u.username || 'Usuario',
+          lastName: u.lastName || '',
+          email: u.email || `${u.username || 'user'}@emergency.com`,
+          isActive: u.isActive !== undefined ? u.isActive : true
+        }));
+      }
+      return [];
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      return [];
+    }
+  };
 
 interface UserProviderProps {
   children: ReactNode;
@@ -119,7 +67,7 @@ interface UserProviderProps {
 export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [userSession, setUserSession] = useState<UserSession | null>(null);
-  const [users, setUsers] = useState<User[]>(SAMPLE_USERS);
+  const [users, setUsers] = useState<User[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -215,6 +163,9 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
           setUserSession(session);
           setCurrentUser(user);
           logAction('session_restored', 'authentication', 'Sesión restaurada desde localStorage');
+          
+          // Cargar usuarios reales
+          fetchUsers().then(fetchedUsers => setUsers(fetchedUsers));
         } else {
           // Sesión expirada
           localStorage.removeItem('userSession');
@@ -300,6 +251,10 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
 
       logAction('user_login', 'authentication', 'Inicio de sesión exitoso');
       
+      // Cargar lista de usuarios tras login exitoso
+      const fetchedUsers = await fetchUsers();
+      setUsers(fetchedUsers);
+      
       return true;
     } catch (error) {
       console.error('Error en login:', error);
@@ -327,13 +282,22 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     setIsLoading(true);
     
     try {
-      const newUser: User = {
-        ...userData,
-        id: `user_${Date.now()}`,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
+      const response = await fetch('/api/users/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        },
+        body: JSON.stringify({
+          ...userData,
+          password: 'password123' // Contraseña por defecto para nuevos usuarios
+        })
+      });
 
+      const data = await response.json();
+      if (!data.success) throw new Error(data.error || 'Error al crear usuario');
+
+      const newUser = data.data;
       setUsers(prev => [...prev, newUser]);
       logAction('user_created', 'users', `Usuario creado: ${newUser.username} (${newUser.role})`);
       
@@ -347,12 +311,19 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     setIsLoading(true);
     
     try {
-      const updatedUser = {
-        ...users.find(u => u.id === userId)!,
-        ...userData,
-        updatedAt: new Date().toISOString()
-      };
+      const response = await fetch(`/api/users/${userId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        },
+        body: JSON.stringify(userData)
+      });
 
+      const data = await response.json();
+      if (!data.success) throw new Error(data.error || 'Error al actualizar usuario');
+
+      const updatedUser = data.data;
       setUsers(prev => prev.map(u => u.id === userId ? updatedUser : u));
       logAction('user_updated', 'users', `Usuario actualizado: ${updatedUser.username}`);
       
@@ -366,11 +337,18 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     setIsLoading(true);
     
     try {
-      const user = users.find(u => u.id === userId);
-      if (!user) return false;
+      const response = await fetch(`/api/users/${userId}/`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        }
+      });
+
+      const data = await response.json();
+      if (!data.success) throw new Error(data.error || 'Error al eliminar usuario');
 
       setUsers(prev => prev.filter(u => u.id !== userId));
-      logAction('user_deleted', 'users', `Usuario eliminado: ${user.username}`);
+      logAction('user_deleted', 'users', `Usuario eliminado ID: ${userId}`);
       
       return true;
     } finally {
@@ -386,6 +364,50 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     logAction('user_status_changed', 'users', `Estado de usuario cambiado: ${updatedUser.username} - ${updatedUser.isActive ? 'Activo' : 'Inactivo'}`);
     
     return updatedUser;
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string): Promise<boolean> => {
+    setIsLoading(true);
+    try {
+      const response = await fetch('/api/users/change-password/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        },
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+
+      const data = await response.json();
+      if (!data.success) throw new Error(data.error || 'Error al cambiar contraseña');
+      
+      logAction('password_changed', 'security', 'Usuario cambió su propia contraseña');
+      return true;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const resetUserPassword = async (userId: string, newPassword: string): Promise<boolean> => {
+    setIsLoading(true);
+    try {
+      const response = await fetch(`/api/users/${userId}/reset-password/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        },
+        body: JSON.stringify({ newPassword })
+      });
+
+      const data = await response.json();
+      if (!data.success) throw new Error(data.error || 'Error al resetear contraseña');
+      
+      logAction('password_reset', 'security', `Administrador reseteó contraseña de usuario ID: ${userId}`);
+      return true;
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const hasPermissionCheck = (permission: string): boolean => {
@@ -444,6 +466,8 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     canAccess,
     logAction,
     getAuditLogs,
+    changePassword,
+    resetUserPassword,
     isLoading,
     error
   };

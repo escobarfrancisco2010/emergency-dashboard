@@ -166,7 +166,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                 <p className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Activas</p>
                 <p className="text-3xl font-black text-red-500">
                   {/* Note: This is now a rough estimate or we could add specific stats to store */}
-                  {filteredEmergencies.filter(e => e.status === 'active' || e.status === 'attending').length}
+                  {filteredEmergencies.filter((e: Emergency) => e.status === 'active' || e.status === 'attending').length}
                 </p>
               </div>
               <div className="text-4xl opacity-20 group-hover:opacity-40 transition-opacity">🚨</div>
@@ -180,7 +180,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
               <div>
                 <p className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Resueltas</p>
                 <p className="text-3xl font-black text-green-500">
-                  {filteredEmergencies.filter(e => e.status === 'resolved').length}
+                  {filteredEmergencies.filter((e: Emergency) => e.status === 'resolved').length}
                 </p>
               </div>
               <div className="text-4xl opacity-20 group-hover:opacity-40 transition-opacity">✅</div>
@@ -194,7 +194,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
               <div>
                 <p className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Hoy</p>
                 <p className="text-3xl font-black text-blue-500">
-                  {filteredEmergencies.filter(e => {
+                  {filteredEmergencies.filter((e: Emergency) => {
                     const date = new Date(e.activatedAt);
                     const today = new Date();
                     return date.toDateString() === today.toDateString();
@@ -221,7 +221,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
               <input
                 type="text"
                 value={filters.searchTerm}
-                onChange={(e) => handleFilterChange('searchTerm', e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleFilterChange('searchTerm', e.target.value)}
                 placeholder="ID, tipo, usuario, teléfono..."
                 className={`w-full p-3 rounded-xl backdrop-blur-md border ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-white/60 border-slate-200'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500`}
               />
@@ -234,7 +234,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
               </label>
               <select
                 value={filters.status}
-                onChange={(e) => handleFilterChange('status', e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleFilterChange('status', e.target.value)}
                 className={`w-full p-3 rounded-xl backdrop-blur-md border ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-white/60 border-slate-200'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500`}
               >
                 <option value="all">Todos los estados</option>
@@ -253,7 +253,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
               <input
                 type="date"
                 value={filters.startDate}
-                onChange={(e) => handleFilterChange('startDate', e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleFilterChange('startDate', e.target.value)}
                 className={`w-full p-3 rounded-xl backdrop-blur-md border ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-white/60 border-slate-200'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500`}
               />
             </div>
@@ -266,7 +266,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
               <input
                 type="date"
                 value={filters.endDate}
-                onChange={(e) => handleFilterChange('endDate', e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleFilterChange('endDate', e.target.value)}
                 className={`w-full p-3 rounded-xl backdrop-blur-md border ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-white/60 border-slate-200'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500`}
               />
             </div>
@@ -316,7 +316,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
           <div className="flex-1">
             {filteredEmergencies.length > 0 ? (
               <div className={`divide-y ${isDarkMode ? 'divide-white/10' : 'divide-slate-200'}`}>
-                {filteredEmergencies.map((emergency) => (
+                {filteredEmergencies.map((emergency: Emergency) => (
                   <div
                     key={emergency.id}
                     className={`p-6 sm:p-8 transition-all cursor-pointer group ${isDarkMode ? 'hover:bg-white/[0.03]' : 'hover:bg-white/40'}`}
@@ -359,6 +359,23 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                                   CI: {emergency.userProfile.documentNumber}
                                 </span>
                               )}
+                              {emergency.userProfile?.email && (
+                                <span className={`text-[10px] font-medium px-2 py-0.5 rounded break-all border ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/5' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
+                                  ✉️ {emergency.userProfile.email}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap gap-2 mt-2">
+                              {(emergency.location?.address?.city || emergency.userProfile?.city) && (
+                                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${isDarkMode ? 'bg-slate-900 text-blue-400' : 'bg-blue-50 text-blue-700'}`}>
+                                  🏙️ {emergency.location?.address?.city || emergency.userProfile?.city}
+                                </span>
+                              )}
+                              {(emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood) && (
+                                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${isDarkMode ? 'bg-slate-900 text-slate-400' : 'bg-slate-100 text-slate-600'}`}>
+                                  📍 {emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood}
+                                </span>
+                              )}
                             </div>
                             <p className={`text-sm mt-2 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'} line-clamp-1`}>
                               {formatAddress(emergency.location?.address) || (emergency.location?.latitude ? `Lat: ${emergency.location.latitude.toFixed(4)}, Lon: ${emergency.location.longitude.toFixed(4)}` : 'Sin dirección registrada')}
@@ -380,7 +397,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                           <span className={`text-xs ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>ID: {emergency.id}</span>
                         </div>
                         <button
-                          onClick={(e) => {
+                          onClick={(e: React.MouseEvent) => {
                             e.stopPropagation();
                             handleViewDetails(emergency);
                           }}

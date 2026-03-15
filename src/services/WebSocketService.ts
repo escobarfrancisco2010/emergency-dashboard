@@ -17,8 +17,10 @@ class WebSocketService {
   }
 
   public setToken(token: string) {
+    console.log('🔑 WebSocketService: Nuevo token recibido');
     this.token = token;
     localStorage.setItem('authToken', token);
+    this.reconnect();
   }
 
   public clearToken() {
@@ -38,6 +40,7 @@ class WebSocketService {
     }
 
     this.isConnecting = true;
+    console.log('🔌 WebSocketService: Iniciando proceso de conexión...');
 
     try {
       // Usar URL absoluta para desarrollo para evitar problemas con el proxy de socket.io
@@ -49,11 +52,12 @@ class WebSocketService {
         reconnection: true,
         reconnectionAttempts: 10,
         reconnectionDelay: 2000,
-        // Eliminamos el transporte forzado para permitir polling -> upgrade automático
         auth: {
           token: this.token
         }
       });
+
+      console.log('🔌 Socket instancia creada, esperando eventos...');
 
       this.socket.on('connect', () => {
         console.log('🔌 Socket.io conectado al servidor de emergencias');
@@ -72,7 +76,12 @@ class WebSocketService {
       });
 
       this.socket.on('connect_error', (error) => {
-        console.error('❌ Error en conexión Socket.io:', error);
+        console.error('❌ Error detallado en conexión Socket.io:', {
+          message: error.message,
+          name: error.name,
+          stack: error.stack,
+          context: 'dashboard_namespace'
+        });
         this.isConnecting = false;
       });
 
@@ -171,6 +180,21 @@ class WebSocketService {
         this.emit('emergency_cancelled', mobileCancelled);
         break;
 
+      case 'mobile_reinforcements_request':
+        this.emit('mobile_reinforcements_request', data);
+        break;
+
+      case 'emergency_status_update':
+        this.emit('emergency_status_update', data);
+        // También emitir como actualización general para components que escuchan location_update
+        if (data.emergencyId) {
+          this.emit('location_update', {
+             type: 'location_update',
+             emergency: { id: data.emergencyId, status: data.status }
+          });
+        }
+        break;
+
       case 'emergency_attended':
         this.emit('emergency_attended', data);
         break;
@@ -229,6 +253,7 @@ class WebSocketService {
       this.socket.disconnect();
       this.socket = null;
     }
+    this.isConnecting = false;
   }
 
   public reconnect() {

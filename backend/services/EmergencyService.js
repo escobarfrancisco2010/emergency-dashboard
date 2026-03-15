@@ -1,4 +1,5 @@
-const EmergencyModel = require('../models/EmergencyModel');
+const FirebaseModel = require('../models/FirebaseModel');
+const EmergencyModel = require('../models/EmergencyModel'); // Mantener temporalmente para compatibilidad si es necesario
 
 class EmergencyService {
   constructor() {
@@ -12,14 +13,23 @@ class EmergencyService {
 
   async loadActiveEmergenciesFromDB() {
     try {
-      const emergencies = await EmergencyModel.getActive();
+      const emergencies = await FirebaseModel.getActiveEmergencies();
       this.activeEmergencies.clear();
       emergencies.forEach(emergency => {
         this.activeEmergencies.set(emergency.id, emergency);
       });
-      console.log(`✅ Loaded ${this.activeEmergencies.size} active emergencies from DB`);
+      console.log(`🔥 Loaded ${this.activeEmergencies.size} active emergencies from Firestore`);
     } catch (error) {
-      console.error('❌ Error loading active emergencies:', error);
+      console.error('❌ Error loading active emergencies from Firestore:', error);
+      // Fallback a SQLite si Firestore falla (opcional, pero mejor cargar de SQLite si hay datos)
+      try {
+        const sqlEmergencies = await EmergencyModel.getActive();
+        sqlEmergencies.forEach(emergency => {
+          if (!this.activeEmergencies.has(emergency.id)) {
+            this.activeEmergencies.set(emergency.id, emergency);
+          }
+        });
+      } catch (sqlErr) {}
     }
   }
 
@@ -41,7 +51,10 @@ class EmergencyService {
       originalTimestamp: data.originalTimestamp
     };
 
-    await EmergencyModel.create(emergency);
+    await FirebaseModel.saveEmergency(emergency);
+    // Backup opcional en SQLite
+    try { await EmergencyModel.create(emergency); } catch(e) {}
+    
     this.activeEmergencies.set(emergencyId, emergency);
     return emergency;
   }
@@ -53,8 +66,13 @@ class EmergencyService {
     emergency.location = location;
     emergency.lastLocationUpdate = new Date().toISOString();
 
-    await EmergencyModel.saveLocationHistory(emergencyId, location);
-    await EmergencyModel.update(emergency);
+    await FirebaseModel.saveEmergency(emergency);
+    // Backup opcional en SQLite
+    try { 
+      await EmergencyModel.saveLocationHistory(emergencyId, location);
+      await EmergencyModel.update(emergency); 
+    } catch(e) {}
+    
     return emergency;
   }
 
@@ -66,7 +84,14 @@ class EmergencyService {
     emergency.resolvedAt = new Date().toISOString();
     emergency.resolutionNotes = notes || '';
 
-    await EmergencyModel.update(emergency);
+    await FirebaseModel.updateStatus(emergencyId, 'resolved', {
+      resolvedAt: emergency.resolvedAt,
+      resolutionNotes: emergency.resolutionNotes
+    });
+    
+    // Backup opcional en SQLite
+    try { await EmergencyModel.update(emergency); } catch(e) {}
+    
     this.activeEmergencies.delete(emergencyId);
     return emergency;
   }
@@ -79,7 +104,14 @@ class EmergencyService {
     emergency.cancelledAt = new Date().toISOString();
     emergency.cancellationReason = notes || '';
 
-    await EmergencyModel.update(emergency);
+    await FirebaseModel.updateStatus(emergencyId, 'cancelled', {
+      cancelledAt: emergency.cancelledAt,
+      cancellationReason: emergency.cancellationReason
+    });
+    
+    // Backup opcional en SQLite
+    try { await EmergencyModel.update(emergency); } catch(e) {}
+    
     this.activeEmergencies.delete(emergencyId);
     return emergency;
   }
@@ -93,7 +125,15 @@ class EmergencyService {
     emergency.attendanceNotes = notes || '';
     emergency.assignedOperator = operator || '';
 
-    await EmergencyModel.update(emergency);
+    await FirebaseModel.updateStatus(emergencyId, 'attending', {
+      attendingAt: emergency.attendingAt,
+      attendanceNotes: emergency.attendanceNotes,
+      assignedOperator: emergency.assignedOperator
+    });
+    
+    // Backup opcional en SQLite
+    try { await EmergencyModel.update(emergency); } catch(e) {}
+    
     return emergency;
   }
 
@@ -105,7 +145,10 @@ class EmergencyService {
     emergency.assignmentNotes = notes || '';
     emergency.assignedAt = new Date().toISOString();
 
-    await EmergencyModel.update(emergency);
+    await FirebaseModel.saveEmergency(emergency);
+    // Backup opcional en SQLite
+    try { await EmergencyModel.update(emergency); } catch(e) {}
+    
     return emergency;
   }
 
@@ -125,7 +168,36 @@ class EmergencyService {
     };
     emergency.comments.push(newComment);
 
-    await EmergencyModel.update(emergency);
+    await FirebaseModel.saveEmergency(emergency);
+    // Backup opcional en SQLite
+    try { await EmergencyModel.update(emergency); } catch(e) {}
+    
+    return { emergency, newComment };
+  }
+
+  async requestReinforcements(emergencyId, source, message) {
+    let emergency = this.activeEmergencies.get(emergencyId);
+    if (!emergency) {
+      emergency = await FirebaseModel.getById(emergencyId);
+    }
+
+    if (!emergency) return null;
+
+    emergency.needsReinforcements = true;
+    
+    // También añadir como comentario para la cronología
+    if (!emergency.comments) emergency.comments = [];
+    const newComment = {
+      text: `🚨 REFUERZOS: ${message || 'Solicitud de refuerzos desde dispositivo.'}`,
+      operator: source || 'Sistema',
+      timestamp: new Date().toISOString()
+    };
+    emergency.comments.push(newComment);
+
+    await FirebaseModel.saveEmergency(emergency);
+    // Backup opcional en SQLite
+    try { await EmergencyModel.update(emergency); } catch(e) {}
+    
     return { emergency, newComment };
   }
 

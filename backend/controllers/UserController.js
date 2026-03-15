@@ -1,0 +1,139 @@
+const AdminModel = require('../models/AdminModel');
+const catchAsync = require('../utils/catchAsync');
+const AppError = require('../utils/AppError');
+const bcrypt = require('bcryptjs');
+
+class UserController {
+  static getAllUsers = catchAsync(async (req, res, next) => {
+    const users = await AdminModel.getAll();
+    
+    // Quitar contraseñas por seguridad
+    const safeUsers = users.map(user => {
+      const { password, ...safeUser } = user;
+      return safeUser;
+    });
+
+    res.json({
+      success: true,
+      results: safeUsers.length,
+      data: safeUsers
+    });
+  });
+
+  static createUser = catchAsync(async (req, res, next) => {
+    const { username, password, role, firstName, lastName, email, phone, department } = req.body;
+
+    if (!username || !password) {
+      return next(new AppError('Username y contraseña son obligatorios', 400));
+    }
+
+    const existing = await AdminModel.findByUsername(username);
+    if (existing) {
+      return next(new AppError('El nombre de usuario ya existe', 400));
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const userId = await AdminModel.create(username, hashedPassword, role || 'admin');
+    
+    // Guardar metadatos adicionales en el documento del usuario
+    await AdminModel.update(userId, {
+      firstName: firstName || '',
+      lastName: lastName || '',
+      email: email || '',
+      phone: phone || '',
+      department: department || '',
+      isActive: true,
+      avatar: role === 'admin' ? '👑' : '👨‍💻'
+    });
+
+    res.status(201).json({
+      success: true,
+      data: { id: userId, username, role: role || 'admin' }
+    });
+  });
+
+  static updateUser = catchAsync(async (req, res, next) => {
+    const { id } = req.params;
+    const data = req.body;
+
+    // No permitir cambiar la contraseña por aquí por ahora
+    delete data.password;
+
+    const updatedUser = await AdminModel.update(id, data);
+
+    res.json({
+      success: true,
+      data: updatedUser
+    });
+  });
+
+  static deleteUser = catchAsync(async (req, res, next) => {
+    const { id } = req.params;
+    
+    // No permitir que un usuario se borre a sí mismo (opcional pero recomendado)
+    if (id === req.user.id) {
+      return next(new AppError('No puedes eliminar tu propia cuenta', 400));
+    }
+
+    await AdminModel.delete(id);
+
+    res.json({
+      success: true,
+      message: 'Usuario eliminado exitosamente'
+    });
+  });
+
+  /**
+   * Cambiar contraseña del usuario actual
+   */
+  static changePassword = catchAsync(async (req, res, next) => {
+    const { currentPassword, newPassword } = req.body;
+    const userId = req.user.id;
+
+    if (!currentPassword || !newPassword) {
+      return next(new AppError('Contraseña actual y nueva son obligatorias', 400));
+    }
+
+    const user = await AdminModel.findById(userId);
+    if (!user) {
+      return next(new AppError('Usuario no encontrado', 404));
+    }
+
+    // Verificar contraseña actual
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return next(new AppError('La contraseña actual es incorrecta', 401));
+    }
+
+    // Hashear y actualizar nueva contraseña
+    const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+    await AdminModel.update(userId, { password: hashedNewPassword });
+
+    res.json({
+      success: true,
+      message: 'Contraseña actualizada exitosamente'
+    });
+  });
+
+  /**
+   * Resetear contraseña de cualquier usuario (Solo Admin)
+   */
+  static resetPassword = catchAsync(async (req, res, next) => {
+    const { id } = req.params;
+    const { newPassword } = req.body;
+
+    if (!newPassword) {
+      return next(new AppError('La nueva contraseña es obligatoria', 400));
+    }
+
+    const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+    await AdminModel.update(id, { password: hashedNewPassword });
+
+    res.json({
+      success: true,
+      message: 'Contraseña reseteada exitosamente'
+    });
+  });
+}
+
+module.exports = UserController;

@@ -72,8 +72,10 @@ class NotificationService {
       const notification = new Notification(title, {
         icon: '/favicon.ico',
         badge: '/favicon.ico',
-        tag: 'emergency-alert',
+        tag: options.tag || 'emergency-alert',
         requireInteraction: true,
+        silent: false,
+        vibrate: [200, 100, 200],
         ...options
       });
 
@@ -213,6 +215,53 @@ class NotificationService {
       icon: '/favicon.ico',
       tag: 'error-notification'
     });
+  }
+
+  public async notifyReinforcements(emergency: any) {
+    const title = '📢 SOLICITUD DE REFUERZOS';
+    const body = `Detección de solicitud de refuerzos para la emergencia ${emergency.id.split('-')[0]}`;
+
+    // Flash visual especial (más intenso)
+    this.triggerReinforcementsAlert();
+
+    // Notificación del navegador
+    this.showBrowserNotification(title, {
+      body: body,
+      data: emergency,
+      tag: 'reinforcements-alert',
+      requireInteraction: true
+    });
+  }
+
+  public triggerReinforcementsAlert() {
+    if (!this.isVisualEnabled) return;
+
+    // Crear múltiples flashes alternados
+    let count = 0;
+    const colors = ['rgba(6, 182, 212, 0.5)', 'rgba(239, 68, 68, 0.5)']; // Cian y Rojo
+    
+    const interval = setInterval(() => {
+      const flash = document.createElement('div');
+      flash.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: ${colors[count % 2]};
+        z-index: 99999;
+        pointer-events: none;
+        animation: emergency-flash 0.3s ease-out;
+      `;
+      document.body.appendChild(flash);
+      
+      setTimeout(() => {
+        if (flash.parentNode) flash.parentNode.removeChild(flash);
+      }, 300);
+      
+      count++;
+      if (count >= 6) clearInterval(interval);
+    }, 400);
   }
 }
 
