@@ -682,9 +682,9 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
         }}
       >
         <div className="relative group">
-          <div className={`rounded-full sm:rounded-2xl ${isDarkMode ? 'bg-slate-900 border-white/10' : 'bg-white border-slate-200'} backdrop-blur-2xl border shadow-2xl relative overflow-hidden`}>
+          <div className={`rounded-full sm:rounded-2xl ${isDarkMode ? 'bg-slate-900 border-white/10' : 'bg-white border-slate-200'} backdrop-blur-2xl border shadow-2xl relative overflow-hidden shadow-black/20`}>
             {/* Ghost Glass Overlay Pattern */}
-            <div className="absolute inset-0 opacity-[0.05] pointer-events-none technical-mesh"></div>
+            <div className={`absolute inset-0 opacity-[0.05] pointer-events-none technical-mesh ${isDarkMode ? '' : 'invert'}`}></div>
 
             <div className="flex md:hidden items-center gap-2.5 p-1.5 px-3 min-w-[220px] relative z-10">
               <div className={`flex items-center justify-center w-5 h-5 rounded-full ${emergency.status === 'active' ? 'bg-red-500 animate-pulse' : 'bg-blue-500'} text-white text-[10px]`}>🚨</div>
@@ -706,8 +706,8 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
             </div>
 
             <div className="hidden md:block p-4 min-w-[320px] relative z-10">
-              <div className="absolute top-0 left-4 right-4 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
-              <div className="flex items-start justify-between mb-3 border-b border-white/10 pb-3">
+              <div className="absolute top-0 left-4 right-4 h-[1px] bg-gradient-to-r from-transparent via-blue-500/20 to-transparent"></div>
+              <div className={`flex items-start justify-between mb-3 border-b pb-3 ${isDarkMode ? 'border-white/10' : 'border-slate-100'}`}>
                 <div className="flex items-center gap-3">
                   <div className={`p-2 rounded-xl ${emergency.status === 'active' ? 'bg-red-500' : 'bg-blue-500'} text-white`}>
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -738,7 +738,7 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
                 </div>
               )}
 
-              <div className={`space-y-2 mb-3 text-[11px] p-3 rounded-xl border ${isDarkMode ? 'bg-black/30 border-white/5' : 'bg-white/40 border-slate-200'}`}>
+              <div className={`space-y-2 mb-3 text-[11px] p-3 rounded-xl border ${isDarkMode ? 'bg-black/30 border-white/5' : 'bg-slate-50 border-slate-100'}`}>
                 <div className="flex items-center justify-between">
                   <span className="uppercase font-black opacity-40 font-mono">TRIGGER</span>
                   <span className={`font-black ${isDarkMode ? 'text-blue-400' : 'text-blue-600'} uppercase bg-blue-500/10 px-2 py-0.5 rounded`}>
@@ -780,7 +780,7 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
         <div className="absolute top-4 right-4 z-[400] flex flex-col space-y-3">
           <button
             onClick={handleLocateMe}
-            className={`p-3 rounded-xl shadow-xl border backdrop-blur-sm transition-all duration-200 hover:scale-105 flex items-center justify-center ${isDarkMode ? 'bg-slate-800/80 border-slate-600 text-white hover:bg-slate-700' : 'bg-white/90 border-slate-300 text-slate-700 hover:bg-white'
+            className={`p-3 rounded-xl shadow-xl border backdrop-blur-sm transition-all duration-200 hover:scale-105 flex items-center justify-center ${isDarkMode ? 'bg-slate-800/80 border-slate-600 text-white hover:bg-slate-700' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
             title="Mi Ubicación"
           >
@@ -789,7 +789,7 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
 
           <button
             onClick={handleNativeFullscreen}
-            className={`p-3 rounded-xl shadow-xl border backdrop-blur-sm transition-all duration-200 hover:scale-105 flex items-center justify-center ${isDarkMode ? 'bg-slate-800/80 border-slate-600 text-white hover:bg-slate-700' : 'bg-white/90 border-slate-300 text-slate-700 hover:bg-white'
+            className={`p-3 rounded-xl shadow-xl border backdrop-blur-sm transition-all duration-200 hover:scale-105 flex items-center justify-center ${isDarkMode ? 'bg-slate-800/80 border-slate-600 text-white hover:bg-slate-700' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
             title="Pantalla Completa Nativa"
           >
@@ -806,11 +806,9 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
           className="emergency-map"
         >
           <TileLayer
-            url={isTacticalMode
+            url={isDarkMode
               ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-              : (isDarkMode
-                ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-                : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png")
+              : "https://{s}.basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}{r}.png"
             }
             maxZoom={20}
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'

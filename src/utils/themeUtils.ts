@@ -13,9 +13,9 @@ export const getThemeColors = (isDarkMode: boolean) => {
     backgroundTertiary: isDarkMode ? '#4B5563' : '#F3F4F6',
     
     // Colores de texto
-    textPrimary: isDarkMode ? '#F9FAFB' : '#111827',
-    textSecondary: isDarkMode ? '#D1D5DB' : '#6B7280',
-    textTertiary: isDarkMode ? '#9CA3AF' : '#9CA3AF',
+    textPrimary: isDarkMode ? '#F9FAFB' : '#020617', // slate-950
+    textSecondary: isDarkMode ? '#D1D5DB' : '#334155', // slate-700 (aprox)
+    textTertiary: isDarkMode ? '#9CA3AF' : '#64748b',  // slate-500
     
     // Colores de interfaz
     border: isDarkMode ? '#4B5563' : '#E5E7EB',
@@ -57,9 +57,9 @@ export const getThemeClasses = (isDarkMode: boolean) => {
     bgTertiary: isDarkMode ? 'bg-gray-600' : 'bg-gray-100',
     
     // Clases de texto
-    textPrimary: isDarkMode ? 'text-gray-100' : 'text-gray-900',
-    textSecondary: isDarkMode ? 'text-gray-300' : 'text-gray-600',
-    textTertiary: isDarkMode ? 'text-gray-400' : 'text-gray-500',
+    textPrimary: isDarkMode ? 'text-gray-100' : 'text-slate-950',
+    textSecondary: isDarkMode ? 'text-gray-300' : 'text-slate-700',
+    textTertiary: isDarkMode ? 'text-gray-400' : 'text-slate-500',
     
     // Clases de borde
     borderPrimary: isDarkMode ? 'border-gray-600' : 'border-gray-200',

@@ -136,7 +136,7 @@ class EmergencyService {
     if (!emergency.comments) emergency.comments = [];
     const newComment = {
       text,
-      operator: operator || 'Operador Central',
+      operator: operator || 'Sistema',
       timestamp: new Date().toISOString()
     };
     emergency.comments.push(newComment);

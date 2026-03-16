@@ -234,7 +234,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
           ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          : 'bg-white border-slate-200 shadow-slate-100'
           }`}>
           <div className="flex items-center justify-between">
             <div>
@@ -247,7 +247,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
 
         <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
           ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          : 'bg-white border-slate-200 shadow-slate-100'
           }`}>
           <div className="flex items-center justify-between">
             <div>
@@ -262,7 +262,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
 
         <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
           ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          : 'bg-white border-slate-200 shadow-slate-100'
           }`}>
           <div className="flex items-center justify-between">
             <div>
@@ -277,7 +277,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
 
         <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
           ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          : 'bg-white border-slate-200 shadow-slate-100'
           }`}>
           <div className="flex items-center justify-between">
             <div>
@@ -298,7 +298,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
       {/* Filtros */}
       <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg ${isDarkMode
         ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-        : 'bg-white/30 border-white/40 shadow-slate-200/40'
+        : 'bg-white border-slate-100 shadow-slate-100'
         }`}>
         <h3 className={`text-lg font-semibold ${classes.textPrimary} mb-4`}>Filtros</h3>
 
@@ -414,7 +414,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
       {/* Tabla de Logs */}
       <div className={`backdrop-blur-3xl rounded-[2rem] border shadow-2xl overflow-hidden ${isDarkMode
         ? 'bg-white/[0.01] border-white/5 shadow-black/40'
-        : 'bg-white/30 border-white/40 shadow-slate-200/40'
+        : 'bg-white border-slate-200 shadow-slate-100'
         }`}>
         <div className="flex-1">
           {filteredLogs.length > 0 ? (

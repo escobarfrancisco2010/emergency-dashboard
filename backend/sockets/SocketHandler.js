@@ -131,7 +131,7 @@ class SocketHandler {
           // 1. Siempre registrar el mensaje en la cronología (comentarios)
           const commentResult = await emergencyService.addComment(
             data.emergencyId, 
-            socket.user?.name || 'Operador Central', 
+            socket.user?.username || 'Operador Central', 
             `RESPUESTA RÁPIDA: ${data.message}`
           );
 
@@ -141,7 +141,7 @@ class SocketHandler {
           if (finalEmergency && finalEmergency.status === 'active') {
             const attendingEmergency = await emergencyService.attendEmergency(
               data.emergencyId,
-              socket.user?.name || 'Operador Central',
+              socket.user?.username || 'Operador Central',
               `Iniciado por respuesta rápida: ${data.message}`
             );
             if (attendingEmergency) {

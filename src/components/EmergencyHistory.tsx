@@ -127,8 +127,8 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
       <div className={`space-y-6 w-full p-6 animate-fade-in ${className}`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h2 className={`text-3xl font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>📋 Historial de Emergencias</h2>
-            <p className={`${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Consulta y gestión de todas las alertas registradas en el sistema</p>
+            <h2 className={`text-3xl font-bold mb-2 ${classes.textPrimary}`}>📋 Historial de Emergencias</h2>
+            <p className={`${classes.textSecondary}`}>Consulta y gestión de todas las alertas registradas en el sistema</p>
           </div>
           <div className="flex items-center space-x-3">
             <button
@@ -148,7 +148,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg group hover:scale-[1.02] transition-all duration-500 ${isDarkMode
             ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-            : 'bg-white/30 border-white/40 shadow-slate-200/40'}`}>
+            : 'bg-white border-slate-200 shadow-slate-100'}`}>
             <div className="flex items-center justify-between">
               <div>
                 <p className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Total</p>
@@ -160,7 +160,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
 
           <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg group hover:scale-[1.02] transition-all duration-500 ${isDarkMode
             ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-            : 'bg-white/30 border-white/40 shadow-slate-200/40'}`}>
+            : 'bg-white border-slate-200 shadow-slate-100'}`}>
             <div className="flex items-center justify-between">
               <div>
                 <p className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Activas</p>
@@ -175,7 +175,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
 
           <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg group hover:scale-[1.02] transition-all duration-500 ${isDarkMode
             ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-            : 'bg-white/30 border-white/40 shadow-slate-200/40'}`}>
+            : 'bg-white border-slate-200 shadow-slate-100'}`}>
             <div className="flex items-center justify-between">
               <div>
                 <p className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Resueltas</p>
@@ -189,7 +189,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
 
           <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg group hover:scale-[1.02] transition-all duration-500 ${isDarkMode
             ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-            : 'bg-white/30 border-white/40 shadow-slate-200/40'}`}>
+            : 'bg-white border-slate-200 shadow-slate-100'}`}>
             <div className="flex items-center justify-between">
               <div>
                 <p className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Hoy</p>
@@ -209,7 +209,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
         {/* Filtros */}
         <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg ${isDarkMode
           ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-          : 'bg-white/30 border-white/40 shadow-slate-200/40'} space-y-6 w-full`}>
+          : 'bg-white border-slate-200 shadow-slate-100'} space-y-6 w-full`}>
           <h3 className={`text-xl font-semibold mb-6 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Filtros y Búsqueda</h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
@@ -274,7 +274,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
 
           {/* Botones de acción */}
           <div className={`flex justify-between items-center pt-4 border-t ${isDarkMode ? 'border-white/10' : 'border-slate-200'}`}>
-            <div className={`text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+            <div className={`text-sm ${classes.textSecondary}`}>
               {filteredEmergencies.length} de {pagination.totalItems} emergencias
             </div>
             <button
@@ -289,26 +289,26 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
         {/* Tabla de Emergencias (Responsiva) */}
         <div className={`backdrop-blur-3xl rounded-[2rem] border shadow-2xl overflow-hidden ${isDarkMode
           ? 'bg-white/[0.01] border-white/5 shadow-black/40'
-          : 'bg-white/30 border-white/40 shadow-slate-200/40'} w-full`}>
+          : 'bg-white border-slate-200 shadow-slate-100'} w-full`}>
           {/* Header de la lista (simulando tabla pero más flexible) */}
           <div className={`${isDarkMode ? 'bg-white/[0.02]' : 'bg-slate-50/50'} border-b ${isDarkMode ? 'border-white/5' : 'border-slate-200/50'} hidden md:grid md:grid-cols-12 px-8 py-4`}>
             <div className="col-span-2">
               <button onClick={() => handleSortChange('id')} className="flex items-center space-x-2 font-bold hover:text-blue-500 transition-colors uppercase text-xs tracking-wider">
-                <span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>ID / Fecha</span>
+                <span className={classes.textSecondary}>ID / Fecha</span>
                 <span>{getSortIcon('id')}</span>
               </button>
             </div>
             <div className="col-span-5">
-              <span className={`font-bold uppercase text-xs tracking-wider ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Detalles de la Emergencia</span>
+              <span className={`font-bold uppercase text-xs tracking-wider ${classes.textSecondary}`}>Detalles de la Emergencia</span>
             </div>
             <div className="col-span-3">
               <button onClick={() => handleSortChange('status')} className="flex items-center space-x-2 font-bold hover:text-blue-500 transition-colors uppercase text-xs tracking-wider">
-                <span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>Estado</span>
+                <span className={classes.textSecondary}>Estado</span>
                 <span>{getSortIcon('status')}</span>
               </button>
             </div>
             <div className="col-span-2 text-right">
-              <span className={`font-bold uppercase text-xs tracking-wider ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Acciones</span>
+              <span className={`font-bold uppercase text-xs tracking-wider ${classes.textSecondary}`}>Acciones</span>
             </div>
           </div>
 
@@ -326,10 +326,10 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
 
                       {/* Columna 1: ID y Fecha */}
                       <div className="md:col-span-2 space-y-2 mb-4 md:mb-0">
-                        <div className={`font-mono text-sm font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'} bg-blue-500/10 px-3 py-1 rounded-lg inline-block`}>
+                        <div className={`font-mono text-sm font-bold ${classes.textPrimary} bg-blue-500/10 px-3 py-1 rounded-lg inline-block`}>
                           #{emergency.id.includes('_') ? emergency.id.split('_')[1] : emergency.id.substring(0, 8)}
                         </div>
-                        <div className={`text-xs font-medium ${isDarkMode ? 'text-slate-400' : 'text-slate-500'} block`}>
+                        <div className={`text-xs font-medium ${classes.textSecondary} block`}>
                           {formatDate(emergency.activatedAt)}
                         </div>
                       </div>
@@ -344,7 +344,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                             #
                           </div>
                           <div className="min-w-0">
-                            <h3 className={`font-bold text-lg truncate ${isDarkMode ? 'text-white' : 'text-slate-900'} group-hover:text-blue-500 transition-colors`}>
+                            <h3 className={`font-bold text-lg truncate ${classes.textPrimary} group-hover:text-blue-500 transition-colors`}>
                               {emergency.userProfile?.firstName && emergency.userProfile?.lastName
                                 ? `${emergency.userProfile.firstName} ${emergency.userProfile.lastName}`
                                 : emergency.userProfile?.fullName || emergency.userProfile?.name || 'Usuario desconocido'
@@ -377,7 +377,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                                 </span>
                               )}
                             </div>
-                            <p className={`text-sm mt-2 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'} line-clamp-1`}>
+                            <p className={`text-sm mt-2 ${classes.textSecondary} line-clamp-1`}>
                               {formatAddress(emergency.location?.address) || (emergency.location?.latitude ? `Lat: ${emergency.location.latitude.toFixed(4)}, Lon: ${emergency.location.longitude.toFixed(4)}` : 'Sin dirección registrada')}
                             </p>
                           </div>

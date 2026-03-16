@@ -12,6 +12,11 @@ Implementar un sistema de indicadores simples (puntos de color: Rojo para activo
 
 Corregir la paleta de colores de los radios de influencia: Cambiar Cian por Rojo para alertas activas y Naranja para casos en gestión.
 
+Cuando hay foco en el text area ahi hacer visible, tanto los botones de transmitir, como los botones de solicitar cierre o cancelar. cuando no hay foco, ocultar los botones de transmitir, solicitar cierre o cancelar.
+
+
+Adaptar en modo light los paneles detalle, el mapa  y gestion.
+
 2. Reactividad y Sincronización en Tiempo Real
 
 Optimización del Flujo de Estados: Corregir el fallo de actualización automática en el panel de estados, mapa y estadísticas cuando una emergencia cambia a "Resuelta" o "Cancelada". El sistema debe reflejar los cambios sin necesidad de recargar la página (revisar suscripciones a Firebase).

@@ -46,7 +46,7 @@ const StatusCards = React.memo(({ stats, statusFilter, setStatusFilter, isDarkMo
               ? 'bg-white/[0.15] border-white/40 ring-2 ring-white/20'
               : 'bg-white/[0.01] border-white/5 hover:bg-white/[0.05] hover:border-white/20')
             : (statusFilter === stat.id || (stat.id === 'total' && !statusFilter)
-              ? 'bg-white/[0.25] border-white/80 ring-2 ring-blue-500/20'
+              ? 'bg-white/[0.25] border-white/80 ring-2 ring-slate-400/20'
               : 'bg-white/[0.05] border-white/40 hover:bg-white/[0.15]')
             } ${stat.color === 'red' ? 'hover:shadow-red-500/5' :
               stat.color === 'orange' ? 'hover:shadow-orange-500/5' :
@@ -66,7 +66,7 @@ const StatusCards = React.memo(({ stats, statusFilter, setStatusFilter, isDarkMo
             <p className={`text-[8px] sm:text-xs font-medium mb-0 sm:mb-1 transition-colors ${isDarkMode ? 'text-slate-300' : 'text-slate-500'
               } ${stat.color === 'red' ? 'group-hover:text-red-500' :
                 stat.color === 'orange' ? 'group-hover:text-orange-500' :
-                  stat.color === 'green' ? 'group-hover:text-green-500' : 'group-hover:text-blue-500'
+                  stat.color === 'green' ? 'group-hover:text-green-500' : 'group-hover:text-slate-900'
               }`}>
               {stat.label}
             </p>
@@ -93,46 +93,45 @@ interface TacticalOverlayProps {
 
 const TacticalOverlay = React.memo(({ emergency, isDarkMode, isMapInteracting, isActionsExpanded }: TacticalOverlayProps) => (
   <div 
-    className={`absolute z-[480] pointer-events-none transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${isDarkMode ? 'text-white/70' : 'text-slate-900/70'} animate-fade-in select-none ${isMapInteracting ? 'opacity-0 scale-95 blur-sm' : 'opacity-100 scale-100 blur-none'}`}
+    className={`absolute z-[1000] pointer-events-none transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${isDarkMode ? 'text-white' : 'text-slate-950'} animate-fade-in select-none ${isMapInteracting ? 'opacity-0 scale-95 blur-sm' : 'opacity-100 scale-100 blur-none'}`}
     style={{ 
-      bottom: isActionsExpanded ? 'auto' : '110px', 
-      top: isActionsExpanded ? '110px' : 'auto',
-      left: isActionsExpanded ? 'auto' : '90px',
-      right: isActionsExpanded ? 'calc(40vw + 60px)' : 'auto',
-      textAlign: isActionsExpanded ? 'right' : 'left'
+      top: '10px',
+      left: '20px',
+      textAlign: 'left'
     }}
   >
-    <div className={`flex flex-col gap-6 font-mono tracking-tight ${isActionsExpanded ? 'items-end' : 'items-start'}`}>
-      <div className="flex gap-10">
+    <div className={`flex flex-col gap-3 font-mono tracking-tight p-4 rounded-[1.5rem] backdrop-blur-md border ${isActionsExpanded ? 'items-end' : 'items-start'} ${isDarkMode ? 'bg-black/30 border-white/10 shadow-[0_0_30px_rgba(0,0,0,0.2)]' : 'bg-white/50 border-slate-200 shadow-[10px_10px_40px_rgba(0,0,0,0.05)]'}`}>
+      <div className="flex gap-8">
         <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
-          <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1 opacity-40">Jurisdicción / Ciudad</p>
-          <p className="text-[11px] font-bold uppercase tracking-wider">{emergency.location?.address?.city || 'Asunción'}</p>
-        </div>        <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
-          <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1 opacity-40">Barrio / Zona</p>
-          <p className="text-[11px] font-bold uppercase tracking-wider">{emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood || 'Zona Operativa'}</p>
+          <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60">Jurisdicción / Ciudad</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider">{emergency.location?.address?.city || 'Asunción'}</p>
+        </div>
+        <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
+          <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60">Barrio / Zona</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider">{emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood || 'Zona Operativa'}</p>
         </div>
       </div>
-      <div className={`flex gap-10 ${isActionsExpanded ? 'flex-row-reverse' : ''}`}>
-        <div className={`max-w-[380px] ${isActionsExpanded ? 'text-right' : 'text-left'}`}>
-          <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1.5 opacity-40">Ref. Exacta</p>
-          <p className="text-sm font-bold leading-tight uppercase tracking-tight truncate">{emergency.location?.address?.full || 'Calle e/ Avda.'}</p>
+      <div className={`flex gap-8 ${isActionsExpanded ? 'flex-row-reverse' : ''}`}>
+        <div className={`max-w-[300px] ${isActionsExpanded ? 'text-right' : 'text-left'}`}>
+          <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-1 opacity-60">Ref. Exacta</p>
+          <p className="text-[11px] font-bold leading-tight uppercase tracking-tight truncate">{emergency.location?.address?.full || 'Calle e/ Avda.'}</p>
         </div>
         {emergency.userProfile?.email && (
           <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
-            <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1 opacity-40">Correo Electrónico</p>
-            <p className="text-[11px] font-bold tracking-wider break-all">{emergency.userProfile.email}</p>
+            <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60">Contacto</p>
+            <p className="text-[10px] font-bold tracking-wider break-all">{emergency.userProfile.email}</p>
           </div>
         )}
       </div>
-      <div className={`space-y-4 pt-4 border-t ${isDarkMode ? 'border-white/5' : 'border-black/5'}`}>
-        <div className={`flex gap-10 ${isActionsExpanded ? 'flex-row-reverse' : ''}`}>
+      <div className={`space-y-3 pt-3 border-t ${isDarkMode ? 'border-white/5' : 'border-black/5'}`}>
+        <div className={`flex gap-8 ${isActionsExpanded ? 'flex-row-reverse' : ''}`}>
           <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
-            <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1 opacity-40">Latitud</p>
-            <p className="text-xs font-mono font-bold tracking-widest">{emergency.location?.latitude.toFixed(6)}</p>
+            <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60">Latitud</p>
+            <p className="text-[10px] font-mono font-bold tracking-widest">{emergency.location?.latitude.toFixed(6)}</p>
           </div>
           <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
-            <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1 opacity-40">Longitud</p>
-            <p className="text-xs font-mono font-bold tracking-widest">{emergency.location?.longitude.toFixed(6)}</p>
+            <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60">Longitud</p>
+            <p className="text-[10px] font-mono font-bold tracking-widest">{emergency.location?.longitude.toFixed(6)}</p>
           </div>
         </div>
       </div>
@@ -257,7 +256,7 @@ const LiveFeedPanel = React.memo(({
                       e.stopPropagation();
                       handleOpenActions(emergency);
                     }}
-                    className="flex-1 lg:flex-none px-3 py-1 bg-blue-500/80 hover:bg-blue-600 text-white rounded-lg text-[10px] font-bold transition-all"
+                    className={`flex-1 lg:flex-none px-3 py-1 ${isDarkMode ? 'bg-blue-500/80 hover:bg-blue-600' : 'bg-slate-900 hover:bg-black'} text-white rounded-lg text-[10px] font-bold transition-all`}
                   >
                     GESTIONAR
                   </button>
@@ -394,15 +393,19 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       const payload = {
         type: action === 'attend' ? 'emergency_attend' : 
               action === 'resolve' ? 'emergency_resolve' : 
-              action === 'resolve_pending' ? 'emergency_resolve_pending' : // Nuevo tipo
+              action === 'resolve_pending' ? 'emergency_resolve_pending' : 
               action === 'cancel' ? 'emergency_cancel' : 
               action === 'comment' ? 'emergency_comment' : action,
         emergencyId: data.emergencyId,
-        operator: currentUser?.firstName || 'Sistema',
-        notes: data.notes || '',
+        operator: currentUser?.username || 'Sistema',
+        notes: (action === 'dashboard_response' && data.message) 
+          ? `RESPUESTA RÁPIDA: ${data.message}` 
+          : (data.notes || ''),
         status: data.status,
         message: data.message,
-        text: data.notes || '',
+        text: (action === 'dashboard_response' && data.message) 
+          ? `RESPUESTA RÁPIDA: ${data.message}` 
+          : (data.notes || ''),
         timestamp: new Date().toISOString()
       };
 
@@ -463,7 +466,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       case 'attending': return <span className="w-2 h-2 rounded-full bg-orange-500" />;
       case 'resolved': return <span className="w-2 h-2 rounded-full bg-green-500" />;
       case 'cancelled': return <span className="w-2 h-2 rounded-full bg-slate-500" />;
-      default: return <span className="w-2 h-2 rounded-full bg-blue-500" />;
+      default: return <span className="w-2 h-2 rounded-full bg-slate-400" />;
     }
   };
 
@@ -484,15 +487,19 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         />
         
         <div className={`absolute inset-0 pointer-events-none z-[452] transition-all duration-1000 ${isModalOpen
-          ? 'bg-[radial-gradient(circle_at_30%_50%,transparent_0%,rgba(0,0,0,0.5)_45%,rgba(0,0,0,0.9)_80%,rgba(0,0,0,1)_100%)]'
-          : (isDarkMode ? 'shadow-[inset_0_0_100px_rgba(0,0,0,0.8)]' : 'shadow-[inset_0_0_60px_rgba(0,0,0,0.1)]')
+          ? (isDarkMode 
+              ? 'bg-[radial-gradient(circle_at_30%_50%,transparent_0%,rgba(0,0,0,0.5)_35%,rgba(0,0,0,0.9)_75%,rgba(0,0,0,1)_100%)]'
+              : 'bg-[radial-gradient(circle_at_30%_50%,transparent_0%,rgba(0,0,0,0.05)_35%,rgba(0,0,0,0.2)_75%,rgba(0,0,0,0.4)_100%)]')
+          : (isDarkMode 
+              ? 'bg-[radial-gradient(circle_at_center,transparent_10%,rgba(0,0,0,0.5)_65%,rgba(0,0,0,0.85)_100%)]' 
+              : 'bg-[radial-gradient(circle_at_center,transparent_40%,rgba(0,0,0,0.1)_75%,rgba(0,0,0,0.25)_100%)]')
           }`}></div>
 
         {isModalOpen && (
           <div className="absolute inset-0 pointer-events-none z-[453] overflow-hidden mask-spotlight">
-            <div className="absolute -top-[10%] -left-[10%] w-[50%] h-[50%] bg-[radial-gradient(circle_at_center,rgba(30,58,138,0.2)_0%,transparent_80%)] blur-[120px]"></div>
-            <div className="absolute -bottom-[5%] -right-[5%] w-[60%] h-[60%] bg-[radial-gradient(circle_at_center,rgba(0,0,0,1)_0%,transparent_90%)] blur-[100px]"></div>
-            <div className="absolute inset-0 backdrop-blur-[8px] opacity-60"></div>
+            <div className={`absolute -top-[10%] -left-[10%] w-[50%] h-[50%] ${isDarkMode ? 'bg-[radial-gradient(circle_at_center,rgba(30,58,138,0.2)_0%,transparent_80%)]' : 'bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.1)_0%,transparent_80%)]'} blur-[120px]`}></div>
+            <div className={`absolute -bottom-[5%] -right-[5%] w-[60%] h-[60%] ${isDarkMode ? 'bg-[radial-gradient(circle_at_center,rgba(0,0,0,1)_0%,transparent_90%)]' : 'bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.8)_0%,transparent_90%)]'} blur-[100px]`}></div>
+            <div className={`absolute inset-0 backdrop-blur-[8px] ${isDarkMode ? 'opacity-60' : 'opacity-30'}`}></div>
           </div>
         )}
 
@@ -517,7 +524,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
           }`}>
           <div className="flex flex-col">
             <h2 className={`text-xs font-black uppercase tracking-[0.3em] leading-tight ${isDarkMode ? 'text-white/90' : 'text-slate-900'}`}>Centro de Control Operativo</h2>
-            <p className={`text-[10px] font-mono mt-0.5 ${isDarkMode ? 'text-blue-400/60' : 'text-blue-600/60'}`}>RADAR DE EMERGENCIAS ACTIVO</p>
+            <p className={`text-[10px] font-mono mt-0.5 ${isDarkMode ? 'text-blue-400/60' : 'text-slate-500'}`}>RADAR DE EMERGENCIAS ACTIVO</p>
           </div>
           <div className="flex items-center space-x-2 sm:space-x-3 mt-2 sm:mt-0">
             {newEmergencyCount > 0 && (

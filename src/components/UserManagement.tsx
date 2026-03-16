@@ -234,11 +234,11 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
 
   const getStatusBadge = (isActive: boolean) => {
     return isActive ? (
-      <span className="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">
+      <span className={`px-2 py-1 text-[10px] font-bold uppercase rounded-full border transition-all duration-300 ${isDarkMode ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-emerald-50 text-emerald-600 border-emerald-100'}`}>
         Activo
       </span>
     ) : (
-      <span className="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100">
+      <span className={`px-2 py-1 text-[10px] font-bold uppercase rounded-full border transition-all duration-300 ${isDarkMode ? 'bg-red-500/10 text-red-400 border-red-500/20' : 'bg-red-50 text-red-600 border-red-100'}`}>
         Inactivo
       </span>
     );
@@ -427,11 +427,11 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                 <th className={`w-48 text-left py-4 px-6 ${classes.textPrimary} font-semibold`}>Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/10">
+            <tbody className={`divide-y ${isDarkMode ? 'divide-white/10' : 'divide-slate-100'}`}>
               {filteredUsers.map((user, index) => (
                 <tr
                   key={user.id}
-                  className={`border-t border-white/5 transition-colors ${isDarkMode ? 'hover:bg-white/[0.02]' : 'hover:bg-white/40'}`}
+                  className={`border-t transition-colors ${isDarkMode ? 'border-white/5 hover:bg-white/[0.02]' : 'border-slate-50 hover:bg-slate-50/50'}`}
                 >
                   <td className="py-4 px-6">
                     <div className="flex items-center space-x-4">
