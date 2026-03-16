@@ -9,6 +9,7 @@ import { useEmergencyStore } from '../stores/useEmergencyStore';
 import { useWebSocketSync } from '../hooks/useWebSocketSync';
 import { webSocketService } from '../services/WebSocketService';
 import { notificationService } from '../services/NotificationService';
+import OperatorActionsPanel from './OperatorActionsPanel';
 
 interface LiveEmergencyDisplayProps {
   className?: string;
@@ -87,42 +88,51 @@ interface TacticalOverlayProps {
   emergency: Emergency;
   isDarkMode: boolean;
   isMapInteracting: boolean;
+  isActionsExpanded: boolean;
 }
 
-const TacticalOverlay = React.memo(({ emergency, isDarkMode, isMapInteracting }: TacticalOverlayProps) => (
-  <div className={`absolute left-[90px] bottom-[40px] z-[480] pointer-events-none transition-all duration-700 delay-100 ${isDarkMode ? 'text-white/70' : 'text-slate-900/70'} animate-fade-in select-none ${isMapInteracting ? 'opacity-0 scale-95 blur-sm' : 'opacity-100 scale-100 blur-none'}`}>
-    <div className="flex flex-col gap-6 font-mono tracking-tight">
+const TacticalOverlay = React.memo(({ emergency, isDarkMode, isMapInteracting, isActionsExpanded }: TacticalOverlayProps) => (
+  <div 
+    className={`absolute z-[480] pointer-events-none transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${isDarkMode ? 'text-white/70' : 'text-slate-900/70'} animate-fade-in select-none ${isMapInteracting ? 'opacity-0 scale-95 blur-sm' : 'opacity-100 scale-100 blur-none'}`}
+    style={{ 
+      bottom: isActionsExpanded ? 'auto' : '110px', 
+      top: isActionsExpanded ? '110px' : 'auto',
+      left: isActionsExpanded ? 'auto' : '90px',
+      right: isActionsExpanded ? 'calc(40vw + 60px)' : 'auto',
+      textAlign: isActionsExpanded ? 'right' : 'left'
+    }}
+  >
+    <div className={`flex flex-col gap-6 font-mono tracking-tight ${isActionsExpanded ? 'items-end' : 'items-start'}`}>
       <div className="flex gap-10">
-        <div>
+        <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
           <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1 opacity-40">Jurisdicción / Ciudad</p>
           <p className="text-[11px] font-bold uppercase tracking-wider">{emergency.location?.address?.city || 'Asunción'}</p>
-        </div>
-        <div>
+        </div>        <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
           <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1 opacity-40">Barrio / Zona</p>
           <p className="text-[11px] font-bold uppercase tracking-wider">{emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood || 'Zona Operativa'}</p>
         </div>
       </div>
-      <div className="flex gap-10">
-        <div className="max-w-[380px]">
+      <div className={`flex gap-10 ${isActionsExpanded ? 'flex-row-reverse' : ''}`}>
+        <div className={`max-w-[380px] ${isActionsExpanded ? 'text-right' : 'text-left'}`}>
           <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1.5 opacity-40">Ref. Exacta</p>
           <p className="text-sm font-bold leading-tight uppercase tracking-tight truncate">{emergency.location?.address?.full || 'Calle e/ Avda.'}</p>
         </div>
         {emergency.userProfile?.email && (
-          <div>
+          <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
             <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1 opacity-40">Correo Electrónico</p>
             <p className="text-[11px] font-bold tracking-wider break-all">{emergency.userProfile.email}</p>
           </div>
         )}
       </div>
-      <div className="space-y-4 pt-4 border-t border-white/5">
-        <div className="flex gap-10">
-          <div>
-            <p className="text-[8px] uppercase tracking-[0.2em] opacity-30 mb-0.5">Latitud</p>
-            <p className="text-lg font-bold tracking-tighter leading-none">{emergency.location?.latitude.toFixed(6)}</p>
+      <div className={`space-y-4 pt-4 border-t ${isDarkMode ? 'border-white/5' : 'border-black/5'}`}>
+        <div className={`flex gap-10 ${isActionsExpanded ? 'flex-row-reverse' : ''}`}>
+          <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
+            <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1 opacity-40">Latitud</p>
+            <p className="text-xs font-mono font-bold tracking-widest">{emergency.location?.latitude.toFixed(6)}</p>
           </div>
-          <div>
-            <p className="text-[8px] uppercase tracking-[0.2em] opacity-30 mb-0.5">Longitud</p>
-            <p className="text-lg font-bold tracking-tighter leading-none">{emergency.location?.longitude.toFixed(6)}</p>
+          <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
+            <p className="text-[9px] font-black uppercase tracking-[0.4em] mb-1 opacity-40">Longitud</p>
+            <p className="text-xs font-mono font-bold tracking-widest">{emergency.location?.longitude.toFixed(6)}</p>
           </div>
         </div>
       </div>
@@ -279,6 +289,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const [selectedEmergency, setSelectedEmergency] = useState<Emergency | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPanelExpanded, setIsPanelExpanded] = useState(false);
+  const [isActionsExpanded, setIsActionsExpanded] = useState(false);
   const [localFocusTrigger, setLocalFocusTrigger] = useState(0);
   const [isMapInteracting, setIsMapInteracting] = useState(false);
 
@@ -305,6 +316,30 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       }
     }
   }, [contextFocusedId, focusTrigger, emergencies, setContextFocusedId]);
+
+  // Efecto para auto-cierre de emergencias en pending_confirmation
+  useEffect(() => {
+    const checkPendingEmergencies = () => {
+      const now = new Date().getTime();
+      const expirationTime = 20 * 60 * 1000; // 20 minutos
+
+      emergencies.forEach((emergency: Emergency) => {
+        if (emergency.status === 'pending_confirmation' && emergency.updatedAt) {
+          const updatedAt = new Date(emergency.updatedAt).getTime();
+          if (now - updatedAt > expirationTime) {
+            console.log(`⏳ Auto-cerrando emergencia ${emergency.id} por inactividad del usuario.`);
+            handleEmergencyAction('resolve', { 
+              emergencyId: emergency.id, 
+              notes: 'Cierre automático: Sin respuesta del usuario tras 20 minutos de espera.' 
+            });
+          }
+        }
+      });
+    };
+
+    const intervalId = setInterval(checkPendingEmergencies, 60000); // Revisar cada minuto
+    return () => clearInterval(intervalId);
+  }, [emergencies]);
 
   // Sincronizar selectedEmergency con los datos más recientes del store (actualización en tiempo real)
   useEffect(() => {
@@ -357,7 +392,11 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const handleEmergencyAction = async (action: string, data: { emergencyId: string; notes?: string; status?: string; message?: string }) => {
     try {
       const payload = {
-        type: action === 'attend' ? 'emergency_attend' : action === 'resolve' ? 'emergency_resolve' : action === 'cancel' ? 'emergency_cancel' : action === 'comment' ? 'emergency_comment' : action,
+        type: action === 'attend' ? 'emergency_attend' : 
+              action === 'resolve' ? 'emergency_resolve' : 
+              action === 'resolve_pending' ? 'emergency_resolve_pending' : // Nuevo tipo
+              action === 'cancel' ? 'emergency_cancel' : 
+              action === 'comment' ? 'emergency_comment' : action,
         emergencyId: data.emergencyId,
         operator: currentUser?.firstName || 'Sistema',
         notes: data.notes || '',
@@ -369,9 +408,29 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
       webSocketService.sendMessage(payload);
 
-      const actionLabels: Record<string, string> = { 'attend': 'Atendiendo', 'resolve': 'Resuelto', 'cancel': 'Cancelado', 'dashboard_response': 'Mensaje Enviado' };
-      const statusLabels: Record<string, string> = { 'attend': 'EN PROCESO', 'resolve': 'FINALIZADO', 'cancel': 'ANULADO', 'dashboard_response': data.status || 'INFORMADO' };
-      const types: Record<string, 'success' | 'attending' | 'error' | 'info'> = { 'attend': 'attending', 'resolve': 'success', 'cancel': 'info', 'dashboard_response': 'success' };
+      const actionLabels: Record<string, string> = { 
+        'attend': 'Atendiendo', 
+        'resolve': 'Resuelto', 
+        'resolve_pending': 'Cierre Solicitado', // Nuevo label
+        'cancel': 'Cancelado', 
+        'dashboard_response': 'Mensaje Enviado' 
+      };
+      
+      const statusLabels: Record<string, string> = { 
+        'attend': 'EN PROCESO', 
+        'resolve': 'FINALIZADO', 
+        'resolve_pending': 'ESPERANDO USUARIO', // Nuevo label
+        'cancel': 'ANULADO', 
+        'dashboard_response': data.status || 'INFORMADO' 
+      };
+      
+      const types: Record<string, 'success' | 'attending' | 'error' | 'info' | 'resolved' | 'cancelled'> = { 
+        'attend': 'attending', 
+        'resolve': 'success', 
+        'resolve_pending': 'info', 
+        'cancel': 'info', 
+        'dashboard_response': 'success' 
+      };
 
       const emergencyObj = emergencies.find((e: Emergency) => e.id === data.emergencyId);
 
@@ -443,8 +502,13 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       </div>
 
       {isModalOpen && selectedEmergency && (
-        <TacticalOverlay emergency={selectedEmergency} isDarkMode={isDarkMode} isMapInteracting={isMapInteracting} />
-      )}
+          <TacticalOverlay 
+            emergency={selectedEmergency} 
+            isDarkMode={isDarkMode} 
+            isMapInteracting={isMapInteracting}
+            isActionsExpanded={isActionsExpanded}
+          />
+        )}
 
       <div className={`absolute inset-0 flex flex-col pointer-events-none pt-4 px-4 pb-0 overflow-hidden z-[500] transition-all duration-700 ${isModalOpen ? 'opacity-100' : 'opacity-100'}`}>
         <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 sm:mb-4 pointer-events-auto backdrop-blur-3xl p-2.5 sm:p-4 rounded-2xl sm:rounded-[2rem] border shadow-[0_10px_40px_rgba(0,0,0,0.15)] shrink-0 transition-all duration-700 ${isModalOpen ? '-translate-y-24 opacity-0 invisible' : 'translate-y-0 opacity-100 visible'} ${isDarkMode
@@ -536,6 +600,14 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         isOpen={isModalOpen}
         onClose={handleCloseModal}
         onAction={handleEmergencyAction}
+      />
+
+      <OperatorActionsPanel
+        emergency={selectedEmergency}
+        isVisible={isModalOpen && selectedEmergency !== null}
+        onAction={handleEmergencyAction}
+        isExpanded={isActionsExpanded}
+        setIsExpanded={setIsActionsExpanded}
       />
     </div>
   );

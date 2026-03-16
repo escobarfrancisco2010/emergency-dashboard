@@ -10,7 +10,8 @@ try {
   });
   
   const db = admin.firestore();
-  logger.info('🔥 Conectado a Firebase Firestore exitosamente');
+  db.settings({ ignoreUndefinedProperties: true });
+  logger.info('🔥 Conectado a Firebase Firestore exitosamente (ignoreUndefinedProperties: true)');
   
   module.exports = { admin, db };
 } catch (error) {

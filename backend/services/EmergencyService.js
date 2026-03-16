@@ -1,5 +1,5 @@
 const FirebaseModel = require('../models/FirebaseModel');
-const EmergencyModel = require('../models/EmergencyModel'); // Mantener temporalmente para compatibilidad si es necesario
+// Emergencies are now managed primarily through Firebase Firestore
 
 class EmergencyService {
   constructor() {
@@ -21,15 +21,6 @@ class EmergencyService {
       console.log(`🔥 Loaded ${this.activeEmergencies.size} active emergencies from Firestore`);
     } catch (error) {
       console.error('❌ Error loading active emergencies from Firestore:', error);
-      // Fallback a SQLite si Firestore falla (opcional, pero mejor cargar de SQLite si hay datos)
-      try {
-        const sqlEmergencies = await EmergencyModel.getActive();
-        sqlEmergencies.forEach(emergency => {
-          if (!this.activeEmergencies.has(emergency.id)) {
-            this.activeEmergencies.set(emergency.id, emergency);
-          }
-        });
-      } catch (sqlErr) {}
     }
   }
 
@@ -52,8 +43,6 @@ class EmergencyService {
     };
 
     await FirebaseModel.saveEmergency(emergency);
-    // Backup opcional en SQLite
-    try { await EmergencyModel.create(emergency); } catch(e) {}
     
     this.activeEmergencies.set(emergencyId, emergency);
     return emergency;
@@ -67,11 +56,6 @@ class EmergencyService {
     emergency.lastLocationUpdate = new Date().toISOString();
 
     await FirebaseModel.saveEmergency(emergency);
-    // Backup opcional en SQLite
-    try { 
-      await EmergencyModel.saveLocationHistory(emergencyId, location);
-      await EmergencyModel.update(emergency); 
-    } catch(e) {}
     
     return emergency;
   }
@@ -89,9 +73,6 @@ class EmergencyService {
       resolutionNotes: emergency.resolutionNotes
     });
     
-    // Backup opcional en SQLite
-    try { await EmergencyModel.update(emergency); } catch(e) {}
-    
     this.activeEmergencies.delete(emergencyId);
     return emergency;
   }
@@ -108,9 +89,6 @@ class EmergencyService {
       cancelledAt: emergency.cancelledAt,
       cancellationReason: emergency.cancellationReason
     });
-    
-    // Backup opcional en SQLite
-    try { await EmergencyModel.update(emergency); } catch(e) {}
     
     this.activeEmergencies.delete(emergencyId);
     return emergency;
@@ -131,9 +109,6 @@ class EmergencyService {
       assignedOperator: emergency.assignedOperator
     });
     
-    // Backup opcional en SQLite
-    try { await EmergencyModel.update(emergency); } catch(e) {}
-    
     return emergency;
   }
 
@@ -146,8 +121,6 @@ class EmergencyService {
     emergency.assignedAt = new Date().toISOString();
 
     await FirebaseModel.saveEmergency(emergency);
-    // Backup opcional en SQLite
-    try { await EmergencyModel.update(emergency); } catch(e) {}
     
     return emergency;
   }
@@ -155,7 +128,7 @@ class EmergencyService {
   async addComment(emergencyId, operator, text) {
     let emergency = this.activeEmergencies.get(emergencyId);
     if (!emergency) {
-      emergency = await EmergencyModel.getById(emergencyId);
+      emergency = await FirebaseModel.getById(emergencyId);
     }
 
     if (!emergency) return null;
@@ -169,8 +142,6 @@ class EmergencyService {
     emergency.comments.push(newComment);
 
     await FirebaseModel.saveEmergency(emergency);
-    // Backup opcional en SQLite
-    try { await EmergencyModel.update(emergency); } catch(e) {}
     
     return { emergency, newComment };
   }
@@ -195,8 +166,6 @@ class EmergencyService {
     emergency.comments.push(newComment);
 
     await FirebaseModel.saveEmergency(emergency);
-    // Backup opcional en SQLite
-    try { await EmergencyModel.update(emergency); } catch(e) {}
     
     return { emergency, newComment };
   }
@@ -206,20 +175,20 @@ class EmergencyService {
   }
 
   async getAllEmergencies(page = 1, limit = 10) {
-    return await EmergencyModel.getAll(page, limit);
+    return await FirebaseModel.getAll(page, limit);
   }
 
   async getStats() {
-    return await EmergencyModel.getStats();
+    return await FirebaseModel.getStats();
   }
 
   async getAnalytics(days = 30) {
     const [trends, responseTimes, locations, triggerTypes, generalStats] = await Promise.all([
-      EmergencyModel.getTrends(days),
-      EmergencyModel.getResponseTimes(7),
-      EmergencyModel.getLocationStats(days),
-      EmergencyModel.getTriggerTypeStats(days),
-      EmergencyModel.getGeneralStats(days)
+      FirebaseModel.getTrends(days),
+      FirebaseModel.getResponseTimes(7),
+      FirebaseModel.getLocationStats(days),
+      FirebaseModel.getTriggerTypeStats(days),
+      FirebaseModel.getGeneralStats(days)
     ]);
     return { trends, responseTimes, locations, triggerTypes, generalStats };
   }

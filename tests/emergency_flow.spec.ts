@@ -67,7 +67,7 @@ test.describe('Emergency Flow Integration', () => {
         }
 
         console.log('10. Rellenando notas...');
-        const notesArea = page.locator('textarea[id="emergency-notes"]');
+        const notesArea = page.locator('textarea[id="action-notes"]');
         await notesArea.fill('Test completado por Playwright.');
 
         console.log('11. Finalizando emergencia...');

@@ -27,23 +27,35 @@ const createCustomIcon = (status: string, isActive: boolean = false, id: string 
     }
   };
 
+  const getTailwindColorClass = (status: string) => {
+    switch (status) {
+      case 'active': return 'red-500';
+      case 'resolved': return 'green-500';
+      case 'cancelled': return 'slate-500';
+      case 'attending': return 'orange-500';
+      default: return 'slate-400';
+    }
+  };
+
+  const isPending = status === 'pending_confirmation';
   const color = getColor(status);
-  const size = (isActive || needsReinforcements) ? 44 : 30;
-  const pulse = (isActive || needsReinforcements) ? 'animate-pulse' : '';
-  const borderColor = needsReinforcements ? '#22d3ee' : '#ffffff'; // Cian si pide refuerzos
+  const twColor = getTailwindColorClass(status);
+  const size = (isActive || needsReinforcements) ? 32 : 24;
+  const pulse = (needsReinforcements || isPending) ? '' : (isActive ? 'animate-pulse' : '');
+  const borderColor = '#ffffff';
 
   return L.divIcon({
     html: `
-      <div class="relative ${pulse}">
+      <div class="relative flex items-center justify-center ${pulse} ${isPending ? 'grayscale opacity-60' : ''}">
         ${needsReinforcements ? `
-          <div class="absolute -inset-3 rounded-full border-[3px] border-cyan-400 animate-ping opacity-75 shadow-[0_0_15px_rgba(34,211,238,0.8)]" style="width: ${size + 15}px; height: ${size + 15}px; left: -7.5px; top: -7.5px;"></div>
-          <div class="absolute -inset-2 rounded-full border-2 border-cyan-300 opacity-50" style="width: ${size + 10}px; height: ${size + 10}px; left: -5px; top: -5px;"></div>
+          <div class="absolute -inset-4 rounded-full border-[3px] border-${twColor} animate-ping opacity-75 shadow-[0_0_20px_${color}]" style="width: ${size + 20}px; height: ${size + 20}px; left: -10px; top: -10px;"></div>
+          <div class="absolute -inset-2 rounded-full border-2 border-${twColor} opacity-50 bg-${twColor}/20" style="width: ${size + 10}px; height: ${size + 10}px; left: -5px; top: -5px;"></div>
         ` : ''}
-        <div class="w-${size} h-${size} rounded-full border-[3px] shadow-2xl flex items-center justify-center text-white font-bold text-sm z-20" 
-             style="background-color: ${color}; width: ${size}px; height: ${size}px; border-color: ${borderColor};">
-          ${needsReinforcements ? '🚓' : (status === 'active' ? '🚨' : status === 'resolved' ? '✅' : status === 'cancelled' ? '❌' : '👨‍⚕️')}
+        <div class="rounded-full shadow-2xl flex items-center justify-center z-20 shadow-${twColor}/50 transition-all duration-300" 
+             style="background-color: ${color}; width: ${size}px; height: ${size}px; border: 3px solid ${borderColor};">
+             <div class="w-3 h-3 bg-white rounded-full"></div>
         </div>
-        ${isActive && !needsReinforcements ? `<div class="absolute -top-1 -left-1 w-${size + 8} h-${size + 8} rounded-full border-2 animate-ping" style="border-color: ${color}; width: ${size + 8}px; height: ${size + 8}px; left: -4px; top: -4px;"></div>` : ''}
+        ${(isActive && !needsReinforcements && !isPending) ? `<div class="absolute -top-[5px] -left-[5px] rounded-full border-2 animate-ping shadow-[0_0_10px_${color}]" style="border-color: ${color}; width: ${size + 10}px; height: ${size + 10}px;"></div>` : ''}
       </div>
     `,
     className: 'custom-emergency-marker',

@@ -57,7 +57,7 @@ export interface EmergencyComment {
 
 export interface Emergency {
   id: string;
-  status: 'active' | 'resolved' | 'cancelled' | 'attending';
+  status: 'active' | 'resolved' | 'cancelled' | 'attending' | 'pending_confirmation';
   triggerType: string;
   userProfile: UserProfile;
   medicalProfile?: MedicalProfile;
@@ -74,6 +74,7 @@ export interface Emergency {
   assignedOperator?: string;
   comments?: EmergencyComment[];
   needsReinforcements?: boolean;
+  updatedAt?: string;
 }
 
 export interface WebSocketMessage {
@@ -90,7 +91,7 @@ export interface WebSocketMessage {
   timestamp?: string;
   notes?: string;
   reason?: string;
-  status?: 'active' | 'resolved' | 'cancelled' | 'attending';
+  status?: 'active' | 'resolved' | 'cancelled' | 'attending' | 'pending_confirmation';
 }
 
 export interface AuthUser {

@@ -1,0 +1,134 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - generic [ref=e6]:
+          - img "Logo" [ref=e8]
+          - generic [ref=e9]:
+            - generic [ref=e10]: Emergency Response
+            - generic [ref=e11]: System
+        - button "«" [ref=e12] [cursor=pointer]
+      - generic [ref=e13]:
+        - button "📡 Monitor en Vivo" [ref=e14] [cursor=pointer]:
+          - generic [ref=e15]: 📡
+          - generic [ref=e16]: Monitor en Vivo
+        - button "📊 Analíticas" [ref=e17] [cursor=pointer]:
+          - generic [ref=e18]: 📊
+          - generic [ref=e19]: Analíticas
+        - button "📋 Historial" [ref=e20] [cursor=pointer]:
+          - generic [ref=e21]: 📋
+          - generic [ref=e22]: Historial
+        - button "👥 Usuarios" [ref=e23] [cursor=pointer]:
+          - generic [ref=e24]: 👥
+          - generic [ref=e25]: Usuarios
+        - button "🔍 Auditoría" [ref=e26] [cursor=pointer]:
+          - generic [ref=e27]: 🔍
+          - generic [ref=e28]: Auditoría
+      - button "👑 Admin Admin Mi Perfil" [ref=e30] [cursor=pointer]:
+        - generic [ref=e31]: 👑
+        - generic [ref=e32]:
+          - generic [ref=e33]: Admin Admin
+          - generic [ref=e34]: Mi Perfil
+    - generic [ref=e35]:
+      - banner [ref=e36]:
+        - heading "Command Center" [level=1] [ref=e39]
+        - generic [ref=e40]:
+          - button "1" [ref=e42] [cursor=pointer]:
+            - generic [ref=e43]:
+              - img [ref=e44]
+              - generic [ref=e47]: "1"
+          - button "🌙" [ref=e49] [cursor=pointer]
+          - button "⏻" [ref=e51] [cursor=pointer]
+      - main [ref=e52]:
+        - generic [ref=e56]:
+          - generic [ref=e59]:
+            - generic [ref=e60]:
+              - button "📍" [ref=e61] [cursor=pointer]:
+                - generic [ref=e62]: 📍
+              - button "🖥️" [ref=e63] [cursor=pointer]:
+                - generic [ref=e64]: 🖥️
+            - generic [ref=e65]:
+              - generic:
+                - generic:
+                  - button "3":
+                    - generic [ref=e68] [cursor=pointer]: "3"
+                  - button "2":
+                    - generic [ref=e71] [cursor=pointer]: "2"
+              - generic:
+                - generic [ref=e73]:
+                  - button "Zoom in" [ref=e74] [cursor=pointer]: +
+                  - button "Zoom out" [ref=e75] [cursor=pointer]: −
+                - generic [ref=e76]:
+                  - link "Leaflet" [ref=e77] [cursor=pointer]:
+                    - /url: https://leafletjs.com
+                    - img [ref=e78]
+                    - text: Leaflet
+                  - text: "| ©"
+                  - link "OpenStreetMap" [ref=e82] [cursor=pointer]:
+                    - /url: https://www.openstreetmap.org/copyright
+                  - text: contributors ©
+                  - link "CARTO" [ref=e83] [cursor=pointer]:
+                    - /url: https://carto.com/attributions
+          - generic:
+            - generic [ref=e84]:
+              - generic [ref=e85]:
+                - heading "Centro de Control Operativo" [level=2] [ref=e86]
+                - paragraph [ref=e87]: RADAR DE EMERGENCIAS ACTIVO
+              - generic [ref=e88]:
+                - button "🚨 Ver 1" [ref=e89] [cursor=pointer]:
+                  - generic [ref=e90]: 🚨
+                  - generic [ref=e91]: Ver 1
+                - generic [ref=e93]: Conectado
+                - button "Desactivar Alerta Sonora" [ref=e94] [cursor=pointer]:
+                  - img [ref=e95]
+            - generic [ref=e97]:
+              - generic [ref=e99] [cursor=pointer]:
+                - paragraph [ref=e100]: Total
+                - paragraph [ref=e101]: "5"
+              - generic [ref=e103] [cursor=pointer]:
+                - paragraph [ref=e104]: Activas
+                - paragraph [ref=e105]: "2"
+              - generic [ref=e107] [cursor=pointer]:
+                - paragraph [ref=e108]: Atendiendo
+                - paragraph [ref=e109]: "0"
+              - generic [ref=e111] [cursor=pointer]:
+                - paragraph [ref=e112]: Resueltas
+                - paragraph [ref=e113]: "0"
+              - generic [ref=e115] [cursor=pointer]:
+                - paragraph [ref=e116]: Canceladas
+                - paragraph [ref=e117]: "3"
+            - generic [ref=e118]:
+              - generic [ref=e119] [cursor=pointer]:
+                - generic [ref=e120]:
+                  - generic [ref=e123]: Live Feed
+                  - generic [ref=e124]: 2 Alertas
+                - img [ref=e126]
+              - generic [ref=e129]:
+                - generic [ref=e130] [cursor=pointer]:
+                  - generic [ref=e134]:
+                    - heading "#1773630301952" [level=4] [ref=e135]
+                    - generic [ref=e136]: "|"
+                    - paragraph [ref=e137]: Invitado•Asunción
+                  - generic [ref=e138]:
+                    - button "DETALLES" [ref=e139]
+                    - button "GESTIONAR" [ref=e140]
+                - generic [ref=e141] [cursor=pointer]:
+                  - generic [ref=e145]:
+                    - heading "#1773630543144" [level=4] [ref=e146]
+                    - generic [ref=e147]: "|"
+                    - paragraph [ref=e148]: Invitado•Asunción
+                  - generic [ref=e149]:
+                    - button "DETALLES" [ref=e150]
+                    - button "GESTIONAR" [ref=e151]
+  - generic [ref=e154] [cursor=pointer]:
+    - generic [ref=e155]:
+      - generic [ref=e157]: 12:09 AM
+      - generic [ref=e159]:
+        - generic [ref=e160]: NUEVA ALERTA
+        - paragraph [ref=e161]: Emergencia activada en Asunción.
+    - button [ref=e163]:
+      - img [ref=e164]
+```

@@ -6784,3 +6784,241 @@
 {"level":"info","message":"🔌 New Dashboard connected: rNwD4oGcBv98rx_pAAAK","service":"emergency-api","timestamp":"2026-03-15 07:32:32"}
 {"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-15 07:32:32"}
 {"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-15 07:32:33"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-15 07:41:04"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-15 07:41:06"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=90d","service":"emergency-api","timestamp":"2026-03-15 07:41:11"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-15 07:41:18"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-15 07:41:18"}
+{"level":"info","message":"PATCH /api/users/JY9hW7uUD7L6O4mEbFTy","service":"emergency-api","timestamp":"2026-03-15 07:41:52"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-15 07:42:43"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-15 07:42:43"}
+{"level":"info","message":"🔥 Conectado a Firebase Firestore exitosamente (ignoreUndefinedProperties: true)","service":"emergency-api","timestamp":"2026-03-15 15:03:31"}
+{"level":"info","message":"🔌 New namespace created: /dashboard","service":"emergency-api","timestamp":"2026-03-15 15:03:31"}
+{"level":"info","message":"🔌 New namespace created: /mobile","service":"emergency-api","timestamp":"2026-03-15 15:03:31"}
+{"level":"info","message":"🚀 Finalizing backend initialization...","service":"emergency-api","timestamp":"2026-03-15 15:03:31"}
+{"level":"info","message":"🚨 Emergency Dashboard Server running on port 3001","service":"emergency-api","timestamp":"2026-03-15 15:03:34"}
+{"level":"info","message":"🌐 Environment: development","service":"emergency-api","timestamp":"2026-03-15 15:03:34"}
+{"level":"info","message":"🔒 Verifying dashboard connection: pJR9PacUeJICH6pfAAAB","service":"emergency-api","timestamp":"2026-03-15 15:03:46"}
+{"level":"info","message":"✅ Dashboard connection authorized: pJR9PacUeJICH6pfAAAB (User: admin)","service":"emergency-api","timestamp":"2026-03-15 15:03:46"}
+{"level":"info","message":"🔌 New Dashboard connected: pJR9PacUeJICH6pfAAAB","service":"emergency-api","timestamp":"2026-03-15 15:03:46"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-15 15:03:47"}
+{"level":"info","message":"🔒 Verifying dashboard connection: BlaR-vUwrxipQiKKAAAG","service":"emergency-api","timestamp":"2026-03-15 15:03:47"}
+{"level":"info","message":"✅ Dashboard connection authorized: BlaR-vUwrxipQiKKAAAG (User: admin)","service":"emergency-api","timestamp":"2026-03-15 15:03:47"}
+{"level":"info","message":"🔌 New Dashboard connected: BlaR-vUwrxipQiKKAAAG","service":"emergency-api","timestamp":"2026-03-15 15:03:47"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-15 15:03:47"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-15 15:03:47"}
+{"level":"info","message":"POST /api/auth/login","service":"emergency-api","timestamp":"2026-03-15 15:04:40"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-15 15:04:41"}
+{"level":"info","message":"🔒 Verifying dashboard connection: vplmF3J85Sovs8dBAAAJ","service":"emergency-api","timestamp":"2026-03-15 15:04:41"}
+{"level":"info","message":"✅ Dashboard connection authorized: vplmF3J85Sovs8dBAAAJ (User: admin)","service":"emergency-api","timestamp":"2026-03-15 15:04:41"}
+{"level":"info","message":"🔌 New Dashboard connected: vplmF3J85Sovs8dBAAAJ","service":"emergency-api","timestamp":"2026-03-15 15:04:41"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-15 15:04:41"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-15 15:04:55"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-15 15:04:55"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-15 15:04:56"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-15 15:04:56"}
+{"level":"info","message":"🔒 Verifying dashboard connection: nWCo9k_oPB4fNntpAAAP","service":"emergency-api","timestamp":"2026-03-15 19:46:10"}
+{"level":"info","message":"✅ Dashboard connection authorized: nWCo9k_oPB4fNntpAAAP (User: admin)","service":"emergency-api","timestamp":"2026-03-15 19:46:10"}
+{"level":"info","message":"🔌 New Dashboard connected: nWCo9k_oPB4fNntpAAAP","service":"emergency-api","timestamp":"2026-03-15 19:46:10"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-15 19:46:10"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-15 19:46:12"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-15 19:46:33"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-15 19:46:33"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-15 19:46:36"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-15 19:46:36"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-15 19:46:39"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-15 19:46:39"}
+{"level":"info","message":"🔥 Conectado a Firebase Firestore exitosamente (ignoreUndefinedProperties: true)","service":"emergency-api","timestamp":"2026-03-15 19:55:28"}
+{"level":"info","message":"🚀 Iniciando migración de datos de SQLite a Firebase...","service":"emergency-api","timestamp":"2026-03-15 19:55:28"}
+{"level":"info","message":"📦 Encontradas 0 emergencias en SQLite.","service":"emergency-api","timestamp":"2026-03-15 19:55:28"}
+{"level":"info","message":"📦 Encontrados 0 registros de historial de ubicación en SQLite.","service":"emergency-api","timestamp":"2026-03-15 19:55:28"}
+{"level":"info","message":"🔥 Conectado a Firebase Firestore exitosamente (ignoreUndefinedProperties: true)","service":"emergency-api","timestamp":"2026-03-15 19:56:54"}
+{"level":"info","message":"🔍 Iniciando verificación de migración a Firebase...","service":"emergency-api","timestamp":"2026-03-15 19:56:56"}
+{"level":"info","message":"--- Probando getAllEmergencies (Página 1) ---","service":"emergency-api","timestamp":"2026-03-15 19:56:56"}
+{"level":"info","message":"📋 Recuperadas 0 emergencias del historial.","service":"emergency-api","timestamp":"2026-03-15 19:56:59"}
+{"level":"info","message":"--- Probando getStats ---","service":"emergency-api","timestamp":"2026-03-15 19:56:59"}
+{"0":"{","1":"\n","10":"\"","11":":","12":" ","13":"0","14":",","15":"\n","16":" ","17":" ","18":"\"","19":"a","2":" ","20":"c","21":"t","22":"i","23":"v","24":"e","25":"\"","26":":","27":" ","28":"0","29":",","3":" ","30":"\n","31":" ","32":" ","33":"\"","34":"a","35":"t","36":"t","37":"e","38":"n","39":"d","4":"\"","40":"i","41":"n","42":"g","43":"\"","44":":","45":" ","46":"0","47":",","48":"\n","49":" ","5":"t","50":" ","51":"\"","52":"r","53":"e","54":"s","55":"o","56":"l","57":"v","58":"e","59":"d","6":"o","60":"\"","61":":","62":" ","63":"0","64":",","65":"\n","66":" ","67":" ","68":"\"","69":"c","7":"t","70":"a","71":"n","72":"c","73":"e","74":"l","75":"l","76":"e","77":"d","78":"\"","79":":","8":"a","80":" ","81":"0","82":"\n","83":"}","9":"l","level":"info","message":"📊 Estadísticas recuperadas:","service":"emergency-api","timestamp":"2026-03-15 19:56:59"}
+{"level":"info","message":"--- Probando getAnalytics (30 días) ---","service":"emergency-api","timestamp":"2026-03-15 19:56:59"}
+{"code":9,"details":"The query requires an index. You can create it here: https://console.firebase.google.com/v1/r/project/emergency-response-syste-cda9e/firestore/indexes?create_composite=CmJwcm9qZWN0cy9lbWVyZ2VuY3ktcmVzcG9uc2Utc3lzdGUtY2RhOWUvZGF0YWJhc2VzLyhkZWZhdWx0KS9jb2xsZWN0aW9uR3JvdXBzL2VtZXJnZW5jaWVzL2luZGV4ZXMvXxABGgoKBnN0YXR1cxABGg8KC2FjdGl2YXRlZEF0EAEaDAoIX19uYW1lX18QAQ","level":"error","message":"❌ Error en getResponseTimes de Firestore: 9 FAILED_PRECONDITION: The query requires an index. You can create it here: https://console.firebase.google.com/v1/r/project/emergency-response-syste-cda9e/firestore/indexes?create_composite=CmJwcm9qZWN0cy9lbWVyZ2VuY3ktcmVzcG9uc2Utc3lzdGUtY2RhOWUvZGF0YWJhc2VzLyhkZWZhdWx0KS9jb2xsZWN0aW9uR3JvdXBzL2VtZXJnZW5jaWVzL2luZGV4ZXMvXxABGgoKBnN0YXR1cxABGg8KC2FjdGl2YXRlZEF0EAEaDAoIX19uYW1lX18QAQ","metadata":{"x-debug-tracking-id":["1589048006165010460;o=1"]},"service":"emergency-api","stack":"Error: 9 FAILED_PRECONDITION: The query requires an index. You can create it here: https://console.firebase.google.com/v1/r/project/emergency-response-syste-cda9e/firestore/indexes?create_composite=CmJwcm9qZWN0cy9lbWVyZ2VuY3ktcmVzcG9uc2Utc3lzdGUtY2RhOWUvZGF0YWJhc2VzLyhkZWZhdWx0KS9jb2xsZWN0aW9uR3JvdXBzL2VtZXJnZW5jaWVzL2luZGV4ZXMvXxABGgoKBnN0YXR1cxABGg8KC2FjdGl2YXRlZEF0EAEaDAoIX19uYW1lX18QAQ\n    at callErrorFromStatus (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@grpc\\grpc-js\\build\\src\\call.js:32:19)\n    at Object.onReceiveStatus (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@grpc\\grpc-js\\build\\src\\client.js:359:73)\n    at Object.onReceiveStatus (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@grpc\\grpc-js\\build\\src\\client-interceptors.js:327:181)\n    at C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@grpc\\grpc-js\\build\\src\\resolving-call.js:135:78\n    at process.processTicksAndRejections (node:internal/process/task_queues:85:11)\nfor call at\n    at ServiceClientImpl.makeServerStreamRequest (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@grpc\\grpc-js\\build\\src\\client.js:342:32)\n    at ServiceClientImpl.<anonymous> (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@grpc\\grpc-js\\build\\src\\make-client.js:105:19)\n    at C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@google-cloud\\firestore\\build\\src\\v1\\firestore_client.js:242:33\n    at C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\google-gax\\build\\src\\streamingCalls\\streamingApiCaller.js:38:28\n    at C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\google-gax\\build\\src\\normalCalls\\timeout.js:44:16\n    at Object.request (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\google-gax\\build\\src\\streamingCalls\\streaming.js:234:40)\n    at makeRequest (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\retry-request\\index.js:159:28)\n    at retryRequest (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\retry-request\\index.js:119:5)\n    at StreamProxy.setStream (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\google-gax\\build\\src\\streamingCalls\\streaming.js:225:37)\n    at StreamingApiCaller.call (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\google-gax\\build\\src\\streamingCalls\\streamingApiCaller.js:54:16)\nCaused by: Error\n    at QueryUtil._getResponse (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@google-cloud\\firestore\\build\\src\\reference\\query-util.js:44:23)\n    at Query._getResponse (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@google-cloud\\firestore\\build\\src\\reference\\query.js:784:32)\n    at Query._get (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@google-cloud\\firestore\\build\\src\\reference\\query.js:777:35)\n    at C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@google-cloud\\firestore\\build\\src\\reference\\query.js:745:43\n    at C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@google-cloud\\firestore\\build\\src\\telemetry\\enabled-trace-util.js:110:30\n    at NoopContextManager.with (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@opentelemetry\\api\\build\\src\\context\\NoopContextManager.js:25:19)\n    at ContextAPI.with (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@opentelemetry\\api\\build\\src\\api\\context.js:60:46)\n    at NoopTracer.startActiveSpan (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@opentelemetry\\api\\build\\src\\trace\\NoopTracer.js:65:31)\n    at ProxyTracer.startActiveSpan (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@opentelemetry\\api\\build\\src\\trace\\ProxyTracer.js:36:24)\n    at EnabledTraceUtil.startActiveSpan (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@google-cloud\\firestore\\build\\src\\telemetry\\enabled-trace-util.js:102:28)","timestamp":"2026-03-15 19:57:00"}
+{"level":"info","message":"🔥 Conectado a Firebase Firestore exitosamente (ignoreUndefinedProperties: true)","service":"emergency-api","timestamp":"2026-03-15 19:57:06"}
+{"level":"info","message":"🔍 Iniciando verificación de migración a Firebase...","service":"emergency-api","timestamp":"2026-03-15 19:57:08"}
+{"level":"info","message":"--- Probando getAllEmergencies (Página 1) ---","service":"emergency-api","timestamp":"2026-03-15 19:57:08"}
+{"level":"info","message":"📋 Recuperadas 0 emergencias del historial.","service":"emergency-api","timestamp":"2026-03-15 19:57:11"}
+{"level":"info","message":"--- Probando getStats ---","service":"emergency-api","timestamp":"2026-03-15 19:57:11"}
+{"0":"{","1":"\n","10":"\"","11":":","12":" ","13":"0","14":",","15":"\n","16":" ","17":" ","18":"\"","19":"a","2":" ","20":"c","21":"t","22":"i","23":"v","24":"e","25":"\"","26":":","27":" ","28":"0","29":",","3":" ","30":"\n","31":" ","32":" ","33":"\"","34":"a","35":"t","36":"t","37":"e","38":"n","39":"d","4":"\"","40":"i","41":"n","42":"g","43":"\"","44":":","45":" ","46":"0","47":",","48":"\n","49":" ","5":"t","50":" ","51":"\"","52":"r","53":"e","54":"s","55":"o","56":"l","57":"v","58":"e","59":"d","6":"o","60":"\"","61":":","62":" ","63":"0","64":",","65":"\n","66":" ","67":" ","68":"\"","69":"c","7":"t","70":"a","71":"n","72":"c","73":"e","74":"l","75":"l","76":"e","77":"d","78":"\"","79":":","8":"a","80":" ","81":"0","82":"\n","83":"}","9":"l","level":"info","message":"📊 Estadísticas recuperadas:","service":"emergency-api","timestamp":"2026-03-15 19:57:11"}
+{"level":"info","message":"--- Probando getAnalytics (30 días) ---","service":"emergency-api","timestamp":"2026-03-15 19:57:11"}
+{"code":9,"details":"The query requires an index. You can create it here: https://console.firebase.google.com/v1/r/project/emergency-response-syste-cda9e/firestore/indexes?create_composite=CmJwcm9qZWN0cy9lbWVyZ2VuY3ktcmVzcG9uc2Utc3lzdGUtY2RhOWUvZGF0YWJhc2VzLyhkZWZhdWx0KS9jb2xsZWN0aW9uR3JvdXBzL2VtZXJnZW5jaWVzL2luZGV4ZXMvXxABGgoKBnN0YXR1cxABGg8KC2FjdGl2YXRlZEF0EAEaDAoIX19uYW1lX18QAQ","level":"error","message":"❌ Error en getResponseTimes de Firestore: 9 FAILED_PRECONDITION: The query requires an index. You can create it here: https://console.firebase.google.com/v1/r/project/emergency-response-syste-cda9e/firestore/indexes?create_composite=CmJwcm9qZWN0cy9lbWVyZ2VuY3ktcmVzcG9uc2Utc3lzdGUtY2RhOWUvZGF0YWJhc2VzLyhkZWZhdWx0KS9jb2xsZWN0aW9uR3JvdXBzL2VtZXJnZW5jaWVzL2luZGV4ZXMvXxABGgoKBnN0YXR1cxABGg8KC2FjdGl2YXRlZEF0EAEaDAoIX19uYW1lX18QAQ","metadata":{"x-debug-tracking-id":["5603265337596004596;o=1"]},"service":"emergency-api","stack":"Error: 9 FAILED_PRECONDITION: The query requires an index. You can create it here: https://console.firebase.google.com/v1/r/project/emergency-response-syste-cda9e/firestore/indexes?create_composite=CmJwcm9qZWN0cy9lbWVyZ2VuY3ktcmVzcG9uc2Utc3lzdGUtY2RhOWUvZGF0YWJhc2VzLyhkZWZhdWx0KS9jb2xsZWN0aW9uR3JvdXBzL2VtZXJnZW5jaWVzL2luZGV4ZXMvXxABGgoKBnN0YXR1cxABGg8KC2FjdGl2YXRlZEF0EAEaDAoIX19uYW1lX18QAQ\n    at callErrorFromStatus (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@grpc\\grpc-js\\build\\src\\call.js:32:19)\n    at Object.onReceiveStatus (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@grpc\\grpc-js\\build\\src\\client.js:359:73)\n    at Object.onReceiveStatus (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@grpc\\grpc-js\\build\\src\\client-interceptors.js:327:181)\n    at C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@grpc\\grpc-js\\build\\src\\resolving-call.js:135:78\n    at process.processTicksAndRejections (node:internal/process/task_queues:85:11)\nfor call at\n    at ServiceClientImpl.makeServerStreamRequest (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@grpc\\grpc-js\\build\\src\\client.js:342:32)\n    at ServiceClientImpl.<anonymous> (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@grpc\\grpc-js\\build\\src\\make-client.js:105:19)\n    at C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@google-cloud\\firestore\\build\\src\\v1\\firestore_client.js:242:33\n    at C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\google-gax\\build\\src\\streamingCalls\\streamingApiCaller.js:38:28\n    at C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\google-gax\\build\\src\\normalCalls\\timeout.js:44:16\n    at Object.request (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\google-gax\\build\\src\\streamingCalls\\streaming.js:234:40)\n    at makeRequest (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\retry-request\\index.js:159:28)\n    at retryRequest (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\retry-request\\index.js:119:5)\n    at StreamProxy.setStream (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\google-gax\\build\\src\\streamingCalls\\streaming.js:225:37)\n    at StreamingApiCaller.call (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\google-gax\\build\\src\\streamingCalls\\streamingApiCaller.js:54:16)\nCaused by: Error\n    at QueryUtil._getResponse (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@google-cloud\\firestore\\build\\src\\reference\\query-util.js:44:23)\n    at Query._getResponse (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@google-cloud\\firestore\\build\\src\\reference\\query.js:784:32)\n    at Query._get (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@google-cloud\\firestore\\build\\src\\reference\\query.js:777:35)\n    at C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@google-cloud\\firestore\\build\\src\\reference\\query.js:745:43\n    at C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@google-cloud\\firestore\\build\\src\\telemetry\\enabled-trace-util.js:110:30\n    at NoopContextManager.with (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@opentelemetry\\api\\build\\src\\context\\NoopContextManager.js:25:19)\n    at ContextAPI.with (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@opentelemetry\\api\\build\\src\\api\\context.js:60:46)\n    at NoopTracer.startActiveSpan (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@opentelemetry\\api\\build\\src\\trace\\NoopTracer.js:65:31)\n    at ProxyTracer.startActiveSpan (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@opentelemetry\\api\\build\\src\\trace\\ProxyTracer.js:36:24)\n    at EnabledTraceUtil.startActiveSpan (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\@google-cloud\\firestore\\build\\src\\telemetry\\enabled-trace-util.js:102:28)","timestamp":"2026-03-15 19:57:11"}
+{"level":"info","message":"🔥 Conectado a Firebase Firestore exitosamente (ignoreUndefinedProperties: true)","service":"emergency-api","timestamp":"2026-03-15 19:57:27"}
+{"level":"info","message":"🧪 Probando FirebaseModel.getAll()...","service":"emergency-api","timestamp":"2026-03-15 19:57:29"}
+{"level":"info","message":"✅ getAll exitoso: 0 docs","service":"emergency-api","timestamp":"2026-03-15 19:57:31"}
+{"level":"info","message":"🧪 Probando FirebaseModel.getStats()...","service":"emergency-api","timestamp":"2026-03-15 19:57:31"}
+{"level":"info","message":"✅ getStats exitoso: {\"total\":0,\"active\":0,\"attending\":0,\"resolved\":0,\"cancelled\":0}","service":"emergency-api","timestamp":"2026-03-15 19:57:32"}
+{"level":"info","message":"🔥 Conectado a Firebase Firestore exitosamente (ignoreUndefinedProperties: true)","service":"emergency-api","timestamp":"2026-03-15 19:57:44"}
+{"level":"info","message":"🧪 Consultando una sola emergencia sin filtros...","service":"emergency-api","timestamp":"2026-03-15 19:57:46"}
+{"level":"info","message":"❓ No se encontraron emergencias.","service":"emergency-api","timestamp":"2026-03-15 19:57:48"}
+{"level":"info","message":"🔥 Conectado a Firebase Firestore exitosamente (ignoreUndefinedProperties: true)","service":"emergency-api","timestamp":"2026-03-15 19:57:58"}
+{"level":"info","message":"🔥 Conectado a Firebase Firestore exitosamente (ignoreUndefinedProperties: true)","service":"emergency-api","timestamp":"2026-03-15 19:58:36"}
+{"level":"info","message":"🔌 New namespace created: /dashboard","service":"emergency-api","timestamp":"2026-03-15 19:58:36"}
+{"level":"info","message":"🔌 New namespace created: /mobile","service":"emergency-api","timestamp":"2026-03-15 19:58:36"}
+{"level":"info","message":"🚀 Finalizing backend initialization...","service":"emergency-api","timestamp":"2026-03-15 19:58:36"}
+{"level":"info","message":"🔥 Conectado a Firebase Firestore exitosamente (ignoreUndefinedProperties: true)","service":"emergency-api","timestamp":"2026-03-15 20:29:01"}
+{"level":"info","message":"🔌 New namespace created: /dashboard","service":"emergency-api","timestamp":"2026-03-15 20:29:01"}
+{"level":"info","message":"🔌 New namespace created: /mobile","service":"emergency-api","timestamp":"2026-03-15 20:29:01"}
+{"level":"info","message":"🚀 Finalizing backend initialization...","service":"emergency-api","timestamp":"2026-03-15 20:29:01"}
+{"level":"info","message":"🚨 Emergency Dashboard Server running on port 3001","service":"emergency-api","timestamp":"2026-03-15 20:29:04"}
+{"level":"info","message":"🌐 Environment: development","service":"emergency-api","timestamp":"2026-03-15 20:29:04"}
+{"level":"info","message":"🔒 Verifying dashboard connection: OGGRPApv1vrxvTeBAAAB","service":"emergency-api","timestamp":"2026-03-15 20:29:21"}
+{"level":"info","message":"✅ Dashboard connection authorized: OGGRPApv1vrxvTeBAAAB (User: admin)","service":"emergency-api","timestamp":"2026-03-15 20:29:21"}
+{"level":"info","message":"🔌 New Dashboard connected: OGGRPApv1vrxvTeBAAAB","service":"emergency-api","timestamp":"2026-03-15 20:29:21"}
+{"level":"info","message":"🔒 Verifying dashboard connection: VAZx6s6pkE5doZUQAAAG","service":"emergency-api","timestamp":"2026-03-15 20:29:22"}
+{"level":"info","message":"✅ Dashboard connection authorized: VAZx6s6pkE5doZUQAAAG (User: admin)","service":"emergency-api","timestamp":"2026-03-15 20:29:22"}
+{"level":"info","message":"🔌 New Dashboard connected: VAZx6s6pkE5doZUQAAAG","service":"emergency-api","timestamp":"2026-03-15 20:29:22"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-15 20:29:26"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-15 20:29:26"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-15 20:29:47"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-15 20:29:47"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-15 20:29:52"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-15 20:29:52"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-15 20:36:28"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-15 20:36:30"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-15 20:36:32"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-15 20:36:32"}
+{"level":"info","message":"📱 Mobile app connected: qhlg7fCZuFmS-Zf5AAAI","service":"emergency-api","timestamp":"2026-03-15 20:40:29"}
+{"level":"info","message":"📱 Mobile app connected: _DJS7PllrAwCq_1gAAAK","service":"emergency-api","timestamp":"2026-03-15 20:40:29"}
+{"level":"info","message":"📨 Mobile app message received: emergency_activated","service":"emergency-api","timestamp":"2026-03-15 20:45:12"}
+{"level":"info","message":"📱 Mobile app connected: 3hcXW4rrVhrD0xkwAAAM","service":"emergency-api","timestamp":"2026-03-15 20:45:16"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 20:45:20"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 20:45:32"}
+{"level":"info","message":"📨 Mobile app message received: mobile_reinforcements_request","service":"emergency-api","timestamp":"2026-03-15 20:54:20"}
+{"level":"info","message":"📨 Dashboard message received: emergency_attend","service":"emergency-api","timestamp":"2026-03-15 21:15:06"}
+{"level":"info","message":"📨 Dashboard message received: dashboard_response","service":"emergency-api","timestamp":"2026-03-15 21:15:21"}
+{"level":"info","message":"📨 Dashboard message received: dashboard_response","service":"emergency-api","timestamp":"2026-03-15 21:17:21"}
+{"level":"info","message":"📨 Dashboard message received: dashboard_response","service":"emergency-api","timestamp":"2026-03-15 21:17:35"}
+{"level":"info","message":"📨 Dashboard message received: dashboard_response","service":"emergency-api","timestamp":"2026-03-15 21:17:37"}
+{"level":"info","message":"📨 Dashboard message received: emergency_comment","service":"emergency-api","timestamp":"2026-03-15 21:18:00"}
+{"level":"info","message":"📨 Dashboard message received: emergency_comment","service":"emergency-api","timestamp":"2026-03-15 21:18:16"}
+{"level":"info","message":"📨 Dashboard message received: emergency_resolve","service":"emergency-api","timestamp":"2026-03-15 21:24:42"}
+{"level":"info","message":"📨 Mobile app message received: emergency_cancelled","service":"emergency-api","timestamp":"2026-03-15 22:00:35"}
+{"level":"info","message":"🔒 Verifying dashboard connection: P9pTPFxOF-syggCDAAAS","service":"emergency-api","timestamp":"2026-03-15 22:00:50"}
+{"level":"info","message":"✅ Dashboard connection authorized: P9pTPFxOF-syggCDAAAS (User: admin)","service":"emergency-api","timestamp":"2026-03-15 22:00:50"}
+{"level":"info","message":"🔌 New Dashboard connected: P9pTPFxOF-syggCDAAAS","service":"emergency-api","timestamp":"2026-03-15 22:00:50"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-15 22:00:50"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-15 22:00:52"}
+{"level":"info","message":"📱 Mobile app connected: GWj50Shc-iN4qiloAAAU","service":"emergency-api","timestamp":"2026-03-15 22:10:10"}
+{"level":"info","message":"📨 Mobile app message received: emergency_activated","service":"emergency-api","timestamp":"2026-03-15 22:10:13"}
+{"level":"info","message":"📱 Mobile app connected: 3vZpUOZRb41VNj9yAAAW","service":"emergency-api","timestamp":"2026-03-15 22:10:18"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 22:10:23"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 22:10:24"}
+{"level":"info","message":"📨 Mobile app message received: emergency_cancelled","service":"emergency-api","timestamp":"2026-03-15 22:12:54"}
+{"level":"info","message":"🔒 Verifying dashboard connection: bXt4LxO9O4CRAlcqAAAc","service":"emergency-api","timestamp":"2026-03-15 22:13:34"}
+{"level":"info","message":"✅ Dashboard connection authorized: bXt4LxO9O4CRAlcqAAAc (User: admin)","service":"emergency-api","timestamp":"2026-03-15 22:13:34"}
+{"level":"info","message":"🔌 New Dashboard connected: bXt4LxO9O4CRAlcqAAAc","service":"emergency-api","timestamp":"2026-03-15 22:13:34"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-15 22:13:34"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-15 22:13:35"}
+{"level":"info","message":"🔒 Verifying dashboard connection: fwMcuS42lEJN0uVzAAAe","service":"emergency-api","timestamp":"2026-03-15 22:14:07"}
+{"level":"info","message":"✅ Dashboard connection authorized: fwMcuS42lEJN0uVzAAAe (User: admin)","service":"emergency-api","timestamp":"2026-03-15 22:14:07"}
+{"level":"info","message":"🔌 New Dashboard connected: fwMcuS42lEJN0uVzAAAe","service":"emergency-api","timestamp":"2026-03-15 22:14:07"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-15 22:14:07"}
+{"level":"info","message":"🔒 Verifying dashboard connection: x-4_JbksHW6x3QcTAAAj","service":"emergency-api","timestamp":"2026-03-15 22:14:07"}
+{"level":"info","message":"✅ Dashboard connection authorized: x-4_JbksHW6x3QcTAAAj (User: admin)","service":"emergency-api","timestamp":"2026-03-15 22:14:07"}
+{"level":"info","message":"🔌 New Dashboard connected: x-4_JbksHW6x3QcTAAAj","service":"emergency-api","timestamp":"2026-03-15 22:14:07"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-15 22:14:07"}
+{"level":"info","message":"📨 Mobile app message received: emergency_activated","service":"emergency-api","timestamp":"2026-03-15 22:14:27"}
+{"level":"info","message":"📱 Mobile app connected: e9Z7IzyXMyZU70XWAAAl","service":"emergency-api","timestamp":"2026-03-15 22:14:31"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 22:14:33"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 22:30:01"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:00:30"}
+{"level":"info","message":"📱 Mobile app connected: Hk5DxuE_FKBDS2afAAAn","service":"emergency-api","timestamp":"2026-03-15 23:00:49"}
+{"level":"info","message":"📱 Mobile app connected: J3SDT7KleBjn6sSzAAAp","service":"emergency-api","timestamp":"2026-03-15 23:00:50"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:01:00"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:02:00"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:02:51"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:04:09"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:05:09"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:05:15"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:05:27"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:05:30"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:05:36"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:05:38"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:05:54"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:06:41"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:06:48"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:06:57"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:07:09"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:08:24"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:08:27"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:08:36"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:08:42"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:08:45"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:08:51"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:09:27"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:09:45"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:09:48"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:09:53"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:09:57"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:10:01"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:10:06"}
+{"level":"info","message":"📱 Mobile app connected: P1hHJ0Il5rMsctHoAAAr","service":"emergency-api","timestamp":"2026-03-15 23:10:11"}
+{"level":"info","message":"📱 Mobile app connected: SKkcsxwzLL8H6IBRAAAt","service":"emergency-api","timestamp":"2026-03-15 23:10:12"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:14:31"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:15:10"}
+{"level":"info","message":"📱 Mobile app connected: rHtvHVhrcf6_ciP6AAAv","service":"emergency-api","timestamp":"2026-03-15 23:15:33"}
+{"level":"info","message":"📱 Mobile app connected: M_UiKWwaipKawNXtAAAx","service":"emergency-api","timestamp":"2026-03-15 23:15:34"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:17:07"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:17:46"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:17:49"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:17:55"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:18:00"}
+{"level":"info","message":"📱 Mobile app connected: aPz80LTQOreOr8kZAAAz","service":"emergency-api","timestamp":"2026-03-15 23:18:09"}
+{"level":"info","message":"📱 Mobile app connected: Df4gXjT0xFmTOuNyAAA1","service":"emergency-api","timestamp":"2026-03-15 23:18:10"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:18:28"}
+{"level":"info","message":"📨 Mobile app message received: location_update","service":"emergency-api","timestamp":"2026-03-15 23:21:01"}
+{"level":"info","message":"📨 Mobile app message received: emergency_cancelled","service":"emergency-api","timestamp":"2026-03-15 23:28:43"}
+{"level":"info","message":"🔒 Verifying dashboard connection: gdBCI5kNDSPUcT1SAAA7","service":"emergency-api","timestamp":"2026-03-15 23:45:51"}
+{"level":"error","message":"❌ Dashboard connection rejected: Invalid token (gdBCI5kNDSPUcT1SAAA7) - Error: jwt expired","service":"emergency-api","timestamp":"2026-03-15 23:45:51"}
+{"level":"info","message":"📱 Mobile app connected: vtyGzgK2xsWEchfzAAA9","service":"emergency-api","timestamp":"2026-03-15 23:58:26"}
+{"level":"info","message":"POST /api/auth/login","service":"emergency-api","timestamp":"2026-03-16 00:04:59"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-16 00:05:01"}
+{"level":"info","message":"🔒 Verifying dashboard connection: ldaIglPpCJTZ1S9HAABA","service":"emergency-api","timestamp":"2026-03-16 00:05:01"}
+{"level":"info","message":"✅ Dashboard connection authorized: ldaIglPpCJTZ1S9HAABA (User: admin)","service":"emergency-api","timestamp":"2026-03-16 00:05:01"}
+{"level":"info","message":"🔌 New Dashboard connected: ldaIglPpCJTZ1S9HAABA","service":"emergency-api","timestamp":"2026-03-16 00:05:01"}
+{"level":"info","message":"📱 Mobile app connected: U3eOEZXfJQKY9kF6AABC","service":"emergency-api","timestamp":"2026-03-16 00:05:01"}
+{"level":"info","message":"📨 Mobile app message received: emergency_activated","service":"emergency-api","timestamp":"2026-03-16 00:05:02"}
+{"level":"info","message":"POST /api/auth/login","service":"emergency-api","timestamp":"2026-03-16 00:09:00"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-16 00:09:02"}
+{"level":"info","message":"🔒 Verifying dashboard connection: HSffGDfS2Adjs62fAABF","service":"emergency-api","timestamp":"2026-03-16 00:09:02"}
+{"level":"info","message":"✅ Dashboard connection authorized: HSffGDfS2Adjs62fAABF (User: admin)","service":"emergency-api","timestamp":"2026-03-16 00:09:02"}
+{"level":"info","message":"🔌 New Dashboard connected: HSffGDfS2Adjs62fAABF","service":"emergency-api","timestamp":"2026-03-16 00:09:02"}
+{"level":"info","message":"📱 Mobile app connected: 2I6Q28erjxJKLqOgAABH","service":"emergency-api","timestamp":"2026-03-16 00:09:03"}
+{"level":"info","message":"📨 Mobile app message received: emergency_activated","service":"emergency-api","timestamp":"2026-03-16 00:09:03"}
+{"level":"info","message":"🔥 Conectado a Firebase Firestore exitosamente (ignoreUndefinedProperties: true)","service":"emergency-api","timestamp":"2026-03-16 00:13:22"}
+{"level":"info","message":"🔌 New namespace created: /dashboard","service":"emergency-api","timestamp":"2026-03-16 00:13:22"}
+{"level":"info","message":"🔌 New namespace created: /mobile","service":"emergency-api","timestamp":"2026-03-16 00:13:22"}
+{"level":"info","message":"🚀 Finalizing backend initialization...","service":"emergency-api","timestamp":"2026-03-16 00:13:22"}
+{"level":"info","message":"🚨 Emergency Dashboard Server running on port 3001","service":"emergency-api","timestamp":"2026-03-16 00:13:25"}
+{"level":"info","message":"🌐 Environment: development","service":"emergency-api","timestamp":"2026-03-16 00:13:25"}
+{"level":"info","message":"POST /api/auth/login","service":"emergency-api","timestamp":"2026-03-16 00:13:49"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-16 00:13:49"}
+{"level":"info","message":"🔒 Verifying dashboard connection: YXoQMKCbH1w-SpE0AAAC","service":"emergency-api","timestamp":"2026-03-16 00:13:50"}
+{"level":"info","message":"✅ Dashboard connection authorized: YXoQMKCbH1w-SpE0AAAC (User: admin)","service":"emergency-api","timestamp":"2026-03-16 00:13:50"}
+{"level":"info","message":"🔌 New Dashboard connected: YXoQMKCbH1w-SpE0AAAC","service":"emergency-api","timestamp":"2026-03-16 00:13:50"}
+{"level":"info","message":"📨 Dashboard message received: emergency_attend","service":"emergency-api","timestamp":"2026-03-16 00:15:15"}
+{"level":"info","message":"📨 Dashboard message received: dashboard_response","service":"emergency-api","timestamp":"2026-03-16 00:15:22"}
+{"level":"info","message":"📨 Dashboard message received: dashboard_response","service":"emergency-api","timestamp":"2026-03-16 00:15:40"}
+{"level":"info","message":"📨 Dashboard message received: dashboard_response","service":"emergency-api","timestamp":"2026-03-16 00:15:44"}
+{"level":"info","message":"📨 Dashboard message received: emergency_comment","service":"emergency-api","timestamp":"2026-03-16 00:15:56"}
+{"level":"info","message":"📨 Dashboard message received: emergency_resolve","service":"emergency-api","timestamp":"2026-03-16 00:16:17"}
+{"level":"info","message":"📨 Dashboard message received: dashboard_response","service":"emergency-api","timestamp":"2026-03-16 00:17:35"}
+{"level":"info","message":"📨 Dashboard message received: emergency_resolve","service":"emergency-api","timestamp":"2026-03-16 00:17:50"}
+{"level":"info","message":"🔒 Verifying dashboard connection: 9dAEvxD2DzHKHn7pAAAE","service":"emergency-api","timestamp":"2026-03-16 00:42:29"}
+{"level":"info","message":"✅ Dashboard connection authorized: 9dAEvxD2DzHKHn7pAAAE (User: admin)","service":"emergency-api","timestamp":"2026-03-16 00:42:29"}
+{"level":"info","message":"🔌 New Dashboard connected: 9dAEvxD2DzHKHn7pAAAE","service":"emergency-api","timestamp":"2026-03-16 00:42:29"}
+{"level":"info","message":"🔒 Verifying dashboard connection: Gg-lrg2qQ5NL5dljAAAG","service":"emergency-api","timestamp":"2026-03-16 00:42:50"}
+{"level":"info","message":"✅ Dashboard connection authorized: Gg-lrg2qQ5NL5dljAAAG (User: admin)","service":"emergency-api","timestamp":"2026-03-16 00:42:50"}
+{"level":"info","message":"🔌 New Dashboard connected: Gg-lrg2qQ5NL5dljAAAG","service":"emergency-api","timestamp":"2026-03-16 00:42:50"}
+{"level":"info","message":"🔒 Verifying dashboard connection: Eg2F9dcxPlFYr5RjAAAL","service":"emergency-api","timestamp":"2026-03-16 00:42:51"}
+{"level":"info","message":"✅ Dashboard connection authorized: Eg2F9dcxPlFYr5RjAAAL (User: admin)","service":"emergency-api","timestamp":"2026-03-16 00:42:51"}
+{"level":"info","message":"🔌 New Dashboard connected: Eg2F9dcxPlFYr5RjAAAL","service":"emergency-api","timestamp":"2026-03-16 00:42:51"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-16 00:42:52"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-16 00:43:00"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-16 00:43:45"}

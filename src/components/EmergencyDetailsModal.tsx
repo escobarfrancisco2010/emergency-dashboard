@@ -165,14 +165,14 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
     >
       {/* Backdrop de fondo — Muy sutil para que el ojo se enfoque en el cristal lateral */}
       <div
-        className={`absolute inset-0 bg-black/10 transition-opacity pointer-events-none ${showAnimation && isOpen ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 bg-black/5 transition-opacity pointer-events-none ${showAnimation && isOpen ? 'opacity-100' : 'opacity-0'}`}
         style={{ transitionDuration: '1000ms' }}
       />
 
       {/* Panel Lateral — Ghost Glass de Alta Definición (Cristal Extremo) */}
       <div
-        className={`relative h-full shadow-2xl flex flex-col transform transition-transform ease-[cubic-bezier(0.22,1,0.36,1)] border-l w-full md:w-[45vw] lg:w-[40vw] pointer-events-auto backdrop-blur-3xl
-          ${isDarkMode ? 'bg-slate-950/35 border-white/20' : 'bg-white/45 border-blue-200/50'}
+        className={`relative h-full shadow-2xl flex flex-col transform transition-transform ease-[cubic-bezier(0.22,1,0.36,1)] border-l w-full md:w-[45vw] lg:w-[40vw] pointer-events-auto backdrop-blur-[40px]
+          ${isDarkMode ? 'bg-slate-950/25 border-white/10' : 'bg-white/35 border-blue-200/30'}
           ${showAnimation && isOpen ? 'translate-x-0' : 'translate-x-full'}`}
         style={{
           transitionDuration: '1200ms'
@@ -787,152 +787,6 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Footer Ghost Glass — Totalmente Sincronizado (Transparente) */}
-        <div className={`p-4 md:p-6 border-t shrink-0 relative ${isDarkMode ? 'bg-transparent border-white/10' : 'bg-transparent border-blue-200/50'}`}>
-          {/* Input de Nueva Gestión — Estilo Ghost Glass Cristalino */}
-          <div className="mb-6">
-            <label htmlFor="emergency-notes" className={`block text-[10px] font-bold uppercase tracking-[0.3em] mb-3 opacity-60 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-              Registro / Gestión de Incidencia:
-            </label>
-            <div className="relative group/notes">
-              <textarea
-                id="emergency-notes"
-                rows={3}
-                readOnly={emergency.status === 'resolved' || emergency.status === 'cancelled' || emergency.status === 'active'}
-                className={`w-full rounded-2xl border p-5 text-sm outline-none transition-all focus:ring-2 focus:ring-blue-500/30 scrollbar-hide resize-none shadow-inner
-                  ${(emergency.status === 'resolved' || emergency.status === 'cancelled' || emergency.status === 'active')
-                    ? (isDarkMode ? 'bg-black/20 border-white/5 text-slate-500 cursor-not-allowed' : 'bg-slate-50 border-blue-100 text-slate-400 cursor-not-allowed')
-                    : (isDarkMode ? 'bg-white/[0.03] border-white/10 text-white/95 focus:border-blue-500/50 hover:bg-white/[0.05]' : 'bg-white/40 border-blue-200/50 text-slate-900 focus:border-blue-400')
-                  }`}
-                placeholder={
-                  emergency.status === 'active'
-                    ? "Active la gestión (GESTIONAR) para registrar comentarios..."
-                    : (emergency.status === 'resolved' || emergency.status === 'cancelled')
-                      ? "Incidencia cerrada administrativamente"
-                      : "Ingrese novedades, reportes o instrucciones aquí..."
-                }
-                value={(emergency.status === 'resolved' || emergency.status === 'cancelled') ? (emergency.resolutionNotes || emergency.cancellationReason || 'Cierre registrado') : notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-              <div className="absolute inset-0 rounded-2xl pointer-events-none border border-white/5 group-hover/notes:border-white/10 transition-colors"></div>
-              {emergency.status === 'attending' && (
-                <button
-                  onClick={() => {
-                    if (notes.trim()) {
-                      onAction?.('comment', {
-                        emergencyId: emergency.id,
-                        text: notes,
-                        operator: currentUser ? `@${currentUser.username}` : 'Operador Dashboard'
-                      });
-                      setNotes('');
-                    }
-                  }}
-                  className="absolute bottom-4 right-4 px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-all shadow-lg active:scale-95 text-[10px] font-bold uppercase tracking-wider"
-                >
-                  Cargar Nota
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Respuestas rápidas al Móvil */}
-          {(emergency.status === 'active' || emergency.status === 'attending') && onAction && (
-            <div className="mb-6 flex flex-col gap-2">
-              <label className={`block text-[10px] font-bold uppercase tracking-[0.3em] opacity-60 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                Respuestas Rápidas al Usuario:
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => onAction('dashboard_response', { emergencyId: emergency.id, message: 'La unidad de respuesta ya está en camino', status: 'EN CAMINO' })}
-                  className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border shadow-sm ${isDarkMode ? 'bg-cyan-900/30 text-cyan-400 border-cyan-800/50 hover:bg-cyan-800/50' : 'bg-cyan-50 text-cyan-700 border-cyan-200 hover:bg-cyan-100'} active:scale-95`}
-                >
-                  📡 En Camino
-                </button>
-                <button
-                  onClick={() => onAction('dashboard_response', { emergencyId: emergency.id, message: 'La unidad ha llegado al lugar', status: 'LLEGÓ AL LUGAR' })}
-                  className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border shadow-sm ${isDarkMode ? 'bg-cyan-900/30 text-cyan-400 border-cyan-800/50 hover:bg-cyan-800/50' : 'bg-cyan-50 text-cyan-700 border-cyan-200 hover:bg-cyan-100'} active:scale-95`}
-                >
-                  📍 Llegó al Lugar
-                </button>
-                <button
-                  onClick={() => onAction('dashboard_response', { emergencyId: emergency.id, message: 'Solicitud de refuerzos recibida. Más unidades en camino.', status: 'REFUERZOS OK' })}
-                  className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all shadow-lg active:scale-95 bg-gradient-to-r from-cyan-600 to-emerald-600 text-white border-none hover:from-cyan-500 hover:to-emerald-500"
-                >
-                  🚓 Refuerzos OK
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div className="flex flex-wrap justify-end gap-3">
-            {/* Botones de Gestión Operativa Generosos */}
-            {(emergency.status === 'active' || emergency.status === 'attending') && onAction && (
-              <>
-                {emergency.status === 'active' && (
-                  <button
-                    onClick={() => {
-                      onAction('attend', { emergencyId: emergency.id, notes: 'Inicio gestión' });
-                    }}
-                    className={`px-5 py-2.5 bg-blue-600 text-white rounded-xl font-bold uppercase tracking-wider hover:bg-blue-500 transition-all border border-blue-400/20 flex items-center gap-3 active:scale-95 text-[10px] shadow-lg shadow-blue-500/10`}
-                  >
-                    <span>Iniciar Gestión</span>
-                  </button>
-                )}
-
-                <button
-                  disabled={!notes.trim()}
-                  onClick={() => {
-                    if (notes.trim()) {
-                      onAction('resolve', {
-                        emergencyId: emergency.id,
-                        notes: notes.trim(),
-                        operator: currentUser ? `@${currentUser.username}` : '@operador'
-                      });
-                      setNotes('');
-                    }
-                  }}
-                  className={`px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider transition-all border flex items-center gap-2.5 active:scale-95 text-[10px] shadow-sm 
-                    ${!notes.trim() ? 'opacity-20 cursor-not-allowed grayscale' : 'hover:bg-white/[0.08] hover:border-blue-500/40 hover:text-blue-400 shadow-blue-500/10'}
-                    ${isDarkMode ? 'bg-white/[0.03] text-blue-400/80 border-white/5' : 'bg-blue-50/50 text-blue-700 border-blue-200'}`}
-                >
-                  <span className="opacity-70 text-xs">✅</span>
-                  <span>Finalizar</span>
-                </button>
-
-                <button
-                  disabled={!notes.trim()}
-                  onClick={() => {
-                    if (notes.trim()) {
-                      onAction('cancel', {
-                        emergencyId: emergency.id,
-                        notes: notes.trim(),
-                        operator: currentUser ? `@${currentUser.username}` : '@operador'
-                      });
-                      setNotes('');
-                    }
-                  }}
-                  className={`px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider transition-all border flex items-center gap-2.5 active:scale-95 text-[10px] shadow-sm 
-                    ${!notes.trim() ? 'opacity-20 cursor-not-allowed grayscale' : 'hover:bg-red-500/10 hover:border-red-500/40 shadow-red-500/10'}
-                    ${isDarkMode ? 'bg-white/[0.03] border-white/5 text-red-500/80' : 'bg-red-50/50 border-red-200 text-red-600'}`}
-                >
-                  <span className="opacity-70 text-xs">❌</span>
-                  <span>Anular</span>
-                </button>
-              </>
-            )}
-
-            <button
-              onClick={onClose}
-              className={`px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider transition-all border ${isDarkMode
-                ? 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700 hover:text-slate-200'
-                : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200 hover:text-slate-900'
-                } active:scale-95 text-[10px] shadow-sm`}
-            >
-              Cerrar
-            </button>
           </div>
         </div>
       </div>
