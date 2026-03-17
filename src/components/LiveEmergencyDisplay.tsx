@@ -20,7 +20,7 @@ interface LiveEmergencyDisplayProps {
 // --- Sub-componentes Memoizados para Optimización ---
 
 interface StatusCardsProps {
-  stats: { total: number; active: number; attending: number; resolved: number; cancelled: number };
+  stats: { total: number; active: number; attending: number; pending_confirmation: number; resolved: number; cancelled: number };
   statusFilter: string | null;
   setStatusFilter: (filter: string | null) => void;
   isDarkMode: boolean;
@@ -32,12 +32,13 @@ const StatusCards = React.memo(({ stats, statusFilter, setStatusFilter, isDarkMo
     { id: 'total', label: 'Total', value: stats.total, color: 'slate' },
     { id: 'active', label: 'Activas', value: stats.active, color: 'red' },
     { id: 'attending', label: 'Atendiendo', value: stats.attending, color: 'orange' },
+    { id: 'pending_confirmation', label: 'Pendientes', value: stats.pending_confirmation, color: 'cyan' },
     { id: 'resolved', label: 'Resueltas', value: stats.resolved, color: 'green' },
     { id: 'cancelled', label: 'Canceladas', value: stats.cancelled, color: 'slate' }
   ];
 
   return (
-    <div className="grid grid-cols-5 gap-1 sm:gap-3 pointer-events-auto shrink-0 mb-2 sm:mb-4 transition-all duration-700 opacity-100 translate-y-0 scale-100">
+    <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 sm:gap-3 pointer-events-auto shrink-0 mb-2 sm:mb-4 transition-all duration-700 opacity-100 translate-y-0 scale-100">
       {cards.map((stat) => (
         <div
           key={stat.id}
@@ -50,7 +51,8 @@ const StatusCards = React.memo(({ stats, statusFilter, setStatusFilter, isDarkMo
               : 'bg-white/[0.05] border-white/40 hover:bg-white/[0.15]')
             } ${stat.color === 'red' ? 'hover:shadow-red-500/5' :
               stat.color === 'orange' ? 'hover:shadow-orange-500/5' :
-                stat.color === 'green' ? 'hover:shadow-green-500/5' : ''
+                stat.color === 'cyan' ? 'hover:shadow-cyan-500/5' :
+                  stat.color === 'green' ? 'hover:shadow-green-500/5' : ''
             }`}
           onClick={() => {
             if (stat.id === 'total') {
@@ -66,14 +68,16 @@ const StatusCards = React.memo(({ stats, statusFilter, setStatusFilter, isDarkMo
             <p className={`text-[8px] sm:text-xs font-medium mb-0 sm:mb-1 transition-colors ${isDarkMode ? 'text-slate-300' : 'text-slate-500'
               } ${stat.color === 'red' ? 'group-hover:text-red-500' :
                 stat.color === 'orange' ? 'group-hover:text-orange-500' :
-                  stat.color === 'green' ? 'group-hover:text-green-500' : 'group-hover:text-slate-900'
+                  stat.color === 'cyan' ? 'group-hover:text-cyan-500' :
+                    stat.color === 'green' ? 'group-hover:text-green-500' : 'group-hover:text-slate-900'
               }`}>
               {stat.label}
             </p>
             <p className={`text-sm sm:text-xl font-bold font-mono transition-transform group-hover:scale-105 ${stat.color === 'red' ? 'text-red-500' :
               stat.color === 'orange' ? 'text-orange-500' :
-                stat.color === 'green' ? 'text-green-500' :
-                  (isDarkMode ? 'text-white' : 'text-slate-900')
+                stat.color === 'cyan' ? 'text-cyan-500' :
+                  stat.color === 'green' ? 'text-green-500' :
+                    (isDarkMode ? 'text-white' : 'text-slate-900')
               }`}>
               {stat.value}
             </p>
@@ -114,7 +118,9 @@ const TacticalOverlay = React.memo(({ emergency, isDarkMode, isMapInteracting, i
       <div className={`flex gap-8 ${isActionsExpanded ? 'flex-row-reverse' : ''}`}>
         <div className={`max-w-[300px] ${isActionsExpanded ? 'text-right' : 'text-left'}`}>
           <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-1 opacity-60">Ref. Exacta</p>
-          <p className="text-[11px] font-bold leading-tight uppercase tracking-tight truncate">{emergency.location?.address?.full || 'Calle e/ Avda.'}</p>
+          <p className="text-[11px] font-bold leading-tight uppercase tracking-tight truncate">
+            {emergency.location?.address?.referencePoint || emergency.location?.address?.full || 'Identificando...'}
+          </p>
         </div>
         {emergency.userProfile?.email && (
           <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
@@ -296,6 +302,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
     total: 0,
     active: 0,
     attending: 0,
+    pending_confirmation: 0,
     resolved: 0,
     cancelled: 0
   });
@@ -355,6 +362,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       total: emergencyList.length,
       active: emergencyList.filter(e => e.status === 'active').length,
       attending: emergencyList.filter(e => e.status === 'attending').length,
+      pending_confirmation: emergencyList.filter(e => e.status === 'pending_confirmation').length,
       resolved: emergencyList.filter(e => e.status === 'resolved').length,
       cancelled: emergencyList.filter(e => e.status === 'cancelled').length
     });
@@ -373,8 +381,16 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
     setIsModalOpen(true);
     setIsQuietMode(true);
     setIsPanelExpanded(false);
+    
+    // Auto-expandir panel de gestión si es activa o en proceso
+    if (emergency.status === 'active' || emergency.status === 'attending') {
+      setIsActionsExpanded(true);
+    } else {
+      setIsActionsExpanded(false);
+    }
+    
     setLocalFocusTrigger(prev => prev + 1);
-  }, [setGlobalFocusedEmergencyId, setIsQuietMode]);
+  }, [setGlobalFocusedEmergencyId, setIsQuietMode, setIsActionsExpanded]);
 
   const handleCloseModal = useCallback(() => {
     setIsModalOpen(false);
@@ -464,6 +480,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
     switch (status) {
       case 'active': return <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />;
       case 'attending': return <span className="w-2 h-2 rounded-full bg-orange-500" />;
+      case 'pending_confirmation': return <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />;
       case 'resolved': return <span className="w-2 h-2 rounded-full bg-green-500" />;
       case 'cancelled': return <span className="w-2 h-2 rounded-full bg-slate-500" />;
       default: return <span className="w-2 h-2 rounded-full bg-slate-400" />;

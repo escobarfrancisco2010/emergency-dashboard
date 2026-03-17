@@ -225,22 +225,25 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                 <span className={`flex items-center px-3 py-1 rounded-md border text-[10px] font-bold uppercase tracking-[0.3em] whitespace-nowrap
                   ${emergency.status === 'active' ? (isDarkMode ? 'bg-red-500/5 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(239,68,68,0.05)]' : 'bg-red-50 border-red-200 text-red-600') :
                     emergency.status === 'attending' ? (isDarkMode ? 'bg-orange-500/5 border-orange-500/20 text-orange-500' : 'bg-orange-50 border-orange-200 text-orange-600') :
-                      emergency.status === 'resolved' ? (isDarkMode ? 'bg-green-500/5 border-green-500/20 text-green-500' : 'bg-green-50 border-green-200 text-green-600') :
-                        (isDarkMode ? 'bg-slate-500/5 border-slate-500/20 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500')
+                      emergency.status === 'pending_confirmation' ? (isDarkMode ? 'bg-cyan-500/5 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-600') :
+                        emergency.status === 'resolved' ? (isDarkMode ? 'bg-green-500/5 border-green-500/20 text-green-500' : 'bg-green-50 border-green-200 text-green-600') :
+                          (isDarkMode ? 'bg-slate-500/5 border-slate-500/20 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500')
                   }`}>
                   <span className={`w-1.5 h-1.5 rounded-full mr-2.5 
                     ${emergency.status === 'active' ? 'bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.5)]' :
                       emergency.status === 'attending' ? 'bg-orange-500' :
-                        emergency.status === 'resolved' ? 'bg-green-500' :
-                          'bg-slate-500'
+                        emergency.status === 'pending_confirmation' ? 'bg-cyan-500 animate-pulse' :
+                          emergency.status === 'resolved' ? 'bg-green-500' :
+                            'bg-slate-500'
                     }`}></span>
                   {
                     ({
                       'active': 'Activa',
                       'attending': 'En Proceso',
+                      'pending_confirmation': 'PENDIENTE',
                       'resolved': 'Resuelta',
                       'cancelled': 'Anulada'
-                    } as Record<string, string>)[emergency.status] || 'Desconocido'
+                    } as Record<string, string>)[emergency.status] || 'PENDIENTE'
                   }
                 </span>
                 <div className={`text-[10px] font-mono px-3 py-1 rounded-md border ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-slate-100 text-slate-700 border-slate-300 font-bold'}`}>
@@ -276,9 +279,10 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                         ({
                           'active': 'Alerta Activa',
                           'attending': 'En Proceso',
+                          'pending_confirmation': 'PENDIENTE',
                           'resolved': 'Resuelta',
                           'cancelled': 'Anulada'
-                        } as Record<string, string>)[emergency.status] || 'DESCONOCIDO'
+                        } as Record<string, string>)[emergency.status] || 'PENDIENTE'
                       }
                     </div>
                   </div>
@@ -286,21 +290,21 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
 
                 <div className={`grid grid-cols-2 gap-x-6 gap-y-5 pt-6 border-t ${isDarkMode ? 'border-blue-500/20' : 'border-slate-200/60'}`}>
                   <div>
-                    <span className={`text-[9px] uppercase tracking-[0.2em] font-bold opacity-30 ${isDarkMode ? 'text-blue-100' : classes.textSecondary}`}>Canal</span>
-                    <div className={`font-semibold text-xs mt-1 ${isDarkMode ? 'text-blue-300' : classes.textSecondary}`}>{emergency.triggerType}</div>
+                    <span className={`text-[9px] uppercase tracking-[0.2em] font-bold ${isDarkMode ? 'text-white/40' : 'text-slate-400'}`}>Canal</span>
+                    <div className={`font-semibold text-xs mt-0.5 ${isDarkMode ? 'text-white' : 'text-slate-700'}`}>{emergency.triggerType}</div>
                   </div>
                   <div>
-                    <span className={`text-[9px] uppercase tracking-[0.2em] font-bold opacity-30 ${isDarkMode ? 'text-blue-100' : classes.textSecondary}`}>Apertura</span>
-                    <div className={`font-mono text-[11px] mt-1 ${isDarkMode ? 'text-blue-400' : classes.textSecondary}`}>{formatTime(emergency.activatedAt)}</div>
+                    <span className={`text-[9px] uppercase tracking-[0.2em] font-bold ${isDarkMode ? 'text-white/40' : 'text-slate-400'}`}>Apertura</span>
+                    <div className={`font-mono text-[11px] mt-0.5 ${isDarkMode ? 'text-white' : 'text-slate-700'}`}>{formatTime(emergency.activatedAt)}</div>
                   </div>
                   <div>
-                    <span className={`text-[9px] uppercase tracking-[0.2em] font-bold opacity-30 ${isDarkMode ? 'text-blue-100' : classes.textSecondary}`}>Última Ubic.</span>
-                    <div className={`font-mono text-[11px] mt-1 ${isDarkMode ? 'text-blue-400' : classes.textSecondary}`}>{formatTime(emergency.lastLocationUpdate)}</div>
+                    <span className={`text-[9px] uppercase tracking-[0.2em] font-bold ${isDarkMode ? 'text-white/40' : 'text-slate-400'}`}>Última Ubic.</span>
+                    <div className={`font-mono text-[11px] mt-0.5 ${isDarkMode ? 'text-white' : 'text-slate-700'}`}>{formatTime(emergency.lastLocationUpdate)}</div>
                   </div>
                   {emergency.status !== 'active' && (
                     <div>
-                      <span className={`text-[9px] uppercase tracking-[0.2em] font-bold opacity-30 ${isDarkMode ? 'text-blue-100' : classes.textSecondary}`}>Cierre</span>
-                      <div className={`font-mono text-[11px] mt-1 ${isDarkMode ? 'text-blue-400' : classes.textSecondary}`}>{formatTime(emergency.resolvedAt || emergency.cancelledAt || '')}</div>
+                      <span className={`text-[9px] uppercase tracking-[0.2em] font-bold ${isDarkMode ? 'text-white/40' : 'text-slate-400'}`}>Cierre</span>
+                      <div className={`font-mono text-[11px] mt-0.5 ${isDarkMode ? 'text-white' : 'text-slate-700'}`}>{formatTime(emergency.resolvedAt || emergency.cancelledAt || '')}</div>
                     </div>
                   )}
                 </div>
@@ -344,7 +348,7 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                         <Marker
                           position={[emergency.location.latitude, emergency.location.longitude]}
                           icon={L.divIcon({
-                            html: `<div class="w-8 h-8 rounded-full border-2 border-white bg-slate-950 shadow-xl flex items-center justify-center text-xs">⚫</div>`,
+                            html: `<div class="w-8 h-8 rounded-full border-2 border-white ${emergency.status === 'pending_confirmation' ? 'bg-cyan-500 shadow-[0_0_10px_rgba(6,182,212,0.8)]' : 'bg-slate-950'} shadow-xl flex items-center justify-center text-xs">⚫</div>`,
                             className: 'custom-div-icon',
                             iconSize: [32, 32],
                             iconAnchor: [16, 32]
@@ -361,13 +365,13 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                     <div className="pb-8 border-b border-slate-200">
                       <span className={`block text-[11px] font-bold uppercase mb-3 ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Geolocalización GPS</span>
                       <div className="flex flex-col gap-2">
-                        <div className={`w-full text-[10px] font-mono px-3 py-1.5 rounded-md border flex justify-between items-center ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-slate-200/50 text-slate-600 border-slate-200'}`}>
-                          <span className="opacity-60 uppercase">Latitud</span>
-                          <span className="font-bold text-slate-950">{emergency.location.latitude.toFixed(6)}</span>
+                        <div className={`w-full text-[10px] font-mono px-3 py-1.5 rounded-md border flex justify-between items-center ${isDarkMode ? 'bg-white/5 text-white/40 border-white/10' : 'bg-slate-200/50 text-slate-600 border-slate-200'}`}>
+                          <span className="uppercase font-bold">Latitud</span>
+                          <span className={`font-black ${isDarkMode ? 'text-white' : 'text-slate-950'}`}>{emergency.location.latitude.toFixed(6)}</span>
                         </div>
-                        <div className={`w-full text-[10px] font-mono px-3 py-1.5 rounded-md border flex justify-between items-center ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-slate-200/50 text-slate-600 border-slate-200'}`}>
-                          <span className="opacity-60 uppercase">Longitud</span>
-                          <span className="font-bold text-slate-950">{emergency.location.longitude.toFixed(6)}</span>
+                        <div className={`w-full text-[10px] font-mono px-3 py-1.5 rounded-md border flex justify-between items-center ${isDarkMode ? 'bg-white/5 text-white/40 border-white/10' : 'bg-slate-200/50 text-slate-600 border-slate-200'}`}>
+                          <span className="uppercase font-bold">Longitud</span>
+                          <span className={`font-black ${isDarkMode ? 'text-white' : 'text-slate-950'}`}>{emergency.location.longitude.toFixed(6)}</span>
                         </div>
                       </div>
                     </div>
@@ -375,11 +379,21 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                     {/* Fila: Dirección */}
                     <div className="pb-6 border-b border-slate-200">
                       <span className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Punto de Referencia Exacto</span>
-                      <div className={`text-lg mt-2 leading-relaxed font-bold ${classes.textPrimary}`}>
-                        {typeof emergency.location.address === 'string'
-                          ? emergency.location.address
-                          : (emergency.location.address?.fullAddress || 'Localizando dirección...')}
+                      <div className={`text-xl md:text-2xl mt-2 leading-tight font-extrabold ${classes.textPrimary} tracking-tight`}>
+                        {typeof emergency.location.address === 'object' && emergency.location.address !== null
+                          ? (emergency.location.address.referencePoint || emergency.location.address.fullAddress || 'Localizando punto de referencia...')
+                          : (typeof emergency.location.address === 'string' ? emergency.location.address : 'Buscando referencia...')}
                       </div>
+                      <div className={`text-sm mt-1 font-bold ${isDarkMode ? 'text-blue-400/80' : 'text-slate-600'}`}>
+                        {typeof emergency.location.address === 'object' && emergency.location.address !== null
+                          ? `${emergency.location.address.neighborhood || 'Barrio N/A'}, ${emergency.location.address.city || 'Ciudad N/A'}`
+                          : (emergency.userProfile?.neighborhood ? `${emergency.userProfile.neighborhood}, ${emergency.userProfile.city || ''}` : '')}
+                      </div>
+                      {typeof emergency.location.address === 'object' && emergency.location.address?.fullAddress && (
+                        <div className={`text-[10px] mt-3 opacity-40 italic ${classes.textSecondary} max-w-md`}>
+                          {emergency.location.address.fullAddress}
+                        </div>
+                      )}
                     </div>
 
                     {/* Fila: Ciudad y Zona */}
@@ -390,8 +404,8 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                           <span>🏙️</span>
                           <span>
                             {typeof emergency.location.address === 'object' && emergency.location.address !== null
-                              ? (emergency.location.address.city || emergency.userProfile.city || 'Desconocida')
-                              : (emergency.userProfile.city || 'Identificando...')}
+                              ? (emergency.location.address.city || emergency.userProfile?.city || 'Desconocida')
+                              : (emergency.userProfile?.city || 'Identificando...')}
                           </span>
                         </div>
                       </div>
@@ -401,8 +415,8 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                           <span>📍</span>
                           <span>
                             {typeof emergency.location.address === 'object' && emergency.location.address !== null
-                              ? (emergency.location.address.neighborhood || emergency.userProfile.neighborhood || 'N/A')
-                              : (emergency.userProfile.neighborhood || 'N/A')}
+                              ? (emergency.location.address.neighborhood || emergency.userProfile?.neighborhood || 'N/A')
+                              : (emergency.userProfile?.neighborhood || 'N/A')}
                           </span>
                         </div>
                       </div>

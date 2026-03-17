@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, useMap, Tooltip } from 'react-leaflet';
 import ReactDOM from 'react-dom';
 import L from 'leaflet';
 import { Emergency } from '../types';
@@ -23,6 +23,7 @@ const createCustomIcon = (status: string, isActive: boolean = false, id: string 
       case 'resolved': return '#10B981'; // Verde
       case 'cancelled': return '#6B7280'; // Gris
       case 'attending': return '#F97316'; // Naranja
+      case 'pending_confirmation': return '#06b6d4'; // Cian
       default: return '#9CA3AF'; // Gris claro
     }
   };
@@ -33,6 +34,7 @@ const createCustomIcon = (status: string, isActive: boolean = false, id: string 
       case 'resolved': return 'green-500';
       case 'cancelled': return 'slate-500';
       case 'attending': return 'orange-500';
+      case 'pending_confirmation': return 'cyan-500';
       default: return 'slate-400';
     }
   };
@@ -46,10 +48,12 @@ const createCustomIcon = (status: string, isActive: boolean = false, id: string 
 
   return L.divIcon({
     html: `
-      <div class="relative flex items-center justify-center ${pulse} ${isPending ? 'grayscale opacity-60' : ''}">
+      <div class="relative flex items-center justify-center ${pulse}">
+        <div class="absolute -inset-4 rounded-full border-[2px] animate-ping opacity-40 shadow-[0_0_15px_${color}]" style="border-color: ${color}; width: ${size + 15}px; height: ${size + 15}px; left: -7.5px; top: -7.5px;"></div>
+        
         ${needsReinforcements ? `
-          <div class="absolute -inset-4 rounded-full border-[3px] border-${twColor} animate-ping opacity-75 shadow-[0_0_20px_${color}]" style="width: ${size + 20}px; height: ${size + 20}px; left: -10px; top: -10px;"></div>
-          <div class="absolute -inset-2 rounded-full border-2 border-${twColor} opacity-50 bg-${twColor}/20" style="width: ${size + 10}px; height: ${size + 10}px; left: -5px; top: -5px;"></div>
+          <div class="absolute -inset-4 rounded-full border-[3px] animate-ping opacity-75 shadow-[0_0_20px_${color}]" style="border-color: ${color}; width: ${size + 20}px; height: ${size + 20}px; left: -10px; top: -10px;"></div>
+          <div class="absolute -inset-2 rounded-full border-2 opacity-50 bg-${twColor}/20" style="border-color: ${color}; width: ${size + 10}px; height: ${size + 10}px; left: -5px; top: -5px;"></div>
         ` : ''}
         <div class="rounded-full shadow-2xl flex items-center justify-center z-20 shadow-${twColor}/50 transition-all duration-300" 
              style="background-color: ${color}; width: ${size}px; height: ${size}px; border: 3px solid ${borderColor};">
@@ -359,27 +363,39 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
     const hasReinforcements = markers.some((m: any) => m.options.icon?.options?.needsReinforcements);
     const hasActive = statuses.includes('active');
     const hasAttending = statuses.includes('attending');
+    const hasPending = statuses.includes('pending_confirmation');
     const hasResolved = statuses.includes('resolved');
 
     let colorClass = 'bg-slate-400 text-white';
     let borderClass = 'border-slate-300';
     let shadowClass = 'shadow-lg';
     let pulseColor = '';
+    let hexPulseColor = '';
 
     if (hasActive) {
       colorClass = 'bg-red-500 text-white';
-      borderClass = hasReinforcements ? 'border-cyan-400' : 'border-red-200';
-      shadowClass = hasReinforcements ? 'shadow-[0_0_20px_rgba(34,211,238,0.8)]' : 'shadow-[0_0_15px_rgba(239,68,68,0.6)]';
-      pulseColor = hasReinforcements ? 'border-cyan-400' : 'border-red-500';
+      borderClass = 'border-red-200';
+      shadowClass = hasReinforcements ? 'shadow-[0_0_20px_rgba(239,68,68,0.8)]' : 'shadow-[0_0_15px_rgba(239,68,68,0.6)]';
+      pulseColor = 'border-red-500';
+      hexPulseColor = '#EF4444';
     } else if (hasAttending) {
       colorClass = 'bg-orange-500 text-white';
-      borderClass = hasReinforcements ? 'border-cyan-400' : 'border-orange-200';
-      shadowClass = hasReinforcements ? 'shadow-[0_0_20px_rgba(34,211,238,0.6)]' : 'shadow-[0_0_15px_rgba(249,115,22,0.4)]';
-      pulseColor = hasReinforcements ? 'border-cyan-400' : 'border-orange-500';
+      borderClass = 'border-orange-200';
+      shadowClass = hasReinforcements ? 'shadow-[0_0_20px_rgba(249,115,22,0.6)]' : 'shadow-[0_0_15px_rgba(249,115,22,0.4)]';
+      pulseColor = 'border-orange-500';
+      hexPulseColor = '#F97316';
+    } else if (hasPending) {
+      colorClass = 'bg-cyan-500 text-white';
+      borderClass = 'border-cyan-200';
+      shadowClass = 'shadow-[0_0_15px_rgba(6,182,212,0.4)]';
+      pulseColor = 'border-cyan-500';
+      hexPulseColor = '#06b6d4';
     } else if (hasResolved) {
       colorClass = 'bg-emerald-500 text-white';
       borderClass = 'border-emerald-200';
       shadowClass = 'shadow-[0_0_15px_rgba(16,185,129,0.4)]';
+      pulseColor = 'border-emerald-500';
+      hexPulseColor = '#10B981';
     } else {
       colorClass = 'bg-slate-500 text-white';
       borderClass = 'border-slate-300';
@@ -390,12 +406,12 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
       html: `
         <div class="relative w-12 h-12 flex items-center justify-center">
           ${hasReinforcements ? `
-            <div class="absolute -inset-1 rounded-full border-4 border-cyan-400 animate-pulse opacity-50 z-0"></div>
+            <div class="absolute -inset-1 rounded-full border-4 ${pulseColor} animate-pulse opacity-50 z-0"></div>
           ` : ''}
           <div class="w-10 h-10 rounded-full ${colorClass} ${borderClass} border-[3px] ${shadowClass} flex items-center justify-center font-black text-sm z-10 transition-transform duration-300 transform hover:scale-110">
             ${count}
           </div>
-          ${(hasActive || hasAttending || hasReinforcements) ? `<div class="absolute inset-1 rounded-full border-2 ${pulseColor} animate-ping opacity-60"></div>` : ''}
+          ${(hasActive || hasAttending || hasPending || hasReinforcements) ? `<div class="absolute inset-1 rounded-full border-2 animate-ping opacity-60" style="border-color: ${hexPulseColor}"></div>` : ''}
         </div>
       `,
       className: 'custom-cluster-icon',
@@ -709,16 +725,17 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
               <div className="absolute top-0 left-4 right-4 h-[1px] bg-gradient-to-r from-transparent via-blue-500/20 to-transparent"></div>
               <div className={`flex items-start justify-between mb-3 border-b pb-3 ${isDarkMode ? 'border-white/10' : 'border-slate-100'}`}>
                 <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-xl ${emergency.status === 'active' ? 'bg-red-500' : 'bg-blue-500'} text-white`}>
+                  <div className={`p-2 rounded-xl ${emergency.status === 'active' ? 'bg-red-500' : (emergency.status === 'pending_confirmation' ? 'bg-cyan-500' : 'bg-blue-500')} text-white`}>
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <div className={`w-2 h-2 rounded-full ${emergency.status === 'active' ? 'bg-red-500 shadow-[0_0_5px_rgba(239,68,68,0.8)]' :
+                        <div className={`w-2 h-2 rounded-full ${emergency.status === 'active' ? 'bg-red-500 shadow-[0_0_5px_rgba(239,68,68,0.8)]' :
                         emergency.status === 'attending' ? 'bg-orange-500' :
-                          emergency.status === 'resolved' ? 'bg-emerald-500' : 'bg-gray-400'
+                          emergency.status === 'pending_confirmation' ? 'bg-cyan-500 shadow-[0_0_5px_rgba(6,182,212,0.8)]' :
+                            emergency.status === 'resolved' ? 'bg-emerald-500' : 'bg-gray-400'
                         }`}></div>
                       <h4 className={`font-black text-xs uppercase tracking-[0.2em] font-mono ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
                         {emergency.id.split('-')[0].toUpperCase()}
@@ -744,6 +761,18 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
                   <span className={`font-black ${isDarkMode ? 'text-blue-400' : 'text-blue-600'} uppercase bg-blue-500/10 px-2 py-0.5 rounded`}>
                     {emergency.triggerType.toUpperCase()}
                   </span>
+                </div>
+                <div className="flex flex-col gap-1 pt-1 border-t border-white/5">
+                  <span className="uppercase font-black opacity-40 font-mono text-[9px]">Ubicación</span>
+                  <div className={`font-bold truncate ${isDarkMode ? 'text-white/80' : 'text-slate-700'}`}>
+                    {typeof emergency.location.address === 'object' 
+                      ? (emergency.location.address.referencePoint || emergency.location.address.fullAddress || 'Identificando...') 
+                      : (emergency.location.address || 'Ubicación Desconocida')}
+                  </div>
+                  <div className="flex items-center gap-2 opacity-60 text-[10px]">
+                     <span className="truncate">🏙️ {typeof emergency.location.address === 'object' ? (emergency.location.address.city || 'Ciudad N/A') : 'Ciudad N/A'}</span>
+                     <span className="truncate">📍 {typeof emergency.location.address === 'object' ? (emergency.location.address.neighborhood || 'Barrio N/A') : 'Barrio N/A'}</span>
+                  </div>
                 </div>
               </div>
 
@@ -837,7 +866,7 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
             // cuando hay transiciones rápidas o solo un elemento.
             validEmergencies.map((emergency) => (
               <Marker
-                key={emergency.id}
+                key={`${emergency.id}-${emergency.status}`}
                 position={[emergency.location.latitude, emergency.location.longitude]}
                 icon={createCustomIcon(emergency.status, true, emergency.id, emergency.needsReinforcements)}
                 eventHandlers={{
@@ -845,7 +874,25 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
                   mouseout: () => handleMarkerMouseOut(),
                   click: (e) => handleMarkerClick(emergency, e)
                 }}
-              />
+              >
+                {isTacticalMode && focusEmergencyId === emergency.id && (
+                  <Tooltip 
+                    permanent 
+                    direction="top" 
+                    offset={[0, -20]}
+                    className="tactical-tooltip"
+                  >
+                    <div className="flex flex-col p-1">
+                      <span className="text-[10px] font-black uppercase opacity-60">Ubicación Exacta</span>
+                      <span className="text-xs font-bold whitespace-nowrap">
+                        {typeof emergency.location.address === 'object' 
+                          ? (emergency.location.address.referencePoint || emergency.location.address.fullAddress || 'Identificando...') 
+                          : (emergency.location.address || 'Ubicación Desconocida')}
+                      </span>
+                    </div>
+                  </Tooltip>
+                )}
+              </Marker>
             ))
           ) : (
             <MarkerClusterGroup
@@ -916,7 +963,7 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
             >
               {validEmergencies.map((emergency) => (
                 <Marker
-                  key={emergency.id}
+                  key={`${emergency.id}-${emergency.status}`}
                   position={[emergency.location.latitude, emergency.location.longitude]}
                   icon={createCustomIcon(
                     emergency.status, 

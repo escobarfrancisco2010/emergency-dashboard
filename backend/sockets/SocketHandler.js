@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const FirebaseModel = require('../models/FirebaseModel');
 const emergencyService = require('../services/EmergencyService');
+const pushNotificationService = require('../services/PushNotificationService');
 const { socketMessageSchema } = require('../validators/SocketMessageValidator');
 const logger = require('../services/LoggerService');
 
@@ -84,32 +85,52 @@ class SocketHandler {
           break;
 
         case 'emergency_resolve':
-          // Enviar solicitud de confirmación al móvil en lugar de resolver directamente
-          this.notifyMobile('emergency_finalization_request', { 
-            type: 'emergency_finalization_request',
-            emergencyId: data.emergencyId, 
-            action: 'resolve',
-            notes: data.notes || '' 
-          });
-          // Notificar al dashboard que está pendiente de confirmación
-          this.notifyDashboard('comment_added', { 
-            emergency: await emergencyService.addComment(data.emergencyId, 'Sistema', 'Solicitud de finalización enviada al usuario (Espera de confirmación).') 
-          });
+        case 'emergency_resolve_pending':
+          // 1. Cambiar estado a pending_confirmation en el backend
+          const pendingResolve = await emergencyService.setPendingConfirmation(
+            data.emergencyId, 
+            'resolve', 
+            data.notes,
+            socket.user?.username || 'Operador'
+          );
+          if (pendingResolve) {
+            // 2. Notificar al móvil
+            this.notifyMobile('emergency_finalization_request', { 
+              type: 'emergency_finalization_request',
+              emergencyId: data.emergencyId, 
+              action: 'resolve',
+              notes: data.notes || '' 
+            });
+            // 3. Notificar al dashboard el cambio de estado (para que la UI sepa que es pending)
+            this.notifyDashboard('comment_added', { emergency: pendingResolve });
+            this.notifyDashboard('emergency_attended', { emergency: pendingResolve }); 
+
+            // 4. Enviar NOTIFICACIÓN PUSH al móvil
+            pushNotificationService.sendFinalizationRequest(data.emergencyId, 'resolve');
+          }
           break;
 
-        // Add other cases (cancel, attend, assign, comment)
         case 'emergency_cancel':
-          // Enviar solicitud de confirmación al móvil
-          this.notifyMobile('emergency_finalization_request', { 
-            type: 'emergency_finalization_request',
-            emergencyId: data.emergencyId, 
-            action: 'cancel',
-            notes: data.notes || '' 
-          });
-          // Notificar al dashboard
-          this.notifyDashboard('comment_added', { 
-            emergency: await emergencyService.addComment(data.emergencyId, 'Sistema', 'Solicitud de anulación enviada al usuario (Espera de confirmación).') 
-          });
+          // 1. Cambiar estado a pending_confirmation
+          const pendingCancel = await emergencyService.setPendingConfirmation(
+            data.emergencyId, 
+            'cancel', 
+            data.notes,
+            socket.user?.username || 'Operador'
+          );
+          if (pendingCancel) {
+            this.notifyMobile('emergency_finalization_request', { 
+              type: 'emergency_finalization_request',
+              emergencyId: data.emergencyId, 
+              action: 'cancel',
+              notes: data.notes || '' 
+            });
+            this.notifyDashboard('comment_added', { emergency: pendingCancel });
+            this.notifyDashboard('emergency_attended', { emergency: pendingCancel });
+
+            // 4. Enviar NOTIFICACIÓN PUSH al móvil
+            pushNotificationService.sendFinalizationRequest(data.emergencyId, 'cancel');
+          }
           break;
 
         case 'emergency_attend':
@@ -254,9 +275,23 @@ class SocketHandler {
           break;
 
         case 'emergency_finalization_rejected':
-          const rejected = await emergencyService.addComment(data.emergencyId, 'Usuario', `🛑 RECHAZÓ LA FINALIZACIÓN: ${data.reason || 'Sin motivo'}`);
+          const rejected = await emergencyService.rejectFinalization(data.emergencyId, data.reason);
           if (rejected) {
-            this.notifyDashboard('comment_added', { emergency: rejected.emergency });
+            // Notificar el comentario al dashboard (para actualizar cronología)
+            this.notifyDashboard('comment_added', { emergency: rejected });
+            // Notificar el cambio de estado (que volvió a 'attending')
+            this.notifyDashboard('emergency_attended', { emergency: rejected });
+            
+            // Enviar una notificación visual al dashboard
+            this.notifyDashboard('new_notification', {
+              notification: {
+                type: 'warning',
+                title: 'Cierre Rechazado',
+                message: `El usuario ha rechazado la solicitud de cierre para la emergencia ${data.emergencyId.split('_')[1] || data.emergencyId}. Motivo: ${data.reason || 'Sin especificar'}.`,
+                emergency: rejected,
+                severity: 'warning'
+              }
+            });
           }
           break;
       }

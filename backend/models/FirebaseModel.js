@@ -54,8 +54,9 @@ class FirebaseModel {
    */
   static async getActiveEmergencies() {
     try {
+      // Obtenemos todas las que NO estén resueltas o canceladas
       const snapshot = await db.collection('emergencies')
-        .where('status', '==', 'active')
+        .where('status', 'in', ['active', 'attending', 'pending_confirmation'])
         .get();
       
       const emergencies = [];
@@ -155,6 +156,7 @@ class FirebaseModel {
         total: 0,
         active: 0,
         attending: 0,
+        pending_confirmation: 0,
         resolved: 0,
         cancelled: 0
       };

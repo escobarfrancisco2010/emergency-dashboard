@@ -59,37 +59,15 @@ const OperatorActionsPanel: React.FC<OperatorActionsPanelProps> = ({
         <div className="flex items-center gap-4 flex-1 overflow-hidden h-full">
           <div className="flex flex-col shrink-0 min-w-[100px]">
             <h2 className={`text-[10px] font-black uppercase tracking-[0.1em] flex items-center gap-1.5 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-red-500 animate-pulse' : isAttending ? 'bg-emerald-500' : isPending ? 'bg-slate-400 opacity-50' : 'bg-green-500'}`}></span>
+              <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-red-500 animate-pulse' : isAttending ? 'bg-emerald-500' : isPending ? 'bg-blue-500 animate-pulse' : 'bg-green-500'}`}></span>
               ID: #{emergency.id.split('_')[1] || emergency.id.substring(0, 6)}
             </h2>
             <span className={`text-[8px] font-mono font-bold tracking-[0.2em] uppercase mt-0.5 ${isDarkMode ? 'text-white/30' : 'text-slate-400'}`}>
-              {isPending ? 'PENDIENTE' : isResolved ? 'CERRADA' : isAttending ? 'EN GESTIÓN' : 'ATENCIÓN'}
+              {isPending ? 'ESPERANDO SELECCIÓN' : isResolved ? 'CERRADA' : isAttending ? 'EN GESTIÓN' : 'ATENCIÓN'}
             </span>
           </div>
 
-          {!isExpanded && (isActive || isAttending) && (
-            <div className="flex-1 flex justify-center px-4 overflow-hidden">
-              <div className={`flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-500 border-x ${isDarkMode ? 'border-white/10' : 'border-slate-100'} px-6`}>
-                   {[
-                     { label: 'En Camino', status: 'EN CAMINO', color: isDarkMode ? 'border-blue-500/30 text-blue-400 bg-blue-500/5 hover:bg-blue-500/20' : 'border-slate-300 text-slate-700 bg-slate-100 hover:bg-slate-200' },
-                     { label: 'En Lugar', status: 'En Lugar', color: 'border-emerald-500/30 text-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/20' },
-                     { label: 'Refuerzos', status: 'REFUERZOS', color: isDarkMode ? 'border-cyan-500/30 text-cyan-400 bg-cyan-500/5 hover:bg-cyan-500/20' : 'border-slate-300 text-slate-700 bg-slate-100 hover:bg-slate-200' }
-                   ].map((btn, i) => (
-                     <button
-                      key={i}
-                      disabled={!isAttending}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onAction?.('dashboard_response', { emergencyId: emergency.id, message: btn.label, status: btn.status });
-                      }}
-                      className={`px-3 py-1.5 rounded-lg text-[8px] font-black uppercase border transition-all active:scale-95 whitespace-nowrap ${btn.color} ${!isAttending ? 'opacity-20 cursor-not-allowed' : ''}`}
-                    >
-                      {btn.label}
-                    </button>
-                   ))}
-              </div>
-            </div>
-          )}
+          {/* Botones del Header removidos para evitar redundancia con el panel expandido */}
         </div>
 
         <div className="flex items-center gap-6">
@@ -172,13 +150,16 @@ const OperatorActionsPanel: React.FC<OperatorActionsPanelProps> = ({
           </div>
 
           {/* Botones de Acción (Footer) */}
-          <div className={`flex gap-4 overflow-hidden transition-all duration-500 ${isAttending && (isFocused || notes.trim()) ? `max-h-24 pt-6 border-t ${isDarkMode ? 'border-white/5' : 'border-slate-100'} opacity-100` : 'max-h-0 pt-0 border-t-0 opacity-0'}`}>
+          <div className={`flex gap-4 overflow-hidden transition-all duration-500 ${(isActive || (isAttending && (isFocused || notes.trim()))) ? `max-h-24 pt-6 border-t ${isDarkMode ? 'border-white/5' : 'border-slate-100'} opacity-100` : 'max-h-0 pt-0 border-t-0 opacity-0'}`}>
             {isActive ? (
               <button
                 onClick={() => onAction?.('attend', { emergencyId: emergency.id, notes: 'Gestión iniciada' })}
-                className={`flex-1 px-8 py-4 rounded-2xl font-black uppercase tracking-[0.3em] hover:bg-opacity-20 transition-all active:scale-[0.98] text-[10px] border ${isDarkMode ? 'bg-white/10 text-white border-white/10 hover:bg-white/20' : 'bg-slate-100 text-slate-900 border-slate-200 hover:bg-slate-200'}`}
+                className={`flex-1 px-8 py-4 rounded-2xl font-black uppercase tracking-[0.3em] transition-all active:scale-[0.98] text-[11px] border shadow-xl shadow-emerald-500/20
+                  ${isDarkMode 
+                    ? 'bg-emerald-600 border-emerald-500 text-white hover:bg-emerald-500 hover:shadow-emerald-500/40' 
+                    : 'bg-emerald-500 border-emerald-600 text-white hover:bg-emerald-600'}`}
               >
-                Atender Incidencia
+                Iniciar Gestión
               </button>
             ) : isAttending ? (
               <>

@@ -10,7 +10,10 @@ class ReminderService {
 
   start() {
     console.log('💓 Reminder Service started');
+    // Ciclo de recordatorios (SLA pulses)
     setTimeout(() => this.runCycle(), 5000);
+    // Ciclo de tiempo de gracia (Más frecuente para auto-resolución)
+    setTimeout(() => this.runGracePeriodCycle(), 10000);
   }
 
   async runCycle() {
@@ -74,6 +77,65 @@ class ReminderService {
     if (minutes > 0) parts.push(`${minutes}m`);
     parts.push(`${seconds}s`);
     return parts.join(' ');
+  }
+
+  /**
+   * Ciclo dedicado a revisar los tiempos de gracia para auto-resolución.
+   */
+  async runGracePeriodCycle() {
+    try {
+      const active = emergencyService.getActiveEmergencies();
+      if (active.length > 0) {
+        await this.checkGracePeriods(active);
+      }
+    } catch (error) {
+      console.error('❌ Error in Grace Period Cycle:', error);
+    } finally {
+      // Re-programar cada 30 segundos
+      setTimeout(() => this.runGracePeriodCycle(), 30000);
+    }
+  }
+
+  /**
+   * Revisa emergencias en 'pending_confirmation' y las auto-resuelve si exceden el tiempo.
+   */
+  async checkGracePeriods(emergencies) {
+    const gracePeriodMs = 180000; // 3 minutos (configurable)
+    const now = new Date();
+
+    const pending = emergencies.filter(e => e.status === 'pending_confirmation');
+    
+    if (pending.length > 0) {
+      console.log(`⏰ Checking Grace Periods for ${pending.length} pending emergencies...`);
+    }
+
+    for (const emergency of pending) {
+      const updatedAtStr = emergency.updatedAt || emergency.timestamp;
+      const updatedAt = new Date(updatedAtStr);
+      const diffMs = now - updatedAt;
+
+      if (diffMs > gracePeriodMs) {
+        console.log(`⏰ Tiempo de gracia excedido para ${emergency.id} (${Math.floor(diffMs/1000)}s > 180s). Auto-resolviendo...`);
+        
+        try {
+          const resolved = await emergencyService.autoResolve(emergency.id);
+          if (resolved) {
+            // Notificar al Dashboard que la emergencia se resolvió
+            this.socketHandler.notifyDashboard('emergency_attended', { emergency: resolved });
+            this.socketHandler.notifyDashboard('comment_added', { emergency: resolved });
+            
+            // Notificar al móvil (por si acaso sigue abierta la app)
+            this.socketHandler.notifyMobile('emergency_status_update', { 
+              emergencyId: resolved.id, 
+              status: 'resolved',
+              message: 'La alerta ha sido finalizada automáticamente por tiempo de gracia.'
+            });
+          }
+        } catch (err) {
+          console.error(`❌ Error en auto-resolución de ${emergency.id}:`, err);
+        }
+      }
+    }
   }
 }
 
