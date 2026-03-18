@@ -120,28 +120,68 @@ class FirebaseModel {
   }
 
   /**
-   * Obtiene todas las emergencias con paginación
+   * Obtiene todas las emergencias con paginación y filtros
    */
-  static async getAll(page = 1, limit = 10) {
+  static async getAll(page = 1, limit = 10, filters = {}) {
     try {
-      const offset = (page - 1) * limit;
-      // Nota: Firestore no tiene offset simple como SQL, usamos limit y manejamos la página.
-      // Para una implementación real de paginación infinita se usaría startAfter.
-      // Por ahora para compatibilidad con la API actual, traemos los necesarios.
-      const snapshot = await db.collection('emergencies')
-        .orderBy('activatedAt', 'desc')
-        .limit(page * limit)
-        .get();
+      let query = db.collection('emergencies');
+
+      // Aplicar filtro de estado
+      if (filters.status && filters.status !== 'all') {
+        query = query.where('status', '==', filters.status);
+      }
+
+      // Aplicar filtros de fecha
+      if (filters.startDate) {
+        query = query.where('activatedAt', '>=', filters.startDate);
+      }
+      if (filters.endDate) {
+        // Asegurar que incluya todo el día final si no tiene componente de tiempo
+        const endDateTime = (filters.endDate.length <= 10) ? `${filters.endDate}T23:59:59.999Z` : filters.endDate;
+        query = query.where('activatedAt', '<=', endDateTime);
+      }
+
+      // Ordenamiento
+      const sortField = filters.sortBy === 'date' ? 'activatedAt' : filters.sortBy || 'activatedAt';
+      const sortDirection = filters.sortOrder || 'desc';
       
-      const allDocs = [];
+      // Nota: Si hay filtros de rango y ordenamiento por campo distinto, Firestore requiere índices compuestos.
+      query = query.orderBy(sortField, sortDirection);
+
+      const offset = (page - 1) * limit;
+      
+      // Traemos un poco más si hay searchTerm para filtrar en memoria eficientemente
+      // Si el dataset es muy grande, esto debería ser una búsqueda externa (Algolia/Typesense)
+      const fetchLimit = filters.searchTerm ? 1000 : page * limit;
+      const snapshot = await query.limit(fetchLimit).get();
+      
+      let allDocs = [];
       snapshot.forEach(doc => {
         allDocs.push({ id: doc.id, ...doc.data() });
       });
       
+      // Aplicar búsqueda en memoria si es necesario
+      if (filters.searchTerm) {
+        const term = filters.searchTerm.toLowerCase();
+        allDocs = allDocs.filter(e => 
+          e.id.toLowerCase().includes(term) ||
+          (e.userProfile?.fullName || '').toLowerCase().includes(term) ||
+          (e.userProfile?.firstName || '').toLowerCase().includes(term) ||
+          (e.userProfile?.lastName || '').toLowerCase().includes(term) ||
+          (e.userProfile?.phone || '').toLowerCase().includes(term) ||
+          (e.location?.address?.fullAddress || '').toLowerCase().includes(term) ||
+          (e.location?.address?.street || '').toLowerCase().includes(term)
+        );
+      }
+
       // Retornar solo el segmento de la página actual
       return allDocs.slice(offset, offset + limit);
     } catch (error) {
-      logger.error('❌ Error al obtener emergencias de Firestore:', error);
+      logger.error('❌ Error al obtener emergencias de Firestore con filtros:', error);
+      // Si falla por falta de índice, logueamos el error completo para capturar el link de creación
+      if (error.code === 9) { // FAILED_PRECONDITION
+        logger.error('👉 FALTA ÍNDICE COMPUESTO EN FIRESTORE. Revisa el link en los logs de error detallados.');
+      }
       throw error;
     }
   }

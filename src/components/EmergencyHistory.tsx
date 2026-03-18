@@ -38,7 +38,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
   // Load emergencies when filters or page change
   useEffect(() => {
     fetchHistory();
-  }, [pagination.page, filters.status, filters.startDate, filters.endDate, filters.searchTerm, filters.sortBy, filters.sortOrder, fetchHistory]);
+  }, [pagination.page, filters.status, filters.startDate, filters.endDate, filters.searchTerm, filters.sortBy, filters.sortOrder]);
 
   const handleFilterChange = (key: string, value: string) => {
     setFilters({ [key]: value });
@@ -294,18 +294,24 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
           <div className={`${isDarkMode ? 'bg-white/[0.02]' : 'bg-slate-50/50'} border-b ${isDarkMode ? 'border-white/5' : 'border-slate-200/50'} hidden md:grid md:grid-cols-12 px-8 py-4`}>
             <div className="col-span-2">
               <button onClick={() => handleSortChange('id')} className="flex items-center space-x-2 font-bold hover:text-blue-500 transition-colors uppercase text-xs tracking-wider">
-                <span className={classes.textSecondary}>ID / Fecha</span>
+                <span className={classes.textSecondary}>ID</span>
                 <span>{getSortIcon('id')}</span>
               </button>
             </div>
-            <div className="col-span-5">
-              <span className={`font-bold uppercase text-xs tracking-wider ${classes.textSecondary}`}>Detalles de la Emergencia</span>
+            <div className="col-span-2">
+              <button onClick={() => handleSortChange('date')} className="flex items-center space-x-2 font-bold hover:text-blue-500 transition-colors uppercase text-xs tracking-wider">
+                <span className={classes.textSecondary}>Fecha / Hora</span>
+                <span>{getSortIcon('date')}</span>
+              </button>
             </div>
-            <div className="col-span-3">
+            <div className="col-span-2">
               <button onClick={() => handleSortChange('status')} className="flex items-center space-x-2 font-bold hover:text-blue-500 transition-colors uppercase text-xs tracking-wider">
                 <span className={classes.textSecondary}>Estado</span>
                 <span>{getSortIcon('status')}</span>
               </button>
+            </div>
+            <div className="col-span-4">
+              <span className={`font-bold uppercase text-xs tracking-wider ${classes.textSecondary}`}>Detalles</span>
             </div>
             <div className="col-span-2 text-right">
               <span className={`font-bold uppercase text-xs tracking-wider ${classes.textSecondary}`}>Acciones</span>
@@ -324,26 +330,33 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                   >
                     <div className="md:grid md:grid-cols-12 md:items-center gap-6">
 
-                      {/* Columna 1: ID y Fecha */}
-                      <div className="md:col-span-2 space-y-2 mb-4 md:mb-0">
+                      {/* Columna 1: ID */}
+                      <div className="md:col-span-2 mb-4 md:mb-0">
                         <div className={`font-mono text-sm font-bold ${classes.textPrimary} bg-blue-500/10 px-3 py-1 rounded-lg inline-block`}>
                           #{emergency.id.includes('_') ? emergency.id.split('_')[1] : emergency.id.substring(0, 8)}
                         </div>
-                        <div className={`text-xs font-medium ${classes.textSecondary} block`}>
-                          {formatDate(emergency.activatedAt)}
+                      </div>
+
+                      {/* Columna 2: Fecha */}
+                      <div className="md:col-span-2 mb-4 md:mb-0">
+                        <div className={`text-xs font-semibold ${classes.textPrimary} block`}>
+                          {formatDate(emergency.activatedAt).split(',')[0]}
+                        </div>
+                        <div className={`text-[10px] font-medium ${classes.textSecondary} block opacity-70`}>
+                          {formatDate(emergency.activatedAt).split(',')[1]}
                         </div>
                       </div>
 
-                      {/* Columna 2: Info Principal (Usuario, Ubicación, Tipo) */}
-                      <div className="md:col-span-5 space-y-3">
-                        <div className="flex items-start space-x-4">
-                          <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold shadow-sm ${emergency.status === 'active' ? 'bg-red-500/10 text-red-500' :
-                            emergency.status === 'attending' ? 'bg-orange-500/10 text-orange-500' :
-                              'bg-slate-500/10 text-slate-500'
-                            }`}>
-                            #
-                          </div>
-                          <div className="min-w-0">
+                      {/* Columna 3: Estado */}
+                      <div className="md:col-span-2 mb-4 md:mb-0">
+                        <span className={`inline-flex items-center px-4 py-2 rounded-xl text-sm font-bold border shadow-sm ${getStatusColor(emergency.status)}`}>
+                          {emergency.status.toUpperCase()}
+                        </span>
+                      </div>
+
+                      {/* Columna 4: Info Principal (Usuario, Ubicación, Tipo) */}
+                      <div className="md:col-span-4 space-y-3">
+                        <div className="min-w-0">
                             <h3 className={`font-bold text-lg truncate ${classes.textPrimary} group-hover:text-blue-500 transition-colors`}>
                               {emergency.userProfile?.firstName && emergency.userProfile?.lastName
                                 ? `${emergency.userProfile.firstName} ${emergency.userProfile.lastName}`
@@ -382,37 +395,29 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                             </p>
                           </div>
                         </div>
-                      </div>
 
-                      {/* Columna 3: Estado */}
-                      <div className="md:col-span-3 mb-4 md:mb-0">
-                        <span className={`inline-flex items-center px-4 py-2 rounded-xl text-sm font-bold border shadow-sm ${getStatusColor(emergency.status)}`}>
-                          {emergency.status.toUpperCase()}
-                        </span>
-                      </div>
-
-                      {/* Columna 4: Acciones */}
-                      <div className="md:col-span-2 md:text-right flex items-center justify-between md:justify-end gap-3">
-                        <div className="md:hidden">
-                          <span className={`text-xs ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>ID: {emergency.id}</span>
+                        {/* Columna 5: Acciones */}
+                        <div className="md:col-span-2 md:text-right flex items-center justify-between md:justify-end gap-3">
+                          <div className="md:hidden">
+                            <span className={`text-xs ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>ID: {emergency.id}</span>
+                          </div>
+                          <button
+                            onClick={(e: React.MouseEvent) => {
+                              e.stopPropagation();
+                              handleViewDetails(emergency);
+                            }}
+                            className={`px-5 py-2.5 rounded-xl border font-bold text-sm transition-all flex items-center space-x-2 ${isDarkMode
+                              ? 'bg-blue-500/20 border-blue-500/30 text-blue-400 hover:bg-blue-500/30'
+                              : 'bg-blue-50 border-blue-200 text-blue-600 hover:bg-blue-100'
+                              }`}
+                          >
+                            <span>DETALLE</span>
+                            <span>→</span>
+                          </button>
                         </div>
-                        <button
-                          onClick={(e: React.MouseEvent) => {
-                            e.stopPropagation();
-                            handleViewDetails(emergency);
-                          }}
-                          className={`px-5 py-2.5 rounded-xl border font-bold text-sm transition-all flex items-center space-x-2 ${isDarkMode
-                            ? 'bg-blue-500/20 border-blue-500/30 text-blue-400 hover:bg-blue-500/30'
-                            : 'bg-blue-50 border-blue-200 text-blue-600 hover:bg-blue-100'
-                            }`}
-                        >
-                          <span>DETALLE</span>
-                          <span>→</span>
-                        </button>
-                      </div>
 
+                      </div>
                     </div>
-                  </div>
                 ))}
               </div>
             ) : (
@@ -461,6 +466,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
         emergency={selectedEmergency}
         isOpen={isModalOpen}
         onClose={handleCloseModal}
+        variant="history"
       />
     </>
   );

@@ -547,14 +547,6 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
               : 'bg-[radial-gradient(circle_at_center,transparent_40%,rgba(0,0,0,0.1)_75%,rgba(0,0,0,0.25)_100%)]')
           }`}></div>
 
-        {isModalOpen && (
-          <div className="absolute inset-0 pointer-events-none z-[453] overflow-hidden mask-spotlight">
-            <div className={`absolute -top-[10%] -left-[10%] w-[50%] h-[50%] ${isDarkMode ? 'bg-[radial-gradient(circle_at_center,rgba(30,58,138,0.2)_0%,transparent_80%)]' : 'bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.1)_0%,transparent_80%)]'} blur-[120px]`}></div>
-            <div className={`absolute -bottom-[5%] -right-[5%] w-[60%] h-[60%] ${isDarkMode ? 'bg-[radial-gradient(circle_at_center,rgba(0,0,0,1)_0%,transparent_90%)]' : 'bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.8)_0%,transparent_90%)]'} blur-[100px]`}></div>
-            <div className={`absolute inset-0 backdrop-blur-[8px] ${isDarkMode ? 'opacity-60' : 'opacity-30'}`}></div>
-          </div>
-        )}
-
         {isDarkMode && !isModalOpen && (
           <div className="absolute inset-0 bg-gradient-to-b from-slate-950/50 via-transparent to-slate-950/80 pointer-events-none z-[450]"></div>
         )}
@@ -665,6 +657,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         isCollapsed={isDetailsCollapsed}
         onToggleCollapse={setIsDetailsCollapsed}
         onRefocus={() => setLocalFocusTrigger(prev => prev + 1)}
+        variant="live"
       />
 
       <OperatorActionsPanel

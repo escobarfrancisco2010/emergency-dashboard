@@ -66,6 +66,7 @@ interface EmergencyDetailsModalProps {
   isCollapsed?: boolean;
   onToggleCollapse?: (collapsed: boolean) => void;
   onRefocus?: () => void;
+  variant?: 'live' | 'history';
 }
 
 const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
@@ -76,7 +77,8 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
   scrollTrigger,
   isCollapsed = false,
   onToggleCollapse,
-  onRefocus
+  onRefocus,
+  variant = 'live'
 }) => {
   const { isDarkMode } = useTheme();
   const { currentUser } = useUser();
@@ -88,6 +90,19 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
   const [isChronologyExpanded, setIsChronologyExpanded] = useState(false);
   const [chronologyLimit, setChronologyLimit] = useState(5);
   const chronologyRef = React.useRef<HTMLDivElement>(null);
+
+  // Estados para secciones colapsables
+  const [expandedSections, setExpandedSections] = useState({
+    location: true,
+    userProfile: true,
+    medicalProfile: false,
+    contacts: false,
+    chronology: true
+  });
+
+  const toggleSection = (section: keyof typeof expandedSections) => {
+    setExpandedSections(prev => ({ ...prev, [section]: !prev[section] }));
+  };
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -213,10 +228,13 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
       className={`!m-0 !p-0 fixed top-20 sm:top-16 bottom-0 right-0 left-0 z-[2000] overflow-hidden flex justify-end transition-opacity ease-in-out pointer-events-none ${showAnimation && isOpen ? 'opacity-100' : 'opacity-0'}`}
       style={{ transitionDuration: '1200ms' }}
     >
-      {/* Backdrop de fondo — Muy sutil para que el ojo se enfoque en el cristal lateral */}
+      {/* Backdrop de fondo — Blur condicional según origen */}
       <div
-        className={`absolute inset-0 bg-black/5 transition-opacity pointer-events-none ${showAnimation && isOpen ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 bg-black/40 transition-opacity cursor-pointer
+          ${variant === 'history' ? 'backdrop-blur-[6px] pointer-events-auto' : 'backdrop-blur-none !bg-transparent pointer-events-none'}
+          ${showAnimation && isOpen ? 'opacity-100' : 'opacity-0 !pointer-events-none'}`}
         style={{ transitionDuration: '1000ms' }}
+        onClick={() => variant === 'history' && onClose()}
       />
 
       {/* Panel Lateral — Ghost Glass de Alta Definición (Cristal Extremo) */}
@@ -383,26 +401,38 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
             {/* Ubicación Geográfica - Sobrio y Desplegable */}
             {emergency.location && (
               <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between border-b pb-3 border-slate-200/50">
+                <div 
+                  className="flex items-center justify-between border-b pb-3 border-slate-200/50 cursor-pointer group/header"
+                  onClick={() => toggleSection('location')}
+                >
                   <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center group ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
+                    <span className={`mr-2 transition-transform duration-300 ${expandedSections.location ? 'rotate-0' : '-rotate-90'}`}>
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 9l-7 7-7-7" /></svg>
+                    </span>
                     <span className="mr-2 opacity-70">📍</span> Ubicación de la Emergencia
                     <CopyButton 
                       text={`${emergency.location.latitude.toFixed(6)}, ${emergency.location.longitude.toFixed(6)}\n${typeof emergency.location.address === 'object' ? emergency.location.address?.fullAddress || emergency.location.address?.referencePoint : emergency.location.address}`} 
                       label="Copiar Ubicación" 
                     />
                   </h3>
+                  <div className="flex items-center gap-3">
                     <button
-                    onClick={() => setIsMapExpanded(!isMapExpanded)}
-                    className={`text-[10px] font-bold uppercase tracking-widest px-4 py-1.5 rounded-full transition-all border ${isMapExpanded
-                      ? 'bg-slate-900 text-white border-slate-800'
-                      : (isDarkMode ? 'bg-slate-900 text-blue-400 border-blue-900/60' : 'bg-slate-50 text-slate-700 border-slate-200')
-                      } hover:scale-105 active:scale-95 shadow-sm font-bold`}
-                  >
-                    {isMapExpanded ? 'Ocultar Mapa' : 'Visualizar Mapa'}
-                  </button>
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsMapExpanded(!isMapExpanded);
+                      }}
+                      className={`text-[10px] font-bold uppercase tracking-widest px-4 py-1.5 rounded-full transition-all border ${isMapExpanded
+                        ? 'bg-slate-900 text-white border-slate-800'
+                        : (isDarkMode ? 'bg-slate-900 text-blue-400 border-blue-900/60' : 'bg-slate-50 text-slate-700 border-slate-200')
+                        } hover:scale-105 active:scale-95 shadow-sm font-bold`}
+                    >
+                      {isMapExpanded ? 'Ocultar Mapa' : 'Visualizar Mapa'}
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex flex-col gap-5">
+                {expandedSections.location && (
+                  <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-top-2 duration-300">
                   {/* Mapa Desplegable */}
                   {isMapExpanded && (
                     <div className={`h-[320px] rounded-2xl overflow-hidden border ${isDarkMode ? 'border-blue-900/50' : 'border-slate-200'} shadow-inner relative z-10 animate-in fade-in slide-in-from-top-2 duration-300`}>
@@ -496,88 +526,101 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
+          )}
 
             {/* Perfil del Usuario - Estilo Técnico Monocromático */}
             {emergency.userProfile && Object.keys(emergency.userProfile).length > 0 && (
               <div className="flex flex-col gap-6">
-                <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center group ${isDarkMode ? 'text-white/70' : classes.textPrimary}`}>
-                  <span className="mr-3 opacity-60">👤</span> Registro de Identidad Operativo
-                  <CopyButton 
-                    text={`${emergency.userProfile.fullName || emergency.userProfile.name || 'N/A'}\nCI: ${emergency.userProfile.documentNumber || 'N/A'}\nTel: ${emergency.userProfile.phoneNumber || 'N/A'}`} 
-                    label="Copiar Datos de Identidad" 
-                  />
-                </h3>
-
-                <div className={`${isDarkMode ? 'bg-slate-900/40 border-blue-900/40' : 'bg-slate-50 border-slate-200/60'} p-10 rounded-3xl shadow-sm border flex flex-col gap-10`}>
-                  {/* Fila 1: Nombre */}
-                  <div className="pb-8 border-b border-blue-900/20">
-                    <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Nombre Completo del Usuario</span>
-                    <span className={`text-2xl font-bold ${isDarkMode ? 'text-blue-50' : 'text-slate-950'} tracking-tight`}>
-                      {emergency.userProfile.fullName ||
-                        `${emergency.userProfile.firstName || ''} ${emergency.userProfile.lastName || ''}`.trim() ||
-                        emergency.userProfile.name ||
-                        'Nombre no registrado'}
+                <div
+                  className="flex items-center justify-between border-b pb-3 border-slate-200/50 cursor-pointer group/header"
+                  onClick={() => toggleSection('userProfile')}
+                >
+                  <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center group ${isDarkMode ? 'text-white/70' : classes.textPrimary}`}>
+                    <span className={`mr-2 transition-transform duration-300 ${expandedSections.userProfile ? 'rotate-0' : '-rotate-90'}`}>
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 9l-7 7-7-7" /></svg>
                     </span>
-                  </div>
-
-                  {/* Fila 2: Documento y Teléfono (Formato Filas) */}
-                  <div className="flex flex-col gap-8 pb-8 border-b border-slate-200/60">
-                    <div>
-                      <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Documento (CI)</span>
-                      <span className={`text-2xl font-mono font-bold ${isDarkMode ? 'text-blue-400' : 'text-slate-950'}`}>
-                        {emergency.userProfile.documentNumber || emergency.userProfile.dni || 'N/A'}
-                      </span>
-                    </div>
-                    <div>
-                      <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Móvil Principal</span>
-                      <span className={`text-2xl font-mono font-bold ${isDarkMode ? 'text-blue-50' : 'text-slate-950'}`}>
-                        {emergency.userProfile.phoneNumber || emergency.userProfile.phone || 'N/A'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Fila 3: Email */}
-                  <div className="pb-8 border-b border-blue-900/20">
-                    <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Correo Electrónico</span>
-                    <span className={`text-lg font-bold ${isDarkMode ? 'text-blue-300' : classes.textPrimary} break-words flex items-center gap-2`}>
-                      <span>✉️</span>
-                      <span>{emergency.userProfile.email || 'N/A'}</span>
-                    </span>
-                  </div>
-
-                  {/* Fila 4: Telemetría */}
-                  <div className="pt-2">
-                    <span className={`block text-[11px] font-bold uppercase mb-3 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Telemetría Dispositivo</span>
-                    <div className="flex flex-col gap-2">
-                      <div className={`w-full text-[10px] font-mono px-3 py-1.5 rounded-md border flex justify-between items-center ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-white text-slate-700 border-slate-300 shadow-sm'}`}>
-                        <span className="opacity-60 uppercase">Estado Batería</span>
-                        <span className="font-bold text-slate-950">🔋 94%</span>
-                      </div>
-                      <div className={`w-full text-[10px] font-mono px-3 py-1.5 rounded-md border flex justify-between items-center ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-white text-slate-700 border-slate-300 shadow-sm'}`}>
-                        <span className="opacity-60 uppercase">Conexión Red</span>
-                        <span className="font-bold text-slate-950">📶 4G/LTE</span>
-                      </div>
-                    </div>
-                  </div>
+                    <span className="mr-3 opacity-60">👤</span> Registro de Identidad Operativo
+                    <CopyButton 
+                      text={`${emergency.userProfile.fullName || emergency.userProfile.name || 'N/A'}\nCI: ${emergency.userProfile.documentNumber || 'N/A'}\nTel: ${emergency.userProfile.phoneNumber || 'N/A'}`} 
+                      label="Copiar Datos de Identidad" 
+                    />
+                  </h3>
                 </div>
 
-                {/* Contacto de Auxilio - Reducir color */}
-                {(emergency.userProfile.emergencyContactName || emergency.userProfile.emergencyContactPhone) && (
-                  <div className={`p-8 rounded-3xl border ${isDarkMode ? 'bg-blue-950/10 border-blue-900/40' : 'bg-slate-50 border-slate-200'} flex flex-col md:flex-row md:items-center justify-between gap-8 mt-4 shadow-sm`}>
-                    <div className="flex items-center space-x-6">
-                      <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl ${isDarkMode ? 'bg-blue-500/10' : 'bg-slate-100'}`}>
-                        🛡️
+                {expandedSections.userProfile && (
+                  <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-top-2 duration-300">
+                    <div className={`${isDarkMode ? 'bg-slate-900/40 border-blue-900/40' : 'bg-slate-50 border-slate-200/60'} p-10 rounded-3xl shadow-sm border flex flex-col gap-10`}>
+                      {/* Fila 1: Nombre */}
+                      <div className="pb-8 border-b border-blue-900/20">
+                        <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Nombre Completo del Usuario</span>
+                        <span className={`text-2xl font-bold ${isDarkMode ? 'text-blue-50' : 'text-slate-950'} tracking-tight`}>
+                          {emergency.userProfile.fullName ||
+                            `${emergency.userProfile.firstName || ''} ${emergency.userProfile.lastName || ''}`.trim() ||
+                            emergency.userProfile.name ||
+                            'Nombre no registrado'}
+                        </span>
                       </div>
-                      <div>
-                        <div className={`text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Contacto de Auxilio Registrado</div>
-                        <div className={`text-xl font-bold ${classes.textPrimary}`}>{emergency.userProfile.emergencyContactName}</div>
+
+                      {/* Fila 2: Documento y Teléfono (Formato Filas) */}
+                      <div className="flex flex-col gap-8 pb-8 border-b border-slate-200/60">
+                        <div>
+                          <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Documento (CI)</span>
+                          <span className={`text-2xl font-mono font-bold ${isDarkMode ? 'text-blue-400' : 'text-slate-950'}`}>
+                            {emergency.userProfile.documentNumber || emergency.userProfile.dni || 'N/A'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Móvil Principal</span>
+                          <span className={`text-2xl font-mono font-bold ${isDarkMode ? 'text-blue-50' : 'text-slate-950'}`}>
+                            {emergency.userProfile.phoneNumber || emergency.userProfile.phone || 'N/A'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Fila 3: Email */}
+                      <div className="pb-8 border-b border-blue-900/20">
+                        <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Correo Electrónico</span>
+                        <span className={`text-lg font-bold ${isDarkMode ? 'text-blue-300' : classes.textPrimary} break-words flex items-center gap-2`}>
+                          <span>✉️</span>
+                          <span>{emergency.userProfile.email || 'N/A'}</span>
+                        </span>
+                      </div>
+
+                      {/* Fila 4: Telemetría */}
+                      <div className="pt-2">
+                        <span className={`block text-[11px] font-bold uppercase mb-3 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Telemetría Dispositivo</span>
+                        <div className="flex flex-col gap-2">
+                          <div className={`w-full text-[10px] font-mono px-3 py-1.5 rounded-md border flex justify-between items-center ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-white text-slate-700 border-slate-300 shadow-sm'}`}>
+                            <span className="opacity-60 uppercase">Estado Batería</span>
+                            <span className="font-bold text-slate-950">🔋 94%</span>
+                          </div>
+                          <div className={`w-full text-[10px] font-mono px-3 py-1.5 rounded-md border flex justify-between items-center ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-white text-slate-700 border-slate-300 shadow-sm'}`}>
+                            <span className="opacity-60 uppercase">Conexión Red</span>
+                            <span className="font-bold text-slate-950">📶 4G/LTE</span>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                    <div className={`px-10 py-4 rounded-2xl text-2xl font-mono font-bold border ${isDarkMode ? 'bg-slate-950 text-white border-blue-900/60 shadow-2xl' : 'bg-white ' + classes.textPrimary + ' border-slate-200'}`}>
-                      {emergency.userProfile.emergencyContactPhone}
-                    </div>
+
+                    {/* Contacto de Auxilio - Reducir color */}
+                    {(emergency.userProfile.emergencyContactName || emergency.userProfile.emergencyContactPhone) && (
+                      <div className={`p-8 rounded-3xl border ${isDarkMode ? 'bg-blue-950/10 border-blue-900/40' : 'bg-slate-50 border-slate-200'} flex flex-col md:flex-row md:items-center justify-between gap-8 mt-4 shadow-sm`}>
+                        <div className="flex items-center space-x-6">
+                          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl ${isDarkMode ? 'bg-blue-500/10' : 'bg-slate-100'}`}>
+                            🛡️
+                          </div>
+                          <div>
+                            <div className={`text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Contacto de Auxilio Registrado</div>
+                            <div className={`text-xl font-bold ${classes.textPrimary}`}>{emergency.userProfile.emergencyContactName}</div>
+                          </div>
+                        </div>
+                        <div className={`px-10 py-4 rounded-2xl text-2xl font-mono font-bold border ${isDarkMode ? 'bg-slate-950 text-white border-blue-900/60 shadow-2xl' : 'bg-white ' + classes.textPrimary + ' border-slate-200'}`}>
+                          {emergency.userProfile.emergencyContactPhone}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -586,117 +629,143 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
             {/* Perfil Médico - Formato Filas Técnicas */}
             {emergency.medicalProfile && Object.keys(emergency.medicalProfile).length > 0 && (
               <div className="flex flex-col gap-6">
-                <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
-                  <span className="mr-3 opacity-60">🏥</span> Historial y Perfil Médico
-                </h3>
-                <div className={`${isDarkMode ? 'bg-slate-900/40 border-blue-900/40' : 'bg-slate-50 border-slate-200/60'} p-10 rounded-3xl border flex flex-col gap-8 shadow-sm`}>
-                  {/* Fila: Tipo de Sangre y Alergias Críticas */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 pb-8 border-b border-slate-200/60">
-                    <div className={`p-6 rounded-2xl border ${isDarkMode ? 'bg-red-500/5 border-red-500/20' : 'bg-red-50 border-red-100'}`}>
-                      <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Tipo de Sangre</span>
-                       <span className={`text-3xl font-bold ${classes.textPrimary}`}>{emergency.medicalProfile.bloodType || 'N/A'}</span>
-                    </div>
-                    <div className={`p-6 rounded-2xl border ${isDarkMode ? 'bg-orange-500/5 border-orange-500/20' : 'bg-orange-50 border-orange-100'}`}>
-                      <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Alergias Críticas</span>
-                      <div className={`text-lg font-bold ${isDarkMode ? 'text-orange-400' : 'text-orange-700'}`}>
-                        {emergency.medicalProfile.allergies || 'Ninguna registrada'}
+                <div 
+                  className="flex items-center justify-between border-b pb-3 border-slate-200/50 cursor-pointer group/header"
+                  onClick={() => toggleSection('medicalProfile')}
+                >
+                  <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
+                    <span className={`mr-2 transition-transform duration-300 ${expandedSections.medicalProfile ? 'rotate-0' : '-rotate-90'}`}>
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 9l-7 7-7-7" /></svg>
+                    </span>
+                    <span className="mr-3 opacity-60">🏥</span> Historial y Perfil Médico
+                  </h3>
+                </div>
+                
+                {expandedSections.medicalProfile && (
+                  <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-top-2 duration-300">
+                    <div className={`${isDarkMode ? 'bg-slate-900/40 border-blue-900/40' : 'bg-slate-50 border-slate-200/60'} p-10 rounded-3xl border flex flex-col gap-8 shadow-sm`}>
+                      {/* Fila: Tipo de Sangre y Alergias Críticas */}
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 pb-8 border-b border-slate-200/60">
+                        <div className={`p-6 rounded-2xl border ${isDarkMode ? 'bg-red-500/5 border-red-500/20' : 'bg-red-50 border-red-100'}`}>
+                          <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Tipo de Sangre</span>
+                          <span className={`text-3xl font-bold ${classes.textPrimary}`}>{emergency.medicalProfile.bloodType || 'N/A'}</span>
+                        </div>
+                        <div className={`p-6 rounded-2xl border ${isDarkMode ? 'bg-orange-500/5 border-orange-500/20' : 'bg-orange-50 border-orange-100'}`}>
+                          <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Alergias Críticas</span>
+                          <div className={`text-lg font-bold ${isDarkMode ? 'text-orange-400' : 'text-orange-700'}`}>
+                            {emergency.medicalProfile.allergies || 'Ninguna registrada'}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Fila: Condiciones y Medicamentos */}
+                      <div className="space-y-8 pb-8 border-b border-slate-200/60">
+                        <div>
+                          <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Condiciones Médicas Preexistentes</span>
+                          <p className={`text-lg font-bold leading-relaxed ${classes.textPrimary}`}>
+                            {emergency.medicalProfile.medicalConditions || 'Sin condiciones reportadas'}
+                          </p>
+                        </div>
+                        <div>
+                          <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Medicamentos Actuales</span>
+                          <p className={`text-lg font-medium ${classes.textSecondary}`}>
+                            {emergency.medicalProfile.medications || 'No consume medicamentos'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Fila: Seguro y Doctor Operativo */}
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                        <div>
+                          <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Seguro Médico</span>
+                          <span className={`text-lg font-bold ${classes.textPrimary}`}>{emergency.medicalProfile.insuranceInfo || 'N/A'}</span>
+                        </div>
+                        <div className="lg:border-l lg:border-slate-200/60 lg:pl-10">
+                          <span className={`block text-[11px] font-bold uppercase mb-1 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Médico de Referencia</span>
+                          <div className={`text-lg font-bold ${classes.textPrimary}`}>{emergency.medicalProfile.doctorName || 'N/A'}</div>
+                          <div className="text-base font-mono opacity-50">{emergency.medicalProfile.doctorContact}</div>
+                        </div>
                       </div>
                     </div>
                   </div>
-
-                  {/* Fila: Condiciones y Medicamentos */}
-                  <div className="space-y-8 pb-8 border-b border-slate-200/60">
-                    <div>
-                      <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Condiciones Médicas Preexistentes</span>
-                      <p className={`text-lg font-bold leading-relaxed ${classes.textPrimary}`}>
-                        {emergency.medicalProfile.medicalConditions || 'Sin condiciones reportadas'}
-                      </p>
-                    </div>
-                    <div>
-                      <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Medicamentos Actuales</span>
-                      <p className={`text-lg font-medium ${classes.textSecondary}`}>
-                        {emergency.medicalProfile.medications || 'No consume medicamentos'}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Fila: Seguro y Doctor Operativo */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-                    <div>
-                      <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Seguro Médico</span>
-                      <span className={`text-lg font-bold ${classes.textPrimary}`}>{emergency.medicalProfile.insuranceInfo || 'N/A'}</span>
-                    </div>
-                    <div className="lg:border-l lg:border-slate-200/60 lg:pl-10">
-                      <span className={`block text-[11px] font-bold uppercase mb-1 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Médico de Referencia</span>
-                      <div className={`text-lg font-bold ${classes.textPrimary}`}>{emergency.medicalProfile.doctorName || 'N/A'}</div>
-                      <div className="text-base font-mono opacity-50">{emergency.medicalProfile.doctorContact}</div>
-                    </div>
-                  </div>
-                </div>
+                )}
               </div>
             )}
 
             {/* Contactos de Emergencia */}
             {(emergency.contacts && emergency.contacts.length > 0) || emergency.userProfile?.emergencyContactName || emergency.userProfile?.emergencyContactPhone ? (
               <div className="flex flex-col gap-4">
-                <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'} mb-4`}>
-                  <span className="mr-2 opacity-70">📱</span> Contactos de Emergencia
-                </h3>
-                  <div className={`${isDarkMode ? 'bg-slate-900/40 border-blue-900/40' : 'bg-slate-50/10 border-slate-200/60'} p-7 rounded-xl border flex flex-col gap-4 shadow-sm`}>
-
-                  {/* Contacto de Emergencia del Perfil */}
-                  {(emergency.userProfile?.emergencyContactName || emergency.userProfile?.emergencyContactPhone) && (
-                    <div className={`${isDarkMode ? 'bg-blue-950/40 border-blue-800' : 'bg-slate-50 border-slate-200'} p-4 rounded-xl border`}>
-                      <div className="text-base">
-                        <div className={`font-semibold ${classes.textPrimary} mb-1`}>
-                          🚨 {emergency.userProfile.emergencyContactName || 'Contacto de Emergencia'}
-                        </div>
-                        {emergency.userProfile.emergencyContactPhone && (
-                          <div className={`text-base ${classes.textSecondary} font-mono`}>
-                            📞 {emergency.userProfile.emergencyContactPhone}
-                          </div>
-                        )}
-                        {!emergency.userProfile.emergencyContactPhone && (
-                          <div className={`text-base ${classes.textTertiary} font-mono`}>
-                            📞 Sin número de teléfono
-                          </div>
-                        )}
-                        <div className={`text-xs ${classes.textTertiary} mt-1`}>
-                          Configurado en perfil de usuario
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Contactos enviados por SMS - Solo mostrar si tienen teléfono válido */}
-                  {emergency.contacts && emergency.contacts.length > 0 && emergency.contacts.some((contact: any) => contact.phone && contact.phone.trim() !== '') && (
-                    <div>
-                      <div className={`text-base font-semibold ${classes.textSecondary} mb-2`}>
-                        📱 Contactos notificados por SMS:
-                      </div>
-                      {emergency.contacts
-                        .filter((contact: any) => contact.phone && contact.phone.trim() !== '')
-                        .map((contact: any, index: number) => (
-                          <div key={index} className="mb-2 last:mb-0">
-                            <div className={`font-semibold ${classes.textPrimary}`}>{contact.name || 'Sin nombre'}</div>
-                            <div className={`text-base ${classes.textSecondary} font-mono`}>📞 {contact.phone}</div>
-                            {contact.relationship && (
-                              <div className={`text-xs ${classes.textTertiary}`}>{contact.relationship}</div>
-                            )}
-                          </div>
-                        ))}
-                    </div>
-                  )}
-
-                  {/* Mensaje cuando no hay contactos válidos de ninguno de los tipos */}
-                  {(!emergency.contacts || emergency.contacts.filter((c: any) => c.phone && c.phone.trim() !== '').length === 0) && !emergency.userProfile?.emergencyContactName && !emergency.userProfile?.emergencyContactPhone && (
-                    <div className="text-center py-4">
-                      <div className={`text-base ${classes.textSecondary} opacity-60`}>
-                        No hay contactos de emergencia con teléfono válido
-                      </div>
-                    </div>
-                  )}
+                <div 
+                  className="flex items-center justify-between border-b pb-3 border-slate-200/50 cursor-pointer group/header"
+                  onClick={() => toggleSection('contacts')}
+                >
+                  <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
+                    <span className={`mr-2 transition-transform duration-300 ${expandedSections.contacts ? 'rotate-0' : '-rotate-90'}`}>
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 9l-7 7-7-7" /></svg>
+                    </span>
+                    <span className="mr-2 opacity-70">📱</span> Contactos de Emergencia
+                  </h3>
                 </div>
+
+                {expandedSections.contacts && (
+                  <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
+                    <div className={`${isDarkMode ? 'bg-slate-900/40 border-blue-900/40' : 'bg-slate-50/10 border-slate-200/60'} p-7 rounded-xl border flex flex-col gap-4 shadow-sm`}>
+
+                      {/* Contacto de Emergencia del Perfil */}
+                      {(emergency.userProfile?.emergencyContactName || emergency.userProfile?.emergencyContactPhone) && (
+                        <div className={`${isDarkMode ? 'bg-blue-950/40 border-blue-800' : 'bg-slate-50 border-slate-200'} p-4 rounded-xl border`}>
+                          <div className="text-base">
+                            <div className={`font-semibold ${classes.textPrimary} mb-1`}>
+                              🚨 {emergency.userProfile.emergencyContactName || 'Contacto de Emergencia'}
+                            </div>
+                            {emergency.userProfile.emergencyContactPhone && (
+                              <div className={`text-base ${classes.textSecondary} font-mono`}>
+                                📞 {emergency.userProfile.emergencyContactPhone}
+                              </div>
+                            )}
+                            {!emergency.userProfile.emergencyContactPhone && (
+                              <div className={`text-base ${classes.textTertiary} font-mono`}>
+                                📞 Sin número de teléfono
+                              </div>
+                            )}
+                            <div className={`text-xs ${classes.textTertiary} mt-1`}>
+                              Configurado en perfil de usuario
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Contactos enviados por SMS - Solo mostrar si tienen teléfono válido */}
+                      {emergency.contacts && emergency.contacts.length > 0 && emergency.contacts.some((contact: any) => contact.phone && contact.phone.trim() !== '') && (
+                        <div>
+                          <div className={`text-base font-semibold ${classes.textSecondary} mb-2`}>
+                            📱 Contactos notificados por SMS:
+                          </div>
+                          {emergency.contacts
+                            .filter((contact: any) => contact.phone && contact.phone.trim() !== '')
+                            .map((contact: any, index: number) => (
+                              <div key={index} className="mb-2 last:mb-0">
+                                <div className={`font-semibold ${classes.textPrimary}`}>{contact.name || 'Sin nombre'}</div>
+                                <div className={`text-base ${classes.textSecondary} font-mono`}>📞 {contact.phone}</div>
+                                {contact.relationship && (
+                                  <div className={`text-xs ${classes.textTertiary}`}>{contact.relationship}</div>
+                                )}
+                              </div>
+                            ))}
+                        </div>
+                      )}
+
+                      {/* Mensaje cuando no hay contactos válidos de ninguno de los tipos */}
+                      {(!emergency.contacts || emergency.contacts.filter((c: any) => c.phone && c.phone.trim() !== '').length === 0) && !emergency.userProfile?.emergencyContactName && !emergency.userProfile?.emergencyContactPhone && (
+                        <div className="text-center py-4">
+                          <div className={`text-base ${classes.textSecondary} opacity-60`}>
+                            No hay contactos de emergencia con teléfono válido
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : null}
 
@@ -726,10 +795,20 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
 
             {/* Historial del Evento - Sobrio y Monocromático */}
             <div className="flex flex-col gap-6">
-              <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
-                <span className="mr-3 opacity-60">⏳</span> Cronología de la Alerta
-              </h3>
-              <div className="space-y-10 relative z-10 px-2">
+              <div 
+                className="flex items-center justify-between border-b pb-3 border-slate-200/50 cursor-pointer group/header"
+                onClick={() => toggleSection('chronology')}
+              >
+                <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
+                  <span className={`mr-2 transition-transform duration-300 ${expandedSections.chronology ? 'rotate-0' : '-rotate-90'}`}>
+                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 9l-7 7-7-7" /></svg>
+                  </span>
+                  <span className="mr-3 opacity-60">⏳</span> Cronología de la Alerta
+                </h3>
+              </div>
+
+              {expandedSections.chronology && (
+                <div className="space-y-10 relative z-10 px-2 animate-in fade-in slide-in-from-top-2 duration-300">
                   {(() => {
                     const items: React.ReactNode[] = [];
 
@@ -896,15 +975,16 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                       );
                     }
 
-                    return <>{items}</>;
+                    return items;
                   })()}
                 </div>
-              </div>
+              )}
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
+  </div>
   );
 };
 

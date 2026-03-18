@@ -341,8 +341,8 @@ class EmergencyService {
     return Array.from(this.activeEmergencies.values());
   }
 
-  async getAllEmergencies(page = 1, limit = 10) {
-    return await FirebaseModel.getAll(page, limit);
+  async getAllEmergencies(page = 1, limit = 10, filters = {}) {
+    return await FirebaseModel.getAll(page, limit, filters);
   }
 
   async getStats() {

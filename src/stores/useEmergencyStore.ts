@@ -95,19 +95,20 @@ export const useEmergencyStore = create<EmergencyStore>()((set: any, get: any) =
   setFocusedEmergencyId: (focusedEmergencyId: string | null) => set({ focusedEmergencyId }),
 
   fetchHistory: async () => {
-    const { pagination, filters } = get();
+    // Get latest state
+    const { pagination: currentPagination, filters: currentFilters } = get();
     set({ isLoading: true });
     
     try {
       const queryParams = new URLSearchParams({
-        page: pagination.page.toString(),
-        limit: pagination.limit.toString(),
-        status: filters.status,
-        startDate: filters.startDate,
-        endDate: filters.endDate,
-        searchTerm: filters.searchTerm,
-        sortBy: filters.sortBy,
-        sortOrder: filters.sortOrder,
+        page: currentPagination.page.toString(),
+        limit: currentPagination.limit.toString(),
+        status: currentFilters.status,
+        startDate: currentFilters.startDate,
+        endDate: currentFilters.endDate,
+        searchTerm: currentFilters.searchTerm,
+        sortBy: currentFilters.sortBy,
+        sortOrder: currentFilters.sortOrder,
       });
 
       const token = localStorage.getItem('authToken');
@@ -129,13 +130,16 @@ export const useEmergencyStore = create<EmergencyStore>()((set: any, get: any) =
       }
 
       if (response.ok) {
-        set({ 
-          historyEmergencies: data.emergencies || [],
-          pagination: {
-            ...pagination,
-            totalItems: data.stats?.total || 0,
-            totalPages: Math.ceil((data.stats?.total || 0) / pagination.limit)
-          }
+        set((state: EmergencyStore) => {
+          const totalItems = data.stats?.total || 0;
+          return {
+            historyEmergencies: data.emergencies || [],
+            pagination: {
+              ...state.pagination,
+              totalItems,
+              totalPages: Math.ceil(totalItems / state.pagination.limit)
+            }
+          };
         });
       }
     } catch (error) {

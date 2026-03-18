@@ -5,7 +5,18 @@ class EmergencyController {
   static getEmergencies = catchAsync(async (req, res) => {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
-    const emergencies = await emergencyService.getAllEmergencies(page, limit);
+    
+    // Capturar filtros adicionales
+    const filters = {
+      status: req.query.status,
+      startDate: req.query.startDate,
+      endDate: req.query.endDate,
+      searchTerm: req.query.searchTerm,
+      sortBy: req.query.sortBy,
+      sortOrder: req.query.sortOrder
+    };
+
+    const emergencies = await emergencyService.getAllEmergencies(page, limit, filters);
     const stats = await emergencyService.getStats();
     res.json({ emergencies, stats });
   });
