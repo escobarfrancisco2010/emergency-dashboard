@@ -66,16 +66,25 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
 
     const handleEmergencyResolved = (data: WebSocketMessage) => {
       if (data.emergency) {
-        removeActiveEmergency(data.emergency.id);
-        if (onEmergenciesUpdate) {
-          onEmergenciesUpdate([...emergenciesRef.current.filter(e => e.id !== data.emergency?.id)]);
-        }
+        updateActiveEmergency(data.emergency);
+        addToast({
+          type: 'success',
+          title: 'EMERGENCIA RESUELTA',
+          message: `El usuario ha confirmado la resolución de la emergencia #${data.emergency.id.substring(0, 6)}.`,
+          emergency: data.emergency,
+        });
       }
     };
 
     const handleEmergencyCancelled = (data: WebSocketMessage) => {
       if (data.emergency) {
-        removeActiveEmergency(data.emergency.id);
+        updateActiveEmergency(data.emergency);
+        addToast({
+          type: 'info',
+          title: 'EMERGENCIA CANCELADA',
+          message: `El usuario ha cancelado la alerta #${data.emergency.id.substring(0, 6)}.`,
+          emergency: data.emergency,
+        });
       }
     };
 
@@ -93,6 +102,12 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
 
     const handleLocationUpdate = (data: WebSocketMessage) => {
       if (data.emergency) {
+        // Evitar procesar actualizaciones de ubicación para emergencias ya finalizadas
+        // Esto previene errores de Leaflet al intentar mover marcadores en estados de transición
+        const existing = emergenciesRef.current.find(e => e.id === data.emergency?.id);
+        if (existing && (existing.status === 'resolved' || existing.status === 'cancelled')) {
+          return;
+        }
         updateActiveEmergency(data.emergency);
       }
     };

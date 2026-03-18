@@ -9,6 +9,7 @@ export interface Location {
     neighborhood?: string;
     full?: string;
     fullAddress?: string;
+    referencePoint?: string;
   };
 }
 

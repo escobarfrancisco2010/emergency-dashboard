@@ -1,5 +1,6 @@
 import { Emergency } from '../types';
 import { notificationService } from './NotificationService';
+import { isAuthError, handleGlobalLogout, getAuthHeaders } from '../utils/apiUtils';
 
 export interface AnalyticsData {
   timeRangeData: TimeRangeData[];
@@ -67,14 +68,7 @@ class AnalyticsService {
 
   // Método privado para obtener headers con token
   private getHeaders(): HeadersInit {
-    const token = localStorage.getItem('authToken');
-    const headers: HeadersInit = {
-      'Content-Type': 'application/json'
-    };
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-    return headers;
+    return getAuthHeaders();
   }
 
   // Método privado para manejar cache
@@ -127,6 +121,11 @@ class AnalyticsService {
       }
 
       const data: ApiResponse<T> = await response.json();
+
+      if (isAuthError(response, data)) {
+        handleGlobalLogout();
+        throw new Error('Sesión expirada');
+      }
 
       if (!data.success) {
         throw new Error(data.error || 'Error desconocido del servidor');

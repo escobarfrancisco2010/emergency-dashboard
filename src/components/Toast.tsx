@@ -144,8 +144,8 @@ export const ToastContainer: React.FC = () => {
 
     // Reducimos el GAP al mínimo (gap-1) para que estén bien pegados
     const containerClasses = isQuietMode
-        ? "fixed top-2 right-[45vw] lg:right-[40vw] z-[99999999] flex flex-col items-end gap-1.5 transition-all duration-1000 pointer-events-none"
-        : "fixed top-24 right-8 z-[99999999] flex flex-col items-end gap-2 transition-all duration-1000 pointer-events-none";
+        ? "fixed bottom-4 right-4 z-[99999999] flex flex-col items-end gap-1.5 transition-all duration-1000 pointer-events-none"
+        : "fixed bottom-8 right-8 z-[99999999] flex flex-col items-end gap-2 transition-all duration-1000 pointer-events-none";
 
     return ReactDOM.createPortal(
         <div className={containerClasses}>
@@ -154,11 +154,11 @@ export const ToastContainer: React.FC = () => {
                 return (
                     <div
                         key={toast.id}
-                        className={`transition-all duration-1000 transform origin-top ${isExiting ? 'opacity-0 scale-90 -translate-y-4' : 'opacity-100 scale-100 translate-y-0'}`}
+                        className={`transition-all duration-1000 transform origin-bottom ${isExiting ? 'opacity-0 scale-90 translate-y-4' : 'opacity-100 scale-100 translate-y-0'}`}
                         style={{
-                            maxHeight: isExiting ? '0px' : '110px',
+                            maxHeight: isExiting ? '0px' : '90px',
                             // Margen mínimo entre ellos (4px)
-                            marginBottom: isExiting ? '0px' : '4px',
+                            marginTop: isExiting ? '0px' : '4px',
                             pointerEvents: isExiting ? 'none' : 'auto',
                             overflow: 'visible'
                         }}

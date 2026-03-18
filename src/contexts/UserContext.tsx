@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { User, UserSession, AuditLog, UserRole, hasPermission } from '../types/User';
 import { webSocketService } from '../services/WebSocketService';
+import { isAuthError, handleGlobalLogout, getAuthHeaders } from '../utils/apiUtils';
 
 interface UserContextType {
   currentUser: User | null;
@@ -38,11 +39,15 @@ const UserContext = createContext<UserContextType | undefined>(undefined);
 const fetchUsers = async () => {
     try {
       const response = await fetch('/api/users/', {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
-        }
+        headers: getAuthHeaders()
       });
       const data = await response.json();
+      
+      if (isAuthError(response, data)) {
+        handleGlobalLogout();
+        return [];
+      }
+
       if (data.success) {
         // Normalizar usuarios para asegurar campos obligatorios en la UI
         return data.data.map((u: any) => ({
@@ -295,6 +300,12 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       });
 
       const data = await response.json();
+      
+      if (isAuthError(response, data)) {
+        handleGlobalLogout();
+        throw new Error('Sesión expirada');
+      }
+
       if (!data.success) throw new Error(data.error || 'Error al crear usuario');
 
       const newUser = data.data;
@@ -321,6 +332,12 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       });
 
       const data = await response.json();
+      
+      if (isAuthError(response, data)) {
+        handleGlobalLogout();
+        throw new Error('Sesión expirada');
+      }
+
       if (!data.success) throw new Error(data.error || 'Error al actualizar usuario');
 
       const updatedUser = data.data;
@@ -345,6 +362,12 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       });
 
       const data = await response.json();
+      
+      if (isAuthError(response, data)) {
+        handleGlobalLogout();
+        throw new Error('Sesión expirada');
+      }
+
       if (!data.success) throw new Error(data.error || 'Error al eliminar usuario');
 
       setUsers(prev => prev.filter(u => u.id !== userId));
@@ -379,6 +402,12 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       });
 
       const data = await response.json();
+
+      if (isAuthError(response, data)) {
+        handleGlobalLogout();
+        throw new Error('Sesión expirada');
+      }
+
       if (!data.success) throw new Error(data.error || 'Error al cambiar contraseña');
       
       logAction('password_changed', 'security', 'Usuario cambió su propia contraseña');
@@ -401,6 +430,12 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       });
 
       const data = await response.json();
+      
+      if (isAuthError(response, data)) {
+        handleGlobalLogout();
+        throw new Error('Sesión expirada');
+      }
+
       if (!data.success) throw new Error(data.error || 'Error al resetear contraseña');
       
       logAction('password_reset', 'security', `Administrador reseteó contraseña de usuario ID: ${userId}`);

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { Emergency } from '../types';
+import { isAuthError, handleGlobalLogout, getAuthHeaders } from '../utils/apiUtils';
 
 interface PaginationState {
   page: number;
@@ -120,8 +121,14 @@ export const useEmergencyStore = create<EmergencyStore>()((set: any, get: any) =
       const response = await fetch(`/api/emergencies?${queryParams}`, {
         headers
       });
+      const data = await response.json();
+      
+      if (isAuthError(response, data)) {
+        handleGlobalLogout();
+        return;
+      }
+
       if (response.ok) {
-        const data = await response.json();
         set({ 
           historyEmergencies: data.emergencies || [],
           pagination: {

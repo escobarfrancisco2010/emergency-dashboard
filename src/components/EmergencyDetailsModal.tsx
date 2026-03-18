@@ -62,13 +62,21 @@ interface EmergencyDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAction?: (action: string, data?: any) => void;
+  scrollTrigger?: number;
+  isCollapsed?: boolean;
+  onToggleCollapse?: (collapsed: boolean) => void;
+  onRefocus?: () => void;
 }
 
 const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
   emergency: incomingEmergency,
   isOpen,
   onClose,
-  onAction
+  onAction,
+  scrollTrigger,
+  isCollapsed = false,
+  onToggleCollapse,
+  onRefocus
 }) => {
   const { isDarkMode } = useTheme();
   const { currentUser } = useUser();
@@ -80,6 +88,20 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
   const [isChronologyExpanded, setIsChronologyExpanded] = useState(false);
   const [chronologyLimit, setChronologyLimit] = useState(5);
   const chronologyRef = React.useRef<HTMLDivElement>(null);
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+  };
+
+  const CopyButton = ({ text, label }: { text: string, label: string }) => (
+    <button
+      onClick={(e) => { e.stopPropagation(); copyToClipboard(text); }}
+      className={`ml-2 p-1.5 rounded-md transition-all opacity-0 group-hover:opacity-100 ${isDarkMode ? 'hover:bg-white/10 text-white/60' : 'hover:bg-black/5 text-slate-500'}`}
+      title={label}
+    >
+      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>
+    </button>
+  );
 
   // Safe internal state for emergency during exit animation
   const [activeEmergency, setActiveEmergency] = useState<Emergency | null>(null);
@@ -148,6 +170,13 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
     };
   }, [chronologyLimit]);
 
+  // Efecto para scroll automático disparado desde el mapa
+  useEffect(() => {
+    if (scrollTrigger && scrollTrigger > 0 && chronologyRef.current) {
+      chronologyRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [scrollTrigger]);
+
   if (!activeEmergency) {
     return null;
   }
@@ -181,7 +210,7 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
 
   return (
     <div
-      className={`!m-0 !p-0 fixed inset-0 z-[2000] overflow-hidden flex justify-end transition-opacity ease-in-out pointer-events-none ${showAnimation && isOpen ? 'opacity-100' : 'opacity-0'}`}
+      className={`!m-0 !p-0 fixed top-20 sm:top-16 bottom-0 right-0 left-0 z-[2000] overflow-hidden flex justify-end transition-opacity ease-in-out pointer-events-none ${showAnimation && isOpen ? 'opacity-100' : 'opacity-0'}`}
       style={{ transitionDuration: '1200ms' }}
     >
       {/* Backdrop de fondo — Muy sutil para que el ojo se enfoque en el cristal lateral */}
@@ -192,79 +221,119 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
 
       {/* Panel Lateral — Ghost Glass de Alta Definición (Cristal Extremo) */}
       <div
-        className={`relative h-full shadow-2xl flex flex-col transform transition-transform ease-[cubic-bezier(0.22,1,0.36,1)] border-l w-full md:w-[45vw] lg:w-[40vw] pointer-events-auto backdrop-blur-[40px]
+        className={`relative h-full shadow-2xl flex flex-col transform transition-all ease-[cubic-bezier(0.22,1,0.36,1)] border-l pointer-events-auto backdrop-blur-[40px]
           ${isDarkMode ? 'bg-slate-950/25 border-white/10' : 'bg-white/90 border-slate-200'}
-          ${showAnimation && isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+          ${showAnimation && isOpen ? (isCollapsed ? 'translate-x-[calc(100%-48px)]' : 'translate-x-0') : 'translate-x-full'}
+          ${isCollapsed ? 'w-[48px] !bg-transparent !border-none !shadow-none !backdrop-blur-0' : 'w-full md:w-[38vw] lg:w-[32vw]'}`}
         style={{
           transitionDuration: '1200ms'
         }}
       >
         {/* Header Ghost Glass Superior Fixed — Totalmente Sincronizado (Transparente) */}
-        <div className={`sticky top-0 z-[1070] flex justify-between items-center pl-4 md:pl-8 pr-12 md:pr-16 py-4 md:py-6 border-b transition-all duration-300 ${isDarkMode ? 'bg-transparent border-white/10' : 'bg-white/50 border-slate-200'}`}>
-          <div className="flex items-center space-x-6">
-            <div className="flex flex-col text-left">
-              <h1 className={`text-lg md:text-xl font-bold tracking-tight flex items-center gap-3 ${classes.textPrimary}`}>
-                <span className="truncate">Detalle de Emergencia</span>
-                <div className="flex items-center gap-2 group/id">
-                  <span className={`font-mono text-base md:text-lg opacity-40 ${classes.textPrimary}`}>
-                    #{emergency.id.split('_')[1]}
-                  </span>
-                  <button
-                    onClick={() => {
-                      const id = `#${emergency.id.split('_')[1]}`;
-                      navigator.clipboard.writeText(id);
-                    }}
-                    className="p-1.5 rounded-md hover:bg-white/10 transition-all opacity-0 group-hover/id:opacity-100"
-                    title="Copiar ID"
-                  >
-                    <svg className="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>
-                  </button>
-                </div>
-              </h1>
-              <div className="flex items-center space-x-5 mt-1">
-                <span className={`flex items-center px-3 py-1 rounded-md border text-[10px] font-bold uppercase tracking-[0.3em] whitespace-nowrap
-                  ${emergency.status === 'active' ? (isDarkMode ? 'bg-red-500/5 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(239,68,68,0.05)]' : 'bg-red-50 border-red-200 text-red-600') :
-                    emergency.status === 'attending' ? (isDarkMode ? 'bg-orange-500/5 border-orange-500/20 text-orange-500' : 'bg-orange-50 border-orange-200 text-orange-600') :
+        {!isCollapsed && (
+          <div className={`sticky top-0 z-[1070] flex justify-between items-center pl-4 md:pl-8 pr-12 md:pr-16 py-4 md:py-6 border-b transition-all duration-300 ${isDarkMode ? 'bg-transparent border-white/10' : 'bg-white/50 border-slate-200'}`}>
+            <div className="flex items-center space-x-6">
+              <div className="flex flex-col text-left">
+                <h1 className={`text-xl md:text-2xl font-black tracking-tight flex items-center gap-3 ${classes.textPrimary}`}>
+                  <div className="flex items-center gap-2 group/id">
+                    <span className="opacity-40">#</span>
+                    <span>{emergency.id.split('_')[1]}</span>
+                    <button
+                      onClick={() => {
+                        const id = `#${emergency.id.split('_')[1]}`;
+                        navigator.clipboard.writeText(id);
+                      }}
+                      className="p-1.5 rounded-md hover:bg-white/10 transition-all opacity-0 group-hover/id:opacity-100"
+                      title="Copiar ID"
+                    >
+                      <svg className="w-4 h-4 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>
+                    </button>
+                  </div>
+                </h1>
+                <div className="flex items-center gap-3 mt-1 flex-nowrap overflow-x-auto no-scrollbar">
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-[0.2em] whitespace-nowrap flex-shrink-0
+                    ${emergency.status === 'active' ? (isDarkMode ? 'bg-red-500/5 border-red-500/20 text-red-500' : 'bg-red-50 border-red-200 text-red-600') :
+                      emergency.status === 'attending' ? (isDarkMode ? 'bg-orange-500/5 border-orange-500/20 text-orange-500' : 'bg-orange-50 border-orange-200 text-orange-600') :
                       emergency.status === 'pending_confirmation' ? (isDarkMode ? 'bg-cyan-500/5 border-cyan-500/20 text-cyan-400' : 'bg-cyan-50 border-cyan-200 text-cyan-600') :
-                        emergency.status === 'resolved' ? (isDarkMode ? 'bg-green-500/5 border-green-500/20 text-green-500' : 'bg-green-50 border-green-200 text-green-600') :
-                          (isDarkMode ? 'bg-slate-500/5 border-slate-500/20 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500')
-                  }`}>
-                  <span className={`w-1.5 h-1.5 rounded-full mr-2.5 
-                    ${emergency.status === 'active' ? 'bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.5)]' :
-                      emergency.status === 'attending' ? 'bg-orange-500' :
+                      emergency.status === 'resolved' ? (isDarkMode ? 'bg-green-500/5 border-green-500/20 text-green-500' : 'bg-green-50 border-green-200 text-green-600') :
+                      (isDarkMode ? 'bg-slate-500/5 border-slate-500/20 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500')
+                    }`}>
+                    <span className={`w-1.5 h-1.5 rounded-full mr-2 flex-shrink-0
+                      ${emergency.status === 'active' ? 'bg-red-500 animate-pulse' :
+                        emergency.status === 'attending' ? 'bg-orange-500' :
                         emergency.status === 'pending_confirmation' ? 'bg-cyan-500 animate-pulse' :
-                          emergency.status === 'resolved' ? 'bg-green-500' :
-                            'bg-slate-500'
-                    }`}></span>
-                  {
-                    ({
+                        emergency.status === 'resolved' ? 'bg-green-500' :
+                        'bg-slate-500'
+                      }`}></span>
+                    {({
                       'active': 'Activa',
                       'attending': 'En Proceso',
                       'pending_confirmation': 'PENDIENTE',
                       'resolved': 'Resuelta',
                       'cancelled': 'Anulada'
-                    } as Record<string, string>)[emergency.status] || 'PENDIENTE'
-                  }
-                </span>
-                <div className={`text-[10px] font-mono px-3 py-1 rounded-md border ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-slate-100 text-slate-700 border-slate-300 font-bold'}`}>
-                  T+ {currentDuration}
+                    } as Record<string, string>)[emergency.status] || 'PENDIENTE'}
+                  </span>
+
+                  <button
+                    onClick={onRefocus}
+                    className={`flex items-center gap-2 px-2.5 py-0.5 rounded-md border transition-all hover:scale-105 active:scale-95 flex-shrink-0 whitespace-nowrap ${
+                      isDarkMode ? 'bg-white/5 border-white/10 text-white/40 hover:text-white hover:bg-white/10' : 'bg-slate-100 border-slate-200 text-slate-500 hover:text-slate-800'
+                    }`}
+                    title="Re-enfocar en el mapa"
+                  >
+                    <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span className="text-[9px] font-black uppercase tracking-widest">Enfocar</span>
+                  </button>
+
+                  <div className={`text-[10px] font-mono px-2.5 py-0.5 rounded-md border flex-shrink-0 whitespace-nowrap ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-slate-100 text-slate-700 border-slate-300 font-bold'}`}>
+                    T+ {currentDuration}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-          <button
-            onClick={onClose}
-            className={`absolute top-2 right-2 md:top-3 md:right-3 rounded-xl w-10 h-10 flex items-center justify-center transition-all z-[1080] ${isDarkMode ? 'text-slate-400 hover:bg-white/10 hover:text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'} active:scale-90`}
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
-          </button>
-        </div>
 
-        {/* Cuerpo con Scroll — Transparencia Fluida */}
+            <button
+              onClick={() => onToggleCollapse?.(true)}
+              className={`absolute top-2 right-12 md:top-3 md:right-14 rounded-xl w-10 h-10 flex items-center justify-center transition-all z-[1080] 
+                ${isDarkMode ? 'text-slate-400 hover:bg-white/10 hover:text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'} active:scale-90`}
+              title="Contraer panel"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13 5l7 7-7 7M5 5l7 7-7 7" /></svg>
+            </button>
+
+            <button
+              onClick={onClose}
+              className={`absolute top-2 right-2 md:top-3 md:right-3 rounded-xl w-10 h-10 flex items-center justify-center transition-all z-[1080] ${isDarkMode ? 'text-slate-400 hover:bg-white/10 hover:text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'} active:scale-90`}
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
+        )}
+
+        {/* Estado Contraído - SÓLO el botón de flecha parpadeante */}
+        {isCollapsed && (
+          <div className="absolute top-0 right-0 w-12 h-full flex items-center justify-center pointer-events-auto">
+            <button
+              onClick={() => onToggleCollapse?.(false)}
+              className="p-3 text-blue-500 hover:text-blue-400 transition-all animate-pulse absolute top-1/2 -translate-y-1/2 left-0 right-0 flex justify-center"
+              title="Expandir detalles"
+            >
+              <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+          </div>
+        )}
+
+      {/* Cuerpo con Scroll — Transparencia Fluida */}
+      {!isCollapsed && (
         <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col bg-transparent">
-          <div className="p-4 md:p-8 flex flex-col gap-6 md:gap-10 flex-1">
-            {/* Compact State Info - Cristal Ultra-Fino */}
-            <div className={`${isDarkMode ? 'bg-blue-900/5 border-blue-500/15' : 'bg-slate-50 border-slate-200/60'} rounded-2xl border overflow-hidden`}>
+            <div className="p-4 md:p-8 flex flex-col gap-6 md:gap-10 flex-1">
+              {/* Compact State Info - Cristal Ultra-Fino */}
+              <div className={`${isDarkMode ? 'bg-blue-900/5 border-blue-500/15' : 'bg-slate-50 border-slate-200/60'} rounded-2xl border overflow-hidden`}>
               <div className="p-4 md:p-8 flex flex-col gap-8">
                 <div className="flex items-center space-x-4">
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl border ${emergency.status === 'active' ? 'bg-red-500/10 text-red-500 border-red-500/20' :
@@ -315,8 +384,12 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
             {emergency.location && (
               <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between border-b pb-3 border-slate-200/50">
-                  <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
+                  <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center group ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
                     <span className="mr-2 opacity-70">📍</span> Ubicación de la Emergencia
+                    <CopyButton 
+                      text={`${emergency.location.latitude.toFixed(6)}, ${emergency.location.longitude.toFixed(6)}\n${typeof emergency.location.address === 'object' ? emergency.location.address?.fullAddress || emergency.location.address?.referencePoint : emergency.location.address}`} 
+                      label="Copiar Ubicación" 
+                    />
                   </h3>
                     <button
                     onClick={() => setIsMapExpanded(!isMapExpanded)}
@@ -396,8 +469,8 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                       )}
                     </div>
 
-                    {/* Fila: Ciudad y Zona */}
-                    <div className="grid grid-cols-2 gap-8">
+                    {/* Fila: Ciudad y Zona (Formato Filas) */}
+                    <div className="flex flex-col gap-8">
                       <div>
                         <span className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Jurisdicción / Ciudad</span>
                         <div className={`text-base font-bold ${classes.textPrimary} mt-1 flex items-center gap-2`}>
@@ -409,7 +482,7 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                           </span>
                         </div>
                       </div>
-                      <div className="border-l border-slate-200 pl-8">
+                      <div>
                         <span className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Barrio / Zona</span>
                         <div className={`text-base font-bold ${classes.textPrimary} mt-1 flex items-center gap-2`}>
                           <span>📍</span>
@@ -429,8 +502,12 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
             {/* Perfil del Usuario - Estilo Técnico Monocromático */}
             {emergency.userProfile && Object.keys(emergency.userProfile).length > 0 && (
               <div className="flex flex-col gap-6">
-                <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : classes.textPrimary}`}>
+                <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center group ${isDarkMode ? 'text-white/70' : classes.textPrimary}`}>
                   <span className="mr-3 opacity-60">👤</span> Registro de Identidad Operativo
+                  <CopyButton 
+                    text={`${emergency.userProfile.fullName || emergency.userProfile.name || 'N/A'}\nCI: ${emergency.userProfile.documentNumber || 'N/A'}\nTel: ${emergency.userProfile.phoneNumber || 'N/A'}`} 
+                    label="Copiar Datos de Identidad" 
+                  />
                 </h3>
 
                 <div className={`${isDarkMode ? 'bg-slate-900/40 border-blue-900/40' : 'bg-slate-50 border-slate-200/60'} p-10 rounded-3xl shadow-sm border flex flex-col gap-10`}>
@@ -445,15 +522,15 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                     </span>
                   </div>
 
-                  {/* Fila 2: Documento y Teléfono */}
-                  <div className="grid grid-cols-2 gap-0 pb-8 border-b border-slate-200/60">
-                    <div className="text-center pr-10 border-r border-slate-200/60">
+                  {/* Fila 2: Documento y Teléfono (Formato Filas) */}
+                  <div className="flex flex-col gap-8 pb-8 border-b border-slate-200/60">
+                    <div>
                       <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Documento (CI)</span>
                       <span className={`text-2xl font-mono font-bold ${isDarkMode ? 'text-blue-400' : 'text-slate-950'}`}>
                         {emergency.userProfile.documentNumber || emergency.userProfile.dni || 'N/A'}
                       </span>
                     </div>
-                    <div className="text-center pl-10">
+                    <div>
                       <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Móvil Principal</span>
                       <span className={`text-2xl font-mono font-bold ${isDarkMode ? 'text-blue-50' : 'text-slate-950'}`}>
                         {emergency.userProfile.phoneNumber || emergency.userProfile.phone || 'N/A'}
@@ -822,9 +899,10 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                     return <>{items}</>;
                   })()}
                 </div>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

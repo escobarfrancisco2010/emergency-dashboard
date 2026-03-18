@@ -24,10 +24,11 @@ interface StatusCardsProps {
   statusFilter: string | null;
   setStatusFilter: (filter: string | null) => void;
   isDarkMode: boolean;
+  isModalOpen: boolean;
   onFilterChange: () => void;
 }
 
-const StatusCards = React.memo(({ stats, statusFilter, setStatusFilter, isDarkMode, onFilterChange }: StatusCardsProps) => {
+const StatusCards = React.memo(({ stats, statusFilter, setStatusFilter, isDarkMode, isModalOpen, onFilterChange }: StatusCardsProps) => {
   const cards = [
     { id: 'total', label: 'Total', value: stats.total, color: 'slate' },
     { id: 'active', label: 'Activas', value: stats.active, color: 'red' },
@@ -38,7 +39,7 @@ const StatusCards = React.memo(({ stats, statusFilter, setStatusFilter, isDarkMo
   ];
 
   return (
-    <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 sm:gap-3 pointer-events-auto shrink-0 mb-2 sm:mb-4 transition-all duration-700 opacity-100 translate-y-0 scale-100">
+    <div className={`grid grid-cols-3 sm:grid-cols-6 gap-1 sm:gap-3 pointer-events-auto shrink-0 mb-2 sm:mb-4 ${isModalOpen ? 'hidden' : 'block'}`}>
       {cards.map((stat) => (
         <div
           key={stat.id}
@@ -93,57 +94,89 @@ interface TacticalOverlayProps {
   isDarkMode: boolean;
   isMapInteracting: boolean;
   isActionsExpanded: boolean;
+  isDetailsCollapsed: boolean;
 }
 
-const TacticalOverlay = React.memo(({ emergency, isDarkMode, isMapInteracting, isActionsExpanded }: TacticalOverlayProps) => (
-  <div 
-    className={`absolute z-[1000] pointer-events-none transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${isDarkMode ? 'text-white' : 'text-slate-950'} animate-fade-in select-none ${isMapInteracting ? 'opacity-0 scale-95 blur-sm' : 'opacity-100 scale-100 blur-none'}`}
-    style={{ 
-      top: '10px',
-      left: '20px',
-      textAlign: 'left'
-    }}
-  >
-    <div className={`flex flex-col gap-3 font-mono tracking-tight p-4 rounded-[1.5rem] backdrop-blur-md border ${isActionsExpanded ? 'items-end' : 'items-start'} ${isDarkMode ? 'bg-black/30 border-white/10 shadow-[0_0_30px_rgba(0,0,0,0.2)]' : 'bg-white/50 border-slate-200 shadow-[10px_10px_40px_rgba(0,0,0,0.05)]'}`}>
-      <div className="flex gap-8">
-        <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
-          <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60">Jurisdicción / Ciudad</p>
-          <p className="text-[10px] font-bold uppercase tracking-wider">{emergency.location?.address?.city || 'Asunción'}</p>
+const TacticalOverlay = React.memo(({ emergency, isDarkMode, isMapInteracting, isActionsExpanded, isDetailsCollapsed }: TacticalOverlayProps) => {
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+  };
+
+  const fullContent = `
+DETALLE DE EMERGENCIA
+ID: #${emergency.id.split('_')[1] || emergency.id}
+CIUDAD: ${emergency.location?.address?.city || 'Asunción'}
+REF. EXACTA: ${emergency.location?.address?.referencePoint || emergency.location?.address?.full || 'N/A'}
+BARRIO/ZONA: ${emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood || 'N/A'}
+COORDENADAS: ${emergency.location?.latitude.toFixed(6)}, ${emergency.location?.longitude.toFixed(6)}
+${emergency.userProfile?.email ? `CONTACTO: ${emergency.userProfile.email}` : ''}
+`.trim();
+
+  return (
+    <div 
+      className={`absolute z-[1000] pointer-events-none transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${isDarkMode ? 'text-white' : 'text-slate-950'} animate-fade-in select-none ${isMapInteracting ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}
+      style={{ 
+        top: '20px',
+        left: isDetailsCollapsed ? '60px' : '20px',
+        textAlign: 'left'
+      }}
+    >
+      <div className={`flex flex-col gap-3 font-mono tracking-tight transition-all duration-1000 ${isDetailsCollapsed ? 'p-6 scale-110' : 'p-4 scale-100'} rounded-[1.5rem] border items-start group/overlay ${isDarkMode ? 'bg-black/40 border-white/10 shadow-[0_0_30px_rgba(0,0,0,0.2)]' : 'bg-white/60 border-slate-200 shadow-[10px_10px_40px_rgba(0,0,0,0.05)]'}`}>
+        <div className="w-full flex justify-between items-start mb-1">
+          <div className="group text-left">
+            <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60">
+              Jurisdicción / Ciudad
+            </p>
+            <p className="text-[10px] font-bold uppercase tracking-wider">{emergency.location?.address?.city || 'Asunción'}</p>
+          </div>
+          <button
+            onClick={(e) => { e.stopPropagation(); copyToClipboard(fullContent); }}
+            className={`p-2 rounded-xl transition-all pointer-events-auto opacity-0 group-hover/overlay:opacity-100 ${isDarkMode ? 'hover:bg-white/10 bg-white/5 text-white/80' : 'hover:bg-black/5 bg-black/5 text-slate-700'}`}
+            title="Copiar Todo el Reporte"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>
+          </button>
         </div>
-        <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
-          <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60">Barrio / Zona</p>
+        <div className="flex gap-8">
+          <div className="max-w-[300px] group text-left">
+            <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-1 opacity-60 flex items-center gap-2">
+              Ref. Exacta
+            </p>
+            <p className="text-[11px] font-bold leading-tight uppercase tracking-tight truncate">
+              {emergency.location?.address?.referencePoint || emergency.location?.address?.full || 'Identificando...'}
+            </p>
+          </div>
+          {emergency.userProfile?.email && (
+            <div className="group text-left">
+              <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60 flex items-center gap-2">
+                Contacto
+              </p>
+              <p className="text-[10px] font-bold tracking-wider break-all">{emergency.userProfile.email}</p>
+            </div>
+          )}
+        </div>
+        <div className="group text-left">
+          <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60 flex items-center gap-2">
+            Barrio / Zona
+          </p>
           <p className="text-[10px] font-bold uppercase tracking-wider">{emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood || 'Zona Operativa'}</p>
         </div>
-      </div>
-      <div className={`flex gap-8 ${isActionsExpanded ? 'flex-row-reverse' : ''}`}>
-        <div className={`max-w-[300px] ${isActionsExpanded ? 'text-right' : 'text-left'}`}>
-          <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-1 opacity-60">Ref. Exacta</p>
-          <p className="text-[11px] font-bold leading-tight uppercase tracking-tight truncate">
-            {emergency.location?.address?.referencePoint || emergency.location?.address?.full || 'Identificando...'}
-          </p>
-        </div>
-        {emergency.userProfile?.email && (
-          <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
-            <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60">Contacto</p>
-            <p className="text-[10px] font-bold tracking-wider break-all">{emergency.userProfile.email}</p>
-          </div>
-        )}
-      </div>
-      <div className={`space-y-3 pt-3 border-t ${isDarkMode ? 'border-white/5' : 'border-black/5'}`}>
-        <div className={`flex gap-8 ${isActionsExpanded ? 'flex-row-reverse' : ''}`}>
-          <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
-            <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60">Latitud</p>
-            <p className="text-[10px] font-mono font-bold tracking-widest">{emergency.location?.latitude.toFixed(6)}</p>
-          </div>
-          <div className={isActionsExpanded ? 'text-right' : 'text-left'}>
-            <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60">Longitud</p>
-            <p className="text-[10px] font-mono font-bold tracking-widest">{emergency.location?.longitude.toFixed(6)}</p>
+        <div className={`space-y-3 pt-3 border-t w-full ${isDarkMode ? 'border-white/5' : 'border-black/5'}`}>
+          <div className="flex gap-8 group">
+            <div className="text-left">
+              <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60">Latitud</p>
+              <p className="text-[10px] font-mono font-bold tracking-widest">{emergency.location?.latitude.toFixed(6)}</p>
+            </div>
+            <div className="text-left">
+              <p className="text-[8px] font-black uppercase tracking-[0.4em] mb-0.5 opacity-60">Longitud</p>
+              <p className="text-[10px] font-mono font-bold tracking-widest">{emergency.location?.longitude.toFixed(6)}</p>
+            </div>
           </div>
         </div>
       </div>
     </div>
-  </div>
-));
+  );
+});
 
 interface LiveFeedPanelProps {
   emergencies: Emergency[];
@@ -163,10 +196,10 @@ const LiveFeedPanel = React.memo(({
   const activeEmergencies = emergencies.filter(e => e.status === 'active' || e.status === 'attending');
 
   return (
-    <div className={`mt-auto w-full backdrop-blur-md border border-b-0 rounded-t-[2rem] shadow-[0_-10px_40px_rgba(0,0,0,0.15)] flex flex-col overflow-hidden pointer-events-auto transition-all duration-700 ease-in-out relative ${isDarkMode
+    <div className={`mt-auto w-full backdrop-blur-md border border-b-0 rounded-t-[2rem] shadow-[0_-10px_40px_rgba(0,0,0,0.15)] flex flex-col overflow-hidden pointer-events-auto relative ${isDarkMode
       ? 'bg-black/20 border-white/5'
       : 'bg-white/10 border-white/20'
-      } ${isPanelExpanded ? 'max-h-[300px] sm:max-h-[110px]' : 'max-h-[60px] sm:max-h-[48px]'} ${isModalOpen ? 'translate-y-40' : 'translate-y-0'}`}>
+      } ${isPanelExpanded ? 'max-h-[300px] sm:max-h-[110px]' : 'max-h-[60px] sm:max-h-[48px]'} ${isModalOpen ? 'hidden' : 'flex'}`}>
 
       <div
         onClick={() => setIsPanelExpanded(!isPanelExpanded)}
@@ -295,7 +328,9 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPanelExpanded, setIsPanelExpanded] = useState(false);
   const [isActionsExpanded, setIsActionsExpanded] = useState(false);
+  const [isDetailsCollapsed, setIsDetailsCollapsed] = useState(false);
   const [localFocusTrigger, setLocalFocusTrigger] = useState(0);
+  const [scrollTrigger, setScrollTrigger] = useState(0);
   const [isMapInteracting, setIsMapInteracting] = useState(false);
 
   const [stats, setStats] = useState({
@@ -382,20 +417,20 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
     setIsQuietMode(true);
     setIsPanelExpanded(false);
     
-    // Auto-expandir panel de gestión si es activa o en proceso
-    if (emergency.status === 'active' || emergency.status === 'attending') {
-      setIsActionsExpanded(true);
-    } else {
+    
+    // Auto-colapsar gestión si ya está abierta al hacer clic en el mapa/puntos
+    if (isActionsExpanded) {
       setIsActionsExpanded(false);
     }
-    
+
     setLocalFocusTrigger(prev => prev + 1);
-  }, [setGlobalFocusedEmergencyId, setIsQuietMode, setIsActionsExpanded]);
+  }, [setGlobalFocusedEmergencyId, setIsQuietMode, setIsActionsExpanded, isActionsExpanded]);
 
   const handleCloseModal = useCallback(() => {
     setIsModalOpen(false);
     setSelectedEmergency(null);
     setIsQuietMode(false);
+    setIsDetailsCollapsed(false); // Reset collapse state when closing
   }, [setIsQuietMode]);
 
   const handleOpenActions = useCallback((emergency: Emergency) => {
@@ -531,11 +566,12 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
             isDarkMode={isDarkMode} 
             isMapInteracting={isMapInteracting}
             isActionsExpanded={isActionsExpanded}
+            isDetailsCollapsed={isDetailsCollapsed}
           />
         )}
 
-      <div className={`absolute inset-0 flex flex-col pointer-events-none pt-4 px-4 pb-0 overflow-hidden z-[500] transition-all duration-700 ${isModalOpen ? 'opacity-100' : 'opacity-100'}`}>
-        <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 sm:mb-4 pointer-events-auto backdrop-blur-3xl p-2.5 sm:p-4 rounded-2xl sm:rounded-[2rem] border shadow-[0_10px_40px_rgba(0,0,0,0.15)] shrink-0 transition-all duration-700 ${isModalOpen ? '-translate-y-24 opacity-0 invisible' : 'translate-y-0 opacity-100 visible'} ${isDarkMode
+      <div className={`absolute inset-0 flex flex-col pointer-events-none pt-4 px-4 pb-0 overflow-hidden z-[500] ${isModalOpen ? 'hidden' : 'block'}`}>
+        <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 sm:mb-4 pointer-events-auto backdrop-blur-3xl p-2.5 sm:p-4 rounded-2xl sm:rounded-[2rem] border shadow-[0_10px_40px_rgba(0,0,0,0.15)] shrink-0 ${isDarkMode
           ? 'bg-white/[0.02] border-white/10'
           : 'bg-white/[0.05] border-white/60'
           }`}>
@@ -587,6 +623,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
             statusFilter={statusFilter}
             setStatusFilter={setStatusFilter}
             isDarkMode={isDarkMode}
+            isModalOpen={isModalOpen}
             onFilterChange={() => {
               setSelectedEmergency(null);
               setLocalFocusTrigger(prev => prev + 1);
@@ -624,6 +661,10 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         isOpen={isModalOpen}
         onClose={handleCloseModal}
         onAction={handleEmergencyAction}
+        scrollTrigger={scrollTrigger}
+        isCollapsed={isDetailsCollapsed}
+        onToggleCollapse={setIsDetailsCollapsed}
+        onRefocus={() => setLocalFocusTrigger(prev => prev + 1)}
       />
 
       <OperatorActionsPanel
@@ -632,6 +673,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         onAction={handleEmergencyAction}
         isExpanded={isActionsExpanded}
         setIsExpanded={setIsActionsExpanded}
+        isDetailsCollapsed={isDetailsCollapsed}
       />
     </div>
   );

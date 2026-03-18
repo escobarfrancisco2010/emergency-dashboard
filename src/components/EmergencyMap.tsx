@@ -126,30 +126,37 @@ const MapController: React.FC<{
             const targetZoom = isTacticalMode ? tacticalZoom : standardZoom;
 
             const applyFlyTo = (targetLatLng: L.LatLng, zoom: number) => {
-              if (isTacticalMode) {
-                const mapSize = map.getSize();
-                const modalWidth = mapSize.x * 0.40;
-                const sidebarWidth = 80;
-                const availableSpaceCenter = sidebarWidth + (mapSize.x - modalWidth - sidebarWidth) / 2;
-                const screenCenter = mapSize.x / 2;
-                const pixelOffset = screenCenter - availableSpaceCenter;
+              const mapSize = map.getSize();
+              const sidebarWidth = 80; // Ancho fijo del sidebar izquierdo
+              
+              // El modal ocupa 32vw. Calculamos en píxeles.
+              const modalWidth = (window.innerWidth * 0.32);
+              
+              // El área ocupada a la derecha es el modal + el margen del panel de acciones si aplica
+              // Pero el panel de acciones está "encima" o posicionado relativamente al modal.
+              // Simplificamos: El área libre es desde el Sidebar hasta donde empieza el Modal.
+              const rightPanelArea = modalWidth;
+              
+              // Calculamos el centro visual (centro del espacio entre sidebar y paneles derecha)
+              const availableWidth = mapSize.x - sidebarWidth - rightPanelArea;
+              const visualCenterPx = sidebarWidth + (availableWidth / 2);
+              
+              // El centro real de la pantalla (donde Leaflet centra por defecto)
+              const screenCenterPx = mapSize.x / 2;
+              
+              // El desplazamiento necesario para que el punto real (screenCenter) 
+              // se mueva a la posición visual deseada
+              const pixelOffset = screenCenterPx - visualCenterPx;
 
-                const targetPoint = map.project(targetLatLng, zoom);
-                const offsetPoint = targetPoint.add([pixelOffset, 0]);
-                const centerLatLng = map.unproject(offsetPoint, zoom);
+              const targetPoint = map.project(targetLatLng, zoom);
+              const offsetPoint = targetPoint.add([pixelOffset, 0]);
+              const centerLatLng = map.unproject(offsetPoint, zoom);
 
-                map.flyTo(centerLatLng, zoom, {
-                  duration: 1.5,
-                  easeLinearity: 0.25,
-                  animate: true
-                });
-              } else {
-                map.flyTo(targetLatLng, zoom, {
-                  duration: 1.5,
-                  easeLinearity: 0.25,
-                  animate: true
-                });
-              }
+              map.flyTo(centerLatLng, zoom, {
+                duration: 1.5,
+                easeLinearity: 0.25,
+                animate: true
+              });
             };
 
             // Si estamos en modo táctico, no usamos lógica de clusters para evitar errores de Leaflet.markercluster
