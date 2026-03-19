@@ -1,5 +1,6 @@
 import { io, Socket } from 'socket.io-client';
 import { Emergency, WebSocketMessage } from '../types';
+import { handleGlobalLogout } from '../utils/apiUtils';
 
 class WebSocketService {
   private socket: Socket | null = null;
@@ -79,9 +80,23 @@ class WebSocketService {
         console.error('❌ Error detallado en conexión Socket.io:', {
           message: error.message,
           name: error.name,
-          stack: error.stack,
           context: 'dashboard_namespace'
         });
+
+        // Detectar si el error es por token expirado o inválido
+        const errMsg = error.message.toLowerCase();
+        if (
+          errMsg.includes('jwt expired') || 
+          errMsg.includes('invalid token') || 
+          errMsg.includes('token inválido') ||
+          errMsg.includes('acceso denegado') ||
+          errMsg.includes('not authenticated') ||
+          errMsg.includes('authentication error')
+        ) {
+          console.error('🚨 WebSocketService: Error de autenticación crítico. Forzando logout...');
+          handleGlobalLogout();
+        }
+
         this.isConnecting = false;
       });
 

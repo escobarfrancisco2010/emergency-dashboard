@@ -53,7 +53,6 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
       if (data.emergency) {
         addActiveEmergency(data.emergency);
         setNewEmergencyCount(prev => prev + 1);
-        notificationService.notifyNewEmergency(data.emergency);
 
         addToast({
           type: 'emergency',
@@ -122,8 +121,6 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
        const emergency = data.emergency;
        if (emergency) {
           updateActiveEmergency(emergency);
-          
-          notificationService.notifyReinforcements(emergency);
           
           addToast({
              type: 'reinforcements',

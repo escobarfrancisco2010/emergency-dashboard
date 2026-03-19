@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import { Emergency } from '../types';
+import { notificationService } from '../services/NotificationService';
 
 export interface ToastNotification {
     id: string;
@@ -25,6 +26,8 @@ interface NotificationContextType {
     setNotificationsHistory: (notifications: ToastNotification[]) => void;
     isQuietMode: boolean;
     setIsQuietMode: (quiet: boolean) => void;
+    isDetailsCollapsed: boolean;
+    setIsDetailsCollapsed: (collapsed: boolean) => void;
     isSoundEnabled: boolean;
     setIsSoundEnabled: (enabled: boolean) => void;
 }
@@ -36,6 +39,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const [history, setHistory] = useState<ToastNotification[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [isQuietMode, setIsQuietMode] = useState(false);
+    const [isDetailsCollapsed, setIsDetailsCollapsed] = useState(false);
     const [isSoundEnabled, setIsSoundEnabledState] = useState(() => {
         const saved = localStorage.getItem('app_sound_enabled');
         return saved !== null ? JSON.parse(saved) : true;
@@ -141,6 +145,23 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             }
             return [...prev, newToast];
         });
+
+        // Disparar notificación nativa (fuera del navegador)
+        // NOTA: No usamos isQuietMode aquí porque las notificaciones nativas están pensadas
+        // para cuando el usuario NO está mirando la app o desea alertas críticas del sistema.
+        if (newToast.type === 'emergency') {
+            // Usar el método especializado para emergencias nuevas
+            notificationService.notifyNewEmergency(newToast.emergency);
+        } else if (newToast.type === 'reinforcements') {
+            notificationService.notifyReinforcements(newToast.emergency);
+        } else {
+            // Notificación genérica para otros tipos (Éxito, Error, Info)
+            notificationService.showBrowserNotification(newToast.title, {
+                body: newToast.message,
+                data: newToast.emergency,
+                tag: newToast.id
+            });
+        }
     }, []);
 
     const removeToast = useCallback((id: string) => {
@@ -185,6 +206,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             setNotificationsHistory,
             isQuietMode,
             setIsQuietMode,
+            isDetailsCollapsed,
+            setIsDetailsCollapsed,
             isSoundEnabled,
             setIsSoundEnabled
         }}>

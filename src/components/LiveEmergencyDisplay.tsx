@@ -313,7 +313,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const { isDarkMode } = useTheme();
   const {
     addToast, focusedEmergencyId: contextFocusedId, focusTrigger, setFocusedEmergencyId: setContextFocusedId,
-    setIsQuietMode, isSoundEnabled, setIsSoundEnabled
+    setIsQuietMode, isDetailsCollapsed, setIsDetailsCollapsed, isSoundEnabled, setIsSoundEnabled
   } = useNotifications();
   const { currentUser } = useUser();
   const {
@@ -328,7 +328,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPanelExpanded, setIsPanelExpanded] = useState(false);
   const [isActionsExpanded, setIsActionsExpanded] = useState(false);
-  const [isDetailsCollapsed, setIsDetailsCollapsed] = useState(false);
+  // isDetailsCollapsed is now managed by NotificationContext
   const [localFocusTrigger, setLocalFocusTrigger] = useState(0);
   const [scrollTrigger, setScrollTrigger] = useState(0);
   const [isMapInteracting, setIsMapInteracting] = useState(false);
@@ -497,7 +497,11 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
     } catch (error) {
       console.error('Error ejecutando acción:', error);
-      notificationService.showError('Error al procesar la acción de emergencia');
+      addToast({
+        type: 'error',
+        title: 'ERROR DE SISTEMA',
+        message: 'No se pudo procesar la acción de emergencia. Por favor, intente de nuevo.'
+      });
     }
   };
 
@@ -538,18 +542,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
           onInteractionChange={setIsMapInteracting}
         />
         
-        <div className={`absolute inset-0 pointer-events-none z-[452] transition-all duration-1000 ${isModalOpen
-          ? (isDarkMode 
-              ? 'bg-[radial-gradient(circle_at_30%_50%,transparent_0%,rgba(0,0,0,0.5)_35%,rgba(0,0,0,0.9)_75%,rgba(0,0,0,1)_100%)]'
-              : 'bg-[radial-gradient(circle_at_30%_50%,transparent_0%,rgba(0,0,0,0.05)_35%,rgba(0,0,0,0.2)_75%,rgba(0,0,0,0.4)_100%)]')
-          : (isDarkMode 
-              ? 'bg-[radial-gradient(circle_at_center,transparent_10%,rgba(0,0,0,0.5)_65%,rgba(0,0,0,0.85)_100%)]' 
-              : 'bg-[radial-gradient(circle_at_center,transparent_40%,rgba(0,0,0,0.1)_75%,rgba(0,0,0,0.25)_100%)]')
-          }`}></div>
-
-        {isDarkMode && !isModalOpen && (
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/50 via-transparent to-slate-950/80 pointer-events-none z-[450]"></div>
-        )}
+        {/* Gradiente y vignette movidos al componente EmergencyMap para mejor layering */}
       </div>
 
       {isModalOpen && selectedEmergency && (

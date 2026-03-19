@@ -13,7 +13,14 @@ export const isAuthError = (response: Response, data?: any): boolean => {
   if (response.status === 401) return true;
 
   // Comprobar mensaje específico en el body
-  if (data && (data.error === 'jwt expired' || data.message === 'jwt expired' || data.error === 'Token expired')) {
+  const errorMessage = (data?.error || data?.message || '').toLowerCase();
+  if (
+    errorMessage.includes('jwt expired') || 
+    errorMessage.includes('token expired') || 
+    errorMessage.includes('token inválido') ||
+    errorMessage.includes('acceso denegado') ||
+    errorMessage.includes('not authenticated')
+  ) {
     return true;
   }
 

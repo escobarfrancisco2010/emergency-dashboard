@@ -124,20 +124,20 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
 
   return (
     <>
-      <div className={`space-y-6 w-full p-6 animate-fade-in ${className}`}>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className={`space-y-4 w-full p-4 md:p-6 animate-fade-in ${className}`}>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2">
           <div>
-            <h2 className={`text-3xl font-bold mb-2 ${classes.textPrimary}`}>📋 Historial de Emergencias</h2>
-            <p className={`${classes.textSecondary}`}>Consulta y gestión de todas las alertas registradas en el sistema</p>
+            <h2 className={`text-2xl font-bold mb-1 ${classes.textPrimary}`}>📋 Historial de Emergencias</h2>
+            <p className={`text-sm ${classes.textSecondary}`}>Consulta y gestión de todas las alertas registradas en el sistema</p>
           </div>
           <div className="flex items-center space-x-3">
             <button
               onClick={fetchHistory}
               disabled={isLoading}
-              className={`px-6 py-3 rounded-xl font-bold transition-all flex items-center space-x-2 ${isDarkMode
-                ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30 hover:bg-blue-600/30'
-                : 'bg-blue-50 text-blue-600 border border-blue-200 hover:bg-blue-100'
-                } disabled:opacity-50 shadow-lg shadow-blue-500/10`}
+              className={`px-5 py-2.5 rounded-xl font-bold transition-all flex items-center space-x-2 ${isDarkMode
+                ? 'bg-blue-600/10 text-blue-400 border border-blue-500/20 hover:bg-blue-600/20'
+                : 'bg-blue-50 text-blue-600 border border-blue-100 hover:bg-blue-100'
+                } disabled:opacity-50 shadow-sm`}
             >
               <span>{isLoading ? '🔄' : '🔄'}</span>
               <span>{isLoading ? 'Cargando...' : 'Actualizar'}</span>
@@ -145,55 +145,54 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg group hover:scale-[1.02] transition-all duration-500 ${isDarkMode
-            ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-            : 'bg-white border-slate-200 shadow-slate-100'}`}>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+          <div className={`backdrop-blur-xl rounded-2xl p-4 border shadow-sm group hover:scale-[1.01] transition-all duration-300 ${isDarkMode
+            ? 'bg-white/[0.02] border-white/5 shadow-black/10'
+            : 'bg-white border-slate-200/60 shadow-slate-100'}`}>
             <div className="flex items-center justify-between">
               <div>
-                <p className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Total</p>
-                <p className={`text-3xl font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{pagination.totalItems}</p>
+                <p className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Total</p>
+                <p className={`text-2xl font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{pagination.totalItems}</p>
               </div>
-              <div className="text-4xl opacity-20 group-hover:opacity-40 transition-opacity">📋</div>
+              <div className="text-3xl opacity-20 group-hover:opacity-40 transition-opacity">📋</div>
             </div>
           </div>
 
-          <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg group hover:scale-[1.02] transition-all duration-500 ${isDarkMode
-            ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-            : 'bg-white border-slate-200 shadow-slate-100'}`}>
+          <div className={`backdrop-blur-xl rounded-2xl p-4 border shadow-sm group hover:scale-[1.01] transition-all duration-300 ${isDarkMode
+            ? 'bg-white/[0.02] border-white/5 shadow-black/10'
+            : 'bg-white border-slate-200/60 shadow-slate-100'}`}>
             <div className="flex items-center justify-between">
               <div>
-                <p className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Activas</p>
-                <p className="text-3xl font-black text-red-500">
-                  {/* Note: This is now a rough estimate or we could add specific stats to store */}
+                <p className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Activas</p>
+                <p className="text-2xl font-black text-red-500">
                   {filteredEmergencies.filter((e: Emergency) => e.status === 'active' || e.status === 'attending').length}
                 </p>
               </div>
-              <div className="text-4xl opacity-20 group-hover:opacity-40 transition-opacity">🚨</div>
+              <div className="text-3xl opacity-20 group-hover:opacity-40 transition-opacity">🚨</div>
             </div>
           </div>
 
-          <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg group hover:scale-[1.02] transition-all duration-500 ${isDarkMode
-            ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-            : 'bg-white border-slate-200 shadow-slate-100'}`}>
+          <div className={`backdrop-blur-xl rounded-2xl p-4 border shadow-sm group hover:scale-[1.01] transition-all duration-300 ${isDarkMode
+            ? 'bg-white/[0.02] border-white/5 shadow-black/10'
+            : 'bg-white border-slate-200/60 shadow-slate-100'}`}>
             <div className="flex items-center justify-between">
               <div>
-                <p className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Resueltas</p>
-                <p className="text-3xl font-black text-green-500">
+                <p className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Resueltas</p>
+                <p className="text-2xl font-black text-green-500">
                   {filteredEmergencies.filter((e: Emergency) => e.status === 'resolved').length}
                 </p>
               </div>
-              <div className="text-4xl opacity-20 group-hover:opacity-40 transition-opacity">✅</div>
+              <div className="text-3xl opacity-20 group-hover:opacity-40 transition-opacity">✅</div>
             </div>
           </div>
 
-          <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg group hover:scale-[1.02] transition-all duration-500 ${isDarkMode
-            ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-            : 'bg-white border-slate-200 shadow-slate-100'}`}>
+          <div className={`backdrop-blur-xl rounded-2xl p-4 border shadow-sm group hover:scale-[1.01] transition-all duration-300 ${isDarkMode
+            ? 'bg-white/[0.02] border-white/5 shadow-black/10'
+            : 'bg-white border-slate-200/60 shadow-slate-100'}`}>
             <div className="flex items-center justify-between">
               <div>
-                <p className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Hoy</p>
-                <p className="text-3xl font-black text-blue-500">
+                <p className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Hoy</p>
+                <p className="text-2xl font-black text-blue-500">
                   {filteredEmergencies.filter((e: Emergency) => {
                     const date = new Date(e.activatedAt);
                     const today = new Date();
@@ -201,16 +200,16 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                   }).length}
                 </p>
               </div>
-              <div className="text-4xl opacity-20 group-hover:opacity-40 transition-opacity">📅</div>
+              <div className="text-3xl opacity-20 group-hover:opacity-40 transition-opacity">📅</div>
             </div>
           </div>
         </div>
 
         {/* Filtros */}
-        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg ${isDarkMode
-          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-          : 'bg-white border-slate-200 shadow-slate-100'} space-y-6 w-full`}>
-          <h3 className={`text-xl font-semibold mb-6 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Filtros y Búsqueda</h3>
+        <div className={`backdrop-blur-xl rounded-2xl p-5 border shadow-sm ${isDarkMode
+          ? 'bg-white/[0.02] border-white/5 shadow-black/10'
+          : 'bg-white border-slate-200/60 shadow-slate-100'} space-y-5 w-full`}>
+          <h3 className={`text-lg font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Filtros y Búsqueda</h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
             {/* Búsqueda */}
@@ -279,7 +278,10 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
             </div>
             <button
               onClick={clearFilters}
-              className="bg-slate-500/20 hover:bg-slate-500/30 px-4 py-2 rounded-lg border border-slate-500/30 text-slate-400 font-medium transition-all duration-200"
+              className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all ${isDarkMode
+                ? 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-white'
+                : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+                }`}
             >
               Limpiar Filtros
             </button>
@@ -287,9 +289,9 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
         </div>
 
         {/* Tabla de Emergencias (Responsiva) */}
-        <div className={`backdrop-blur-3xl rounded-[2rem] border shadow-2xl overflow-hidden ${isDarkMode
-          ? 'bg-white/[0.01] border-white/5 shadow-black/40'
-          : 'bg-white border-slate-200 shadow-slate-100'} w-full`}>
+        <div className={`backdrop-blur-xl rounded-2xl border shadow-sm overflow-hidden ${isDarkMode
+          ? 'bg-white/[0.02] border-white/5 shadow-black/20'
+          : 'bg-white border-slate-200/60 shadow-slate-100'} w-full`}>
           {/* Header de la lista (simulando tabla pero más flexible) */}
           <div className={`${isDarkMode ? 'bg-white/[0.02]' : 'bg-slate-50/50'} border-b ${isDarkMode ? 'border-white/5' : 'border-slate-200/50'} hidden md:grid md:grid-cols-12 px-8 py-4`}>
             <div className="col-span-2">
@@ -325,7 +327,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                 {filteredEmergencies.map((emergency: Emergency) => (
                   <div
                     key={emergency.id}
-                    className={`p-6 sm:p-8 transition-all cursor-pointer group ${isDarkMode ? 'hover:bg-white/[0.03]' : 'hover:bg-white/40'}`}
+                    className={`p-4 sm:p-5 transition-all cursor-pointer group border-l-4 border-transparent ${isDarkMode ? 'hover:bg-white/[0.03]' : 'hover:bg-slate-50/50'} ${emergency.status === 'active' ? 'hover:border-red-500' : emergency.status === 'resolved' ? 'hover:border-green-500' : 'hover:border-blue-500'}`}
                     onClick={() => handleViewDetails(emergency)}
                   >
                     <div className="md:grid md:grid-cols-12 md:items-center gap-6">
@@ -357,7 +359,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                       {/* Columna 4: Info Principal (Usuario, Ubicación, Tipo) */}
                       <div className="md:col-span-4 space-y-3">
                         <div className="min-w-0">
-                            <h3 className={`font-bold text-lg truncate ${classes.textPrimary} group-hover:text-blue-500 transition-colors`}>
+                            <h3 className={`font-bold text-base truncate ${classes.textPrimary} group-hover:text-blue-500 transition-colors`}>
                               {emergency.userProfile?.firstName && emergency.userProfile?.lastName
                                 ? `${emergency.userProfile.firstName} ${emergency.userProfile.lastName}`
                                 : emergency.userProfile?.fullName || emergency.userProfile?.name || 'Usuario desconocido'
@@ -406,9 +408,9 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                               e.stopPropagation();
                               handleViewDetails(emergency);
                             }}
-                            className={`px-5 py-2.5 rounded-xl border font-bold text-sm transition-all flex items-center space-x-2 ${isDarkMode
-                              ? 'bg-blue-500/20 border-blue-500/30 text-blue-400 hover:bg-blue-500/30'
-                              : 'bg-blue-50 border-blue-200 text-blue-600 hover:bg-blue-100'
+                            className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all flex items-center space-x-2 ${isDarkMode
+                              ? 'bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20'
+                              : 'bg-blue-50 border-blue-100 text-blue-600 hover:bg-blue-100'
                               }`}
                           >
                             <span>DETALLE</span>
@@ -439,21 +441,27 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
 
         {/* Paginación */}
         {pagination.totalPages > 1 && (
-          <div className="flex justify-center items-center space-x-4 mt-8">
+          <div className="flex justify-center items-center space-x-4 mt-6">
             <button
               onClick={() => handlePageChange(Math.max(pagination.page - 1, 1))}
               disabled={pagination.page === 1}
-              className={`p-2 rounded-lg border ${isDarkMode ? 'border-white/10 text-white' : 'border-slate-200 text-slate-900'} disabled:opacity-30`}
+              className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all ${isDarkMode
+                ? 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-white'
+                : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+                } disabled:opacity-20`}
             >
               Anterior
             </button>
-            <span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>
+            <span className={`text-xs font-bold ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
               Página {pagination.page} de {pagination.totalPages}
             </span>
             <button
               onClick={() => handlePageChange(Math.min(pagination.page + 1, pagination.totalPages))}
               disabled={pagination.page === pagination.totalPages}
-              className={`p-2 rounded-lg border ${isDarkMode ? 'border-white/10 text-white' : 'border-slate-200 text-slate-900'} disabled:opacity-30`}
+              className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all ${isDarkMode
+                ? 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-white'
+                : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+                } disabled:opacity-20`}
             >
               Siguiente
             </button>

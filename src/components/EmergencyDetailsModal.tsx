@@ -582,9 +582,9 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                       {/* Fila 3: Email */}
                       <div className="pb-8 border-b border-blue-900/20">
                         <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Correo Electrónico</span>
-                        <span className={`text-lg font-bold ${isDarkMode ? 'text-blue-300' : classes.textPrimary} break-words flex items-center gap-2`}>
+                        <span className={`text-sm font-bold ${isDarkMode ? 'text-blue-300' : classes.textPrimary} break-all flex items-center gap-2`}>
                           <span>✉️</span>
-                          <span>{emergency.userProfile.email || 'N/A'}</span>
+                          <span className="truncate">{emergency.userProfile.email || 'N/A'}</span>
                         </span>
                       </div>
 

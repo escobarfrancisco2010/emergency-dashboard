@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 import { getThemeColors, getThemeClasses } from '../utils/themeUtils';
 import { notificationService } from '../services/NotificationService';
+import { useNotifications } from '../contexts/NotificationContext';
 
 const NotificationSettings: React.FC = () => {
   const { isDarkMode } = useTheme();
+  const { addToast } = useNotifications();
   const colors = getThemeColors(isDarkMode);
   const classes = getThemeClasses(isDarkMode);
   
@@ -46,10 +48,25 @@ const NotificationSettings: React.FC = () => {
   };
 
   const testNotification = async () => {
-    await notificationService.notifyNewEmergency({
-      id: 'test-emergency',
-      triggerType: 'test',
-      status: 'active'
+    addToast({
+      type: 'emergency',
+      title: '🧪 ALERTA DE PRUEBA',
+      message: 'Esto es una simulación de alerta crítica para verificar la unificación de notificaciones.',
+      emergency: {
+        id: `TEST_${Math.floor(Math.random() * 9000) + 1000}`,
+        triggerType: 'Botón de Pánico',
+        status: 'active',
+        timestamp: new Date().toISOString(),
+        location: {
+          latitude: -25.2965,
+          longitude: -57.5794,
+          address: { city: 'Asunción', neighborhood: 'Villa Morra', street: 'Avda. Mcal. López' }
+        },
+        userProfile: {
+          fullName: 'Usuario de Prueba',
+          email: 'test@emergency.com'
+        }
+      } as any
     });
   };
 

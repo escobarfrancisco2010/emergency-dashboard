@@ -247,11 +247,45 @@ const MapController: React.FC<{
       }
     } else {
       map.setMaxBounds(null as any);
-      map.setMinZoom(undefined as any);
+    map.setMinZoom(undefined as any);
     }
   }, [isTacticalMode, focusEmergencyId, emergencies, map]);
 
   return null;
+};
+
+// Componente para el degradado/vignette que no cubra los marcadores
+const VignetteOverlay: React.FC<{ isDarkMode: boolean, isTacticalMode: boolean }> = ({ isDarkMode, isTacticalMode }) => {
+  const map = useMap();
+  
+  useEffect(() => {
+    // Creamos un pane personalizado si no existe
+    if (!map.getPane('vignette')) {
+      map.createPane('vignette');
+      const pane = map.getPane('vignette');
+      if (pane) {
+        pane.style.zIndex = '500'; // Entre TileLayer (200) y Markers (600)
+        pane.style.pointerEvents = 'none';
+      }
+    }
+  }, [map]);
+
+  const overlayClass = isTacticalMode
+    ? (isDarkMode 
+        ? 'bg-[radial-gradient(circle_at_30%_50%,transparent_0%,rgba(0,0,0,0.5)_35%,rgba(0,0,0,0.9)_75%,rgba(0,0,0,1)_100%)]'
+        : 'bg-[radial-gradient(circle_at_30%_50%,transparent_0%,rgba(0,0,0,0.05)_35%,rgba(0,0,0,0.2)_75%,rgba(0,0,0,0.4)_100%)]')
+    : (isDarkMode 
+        ? 'bg-[radial-gradient(circle_at_center,transparent_10%,rgba(0,0,0,0.5)_65%,rgba(0,0,0,0.85)_100%)]' 
+        : 'bg-[radial-gradient(circle_at_center,transparent_40%,rgba(0,0,0,0.1)_75%,rgba(0,0,0,0.25)_100%)]');
+
+  return ReactDOM.createPortal(
+    <div className={`absolute inset-0 z-[500] pointer-events-none transition-all duration-1000 ${overlayClass}`}>
+      {isDarkMode && !isTacticalMode && (
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/40 via-transparent to-slate-950/70 pointer-events-none"></div>
+      )}
+    </div>,
+    map.getPane('vignette') || document.createElement('div')
+  );
 };
 
 const MapEventsHandler: React.FC<{
@@ -858,6 +892,7 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
             setLockedClusterId={setLockedClusterId}
             isTacticalMode={isTacticalMode}
           />
+          <VignetteOverlay isDarkMode={isDarkMode} isTacticalMode={isTacticalMode} />
           <MapEventsHandler
             onMapClick={handleMapClick}
             isClusterLockedRef={isClusterLockedRef}
@@ -908,16 +943,14 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
               maxClusterRadius={60}
               spiderfyOnMaxZoom={true}
               showCoverageOnHover={false}
-              zoomToBoundsOnClick={false}
+              zoomToBoundsOnClick={true}
               spiderfyDistanceMultiplier={2}
               spiderLegPolylineOptions={spiderLegPolylineOptions}
               onClusterClick={(cluster: any) => {
                 if (cluster.originalEvent) L.DomEvent.stopPropagation(cluster.originalEvent);
                 const clusterId = L.stamp(cluster.layer);
-                if (spiderfyTimerRef.current) {
-                  clearTimeout(spiderfyTimerRef.current);
-                  spiderfyTimerRef.current = null;
-                }
+                
+                // Si el cluster ya estaba bloqueado (araña fija), lo desbloqueamos
                 if (isClusterLockedRef.current && lockedClusterIdRef.current === clusterId) {
                   if (clusterGroupRef.current) clusterGroupRef.current._spiderfyLocked = false;
                   setLockedClusterId(null);
@@ -926,23 +959,9 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
                   activeSpiderfiedClusterRef.current = null;
                   if (cluster.layer && typeof cluster.layer.unspiderfy === 'function') cluster.layer.unspiderfy();
                   if (cluster.originalEvent) L.DomEvent.stop(cluster.originalEvent);
-                } else {
-                  if (cluster.layer && mapRef.current) {
-                    const bounds = cluster.layer.getBounds();
-                    if (bounds.isValid()) {
-                      mapRef.current.fitBounds(bounds, { padding: [60, 60], animate: true, duration: 0.6 });
-                    }
-                  }
-                  setTimeout(() => {
-                    if (cluster.layer && cluster.layer._spiderfied) {
-                      if (clusterGroupRef.current) clusterGroupRef.current._spiderfyLocked = true;
-                      setLockedClusterId(clusterId);
-                      isClusterLockedRef.current = true;
-                      lockedClusterIdRef.current = clusterId;
-                      activeSpiderfiedClusterRef.current = cluster.layer;
-                    }
-                  }, 100);
-                }
+                } 
+                // Nota: El zoom directo ahora lo maneja zoomToBoundsOnClick={true} nativamente
+                
                 popupBus.hide();
               }}
               onClusterMouseOver={(cluster: any) => {

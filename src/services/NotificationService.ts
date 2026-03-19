@@ -70,19 +70,31 @@ class NotificationService {
 
     if (Notification.permission === 'granted') {
       const notification = new Notification(title, {
-        icon: '/favicon.ico',
-        badge: '/favicon.ico',
+        icon: '/assets/logo_v3.PNG', // Usar logo personalizado
+        badge: '/assets/logo_v3.PNG',
         tag: options.tag || 'emergency-alert',
         requireInteraction: true,
         silent: false,
-        vibrate: [200, 100, 200],
+        vibrate: [200, 100, 200, 100, 500],
         ...options
-      });
+      } as any);
 
-      // Auto-cerrar después de 10 segundos
+      // Manejar el clic para enfocar la ventana y navegar
+      notification.onclick = () => {
+        window.focus();
+        if (options.data?.id) {
+          // Disparar un evento personalizado que los componentes pueden escuchar
+          window.dispatchEvent(new CustomEvent('notification-click', { 
+            detail: { emergencyId: options.data.id } 
+          }));
+        }
+        notification.close();
+      };
+
+      // Auto-cerrar después de 15 segundos (un poco más para alertas críticas)
       setTimeout(() => {
         notification.close();
-      }, 10000);
+      }, 15000);
 
       return notification;
     }
@@ -132,12 +144,18 @@ class NotificationService {
   }
 
   public async notifyNewEmergency(emergency: any) {
-    const title = '🚨 NUEVA ALERTA DE EMERGENCIA';
-    const body = `Emergencia activada desde ${emergency.triggerType || 'app móvil'}`;
+    const title = '🚨 ¡ALERTA DE EMERGENCIA CRÍTICA!';
+    
+    // Construir un cuerpo más informativo
+    const userName = emergency.userProfile?.fullName || 
+                     `${emergency.userProfile?.firstName || ''} ${emergency.userProfile?.lastName || ''}`.trim() || 
+                     'Usuario desconocido';
+    
+    const locationInfo = typeof emergency.location?.address === 'object' 
+                         ? (emergency.location.address.neighborhood || emergency.location.address.city || '')
+                         : (emergency.location?.address || '');
 
-    // La alerta sonora ahora se gestiona centralizadamente desde NotificationContext 
-    // para respetar el estado de Mute del usuario.
-    // await this.playNotificationSound();
+    const body = `USUARIO: ${userName}\nUBICACIÓN: ${locationInfo || 'Detectando...'}\nCANAL: ${emergency.triggerType || 'App Móvil'}`;
 
     // Flash visual
     this.triggerVisualAlert();
@@ -145,15 +163,13 @@ class NotificationService {
     // Notificación del navegador
     this.showBrowserNotification(title, {
       body: body,
-      data: emergency
-    });
-
-    // Reproducir sonido adicional después de 1 segundo (Desactivado por duplicidad)
-    /*
-    setTimeout(() => {
-      this.playNotificationSound();
-    }, 1000);
-    */
+      data: emergency,
+      tag: `emergency-${emergency.id}`,
+      image: emergency.location?.staticMapUrl || undefined,
+      actions: [
+        { action: 'view', title: '👉 VER DETALLE' }
+      ]
+    } as any);
   }
 
   public async notifyLocationUpdate(emergency: any) {
@@ -204,7 +220,7 @@ class NotificationService {
   public showSuccess(message: string) {
     this.showBrowserNotification('✅ Éxito', {
       body: message,
-      icon: '/favicon.ico',
+      icon: '/assets/logo_v3.PNG',
       tag: 'success-notification'
     });
   }
@@ -212,7 +228,7 @@ class NotificationService {
   public showError(message: string) {
     this.showBrowserNotification('❌ Error', {
       body: message,
-      icon: '/favicon.ico',
+      icon: '/assets/logo_v3.PNG',
       tag: 'error-notification'
     });
   }

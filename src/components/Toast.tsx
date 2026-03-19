@@ -102,7 +102,7 @@ const Toast: React.FC<{ toast: ToastNotification; isQuiet?: boolean; index: numb
 };
 
 export const ToastContainer: React.FC = () => {
-    const { toasts, isQuietMode } = useNotifications();
+    const { toasts, isQuietMode, isDetailsCollapsed } = useNotifications();
     const [renderingToasts, setRenderingToasts] = useState<ToastNotification[]>([]);
     const [exitingIds, setExitingIds] = useState<Set<string>>(new Set());
 
@@ -143,9 +143,13 @@ export const ToastContainer: React.FC = () => {
     const activeRendering = renderingToasts.slice(0, maxVisible + exitingIds.size);
 
     // Reducimos el GAP al mínimo (gap-1) para que estén bien pegados
-    const containerClasses = isQuietMode
-        ? "fixed bottom-4 right-4 z-[99999999] flex flex-col items-end gap-1.5 transition-all duration-1000 pointer-events-none"
-        : "fixed bottom-8 right-8 z-[99999999] flex flex-col items-end gap-2 transition-all duration-1000 pointer-events-none";
+    // Repositioning to Top Right (Superior Derecha)
+    // If isQuietMode is true (panel is open) AND it's NOT collapsed, we shift left
+    const shouldShift = isQuietMode && !isDetailsCollapsed;
+    
+    const containerClasses = shouldShift
+        ? "fixed top-20 sm:top-24 right-[calc(32vw+1rem)] md:right-[calc(32vw+2rem)] lg:right-[calc(32vw+2rem)] z-[99999999] flex flex-col items-end gap-1.5 transition-all duration-1000 pointer-events-none"
+        : "fixed top-20 sm:top-24 right-4 sm:right-8 z-[99999999] flex flex-col items-end gap-2 transition-all duration-1000 pointer-events-none";
 
     return ReactDOM.createPortal(
         <div className={containerClasses}>
@@ -154,7 +158,7 @@ export const ToastContainer: React.FC = () => {
                 return (
                     <div
                         key={toast.id}
-                        className={`transition-all duration-1000 transform origin-bottom ${isExiting ? 'opacity-0 scale-90 translate-y-4' : 'opacity-100 scale-100 translate-y-0'}`}
+                        className={`transition-all duration-1000 transform origin-top ${isExiting ? 'opacity-0 scale-90 -translate-y-4' : 'opacity-100 scale-100 translate-y-0'}`}
                         style={{
                             maxHeight: isExiting ? '0px' : '90px',
                             // Margen mínimo entre ellos (4px)
