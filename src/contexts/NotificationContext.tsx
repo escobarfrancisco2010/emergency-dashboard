@@ -147,20 +147,20 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         });
 
         // Disparar notificación nativa (fuera del navegador)
-        // NOTA: No usamos isQuietMode aquí porque las notificaciones nativas están pensadas
-        // para cuando el usuario NO está mirando la app o desea alertas críticas del sistema.
-        if (newToast.type === 'emergency') {
-            // Usar el método especializado para emergencias nuevas
-            notificationService.notifyNewEmergency(newToast.emergency);
-        } else if (newToast.type === 'reinforcements') {
-            notificationService.notifyReinforcements(newToast.emergency);
-        } else {
-            // Notificación genérica para otros tipos (Éxito, Error, Info)
-            notificationService.showBrowserNotification(newToast.title, {
-                body: newToast.message,
-                data: newToast.emergency,
-                tag: newToast.id
-            });
+        try {
+            if (newToast.type === 'emergency') {
+                notificationService.notifyNewEmergency(newToast.emergency);
+            } else if (newToast.type === 'reinforcements') {
+                notificationService.notifyReinforcements(newToast.emergency);
+            } else {
+                notificationService.showBrowserNotification(newToast.title, {
+                    body: newToast.message,
+                    data: newToast.emergency,
+                    tag: newToast.id
+                });
+            }
+        } catch (error) {
+            console.error('Error al disparar notificación nativa:', error);
         }
     }, []);
 

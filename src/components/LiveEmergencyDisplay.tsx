@@ -381,11 +381,19 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   }, [emergencies]);
 
   useEffect(() => {
-    // We no longer update local stats here, they come from the store via WebSockets
+    // Sincronizar selectedEmergency con la versión más reciente del store
+    if (selectedEmergency && emergencies.length > 0) {
+      const updatedEmergency = emergencies.find((e: Emergency) => e.id === selectedEmergency.id);
+      if (updatedEmergency && JSON.stringify(updatedEmergency) !== JSON.stringify(selectedEmergency)) {
+        console.log(`🔄 Actualizando emergencia seleccionada #${selectedEmergency.id.substring(0, 6)} con datos frescos del store.`);
+        setSelectedEmergency(updatedEmergency);
+      }
+    }
+    
     if (onEmergenciesUpdate) {
       onEmergenciesUpdate(emergencies);
     }
-  }, [emergencies, onEmergenciesUpdate]);
+  }, [emergencies, onEmergenciesUpdate, selectedEmergency]);
 
   const handleViewDetails = useCallback((emergency: Emergency) => {
     setSelectedEmergency(emergency);

@@ -69,34 +69,42 @@ class NotificationService {
     }
 
     if (Notification.permission === 'granted') {
-      const notification = new Notification(title, {
-        icon: '/assets/logo_v3.PNG', // Usar logo personalizado
-        badge: '/assets/logo_v3.PNG',
-        tag: options.tag || 'emergency-alert',
-        requireInteraction: true,
-        silent: false,
-        vibrate: [200, 100, 200, 100, 500],
-        ...options
-      } as any);
+      try {
+        // En navegadores, 'actions' solo se admite en ServiceWorkerRegistration.showNotification()
+        // El constructor 'new Notification()' fallará en Chrome/Edge si se incluyen acciones
+        const { actions, ...safeOptions } = options as any;
+        
+        const notification = new Notification(title, {
+          icon: '/assets/logo_v3.PNG',
+          badge: '/assets/logo_v3.PNG',
+          tag: options.tag || 'emergency-alert',
+          requireInteraction: true,
+          silent: false,
+          vibrate: [200, 100, 200, 100, 500],
+          ...safeOptions
+        });
 
-      // Manejar el clic para enfocar la ventana y navegar
-      notification.onclick = () => {
-        window.focus();
-        if (options.data?.id) {
-          // Disparar un evento personalizado que los componentes pueden escuchar
-          window.dispatchEvent(new CustomEvent('notification-click', { 
-            detail: { emergencyId: options.data.id } 
-          }));
-        }
-        notification.close();
-      };
+        // Manejar el clic para enfocar la ventana y navegar
+        notification.onclick = () => {
+          window.focus();
+          if (options.data?.id) {
+            window.dispatchEvent(new CustomEvent('notification-click', { 
+              detail: { emergencyId: options.data.id } 
+            }));
+          }
+          notification.close();
+        };
 
-      // Auto-cerrar después de 15 segundos (un poco más para alertas críticas)
-      setTimeout(() => {
-        notification.close();
-      }, 15000);
+        // Auto-cerrar después de 15 segundos
+        setTimeout(() => {
+          notification.close();
+        }, 15000);
 
-      return notification;
+        return notification;
+      } catch (error) {
+        console.warn('No se pudo mostrar la notificación nativa:', error);
+        return null;
+      }
     }
   }
 
