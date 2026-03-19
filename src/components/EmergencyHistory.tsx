@@ -154,7 +154,6 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                 <p className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-500' : 'text-slate-400'} mb-1`}>Total</p>
                 <p className={`text-2xl font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{pagination.totalItems}</p>
               </div>
-              <div className="text-3xl opacity-20 group-hover:opacity-40 transition-opacity">📋</div>
             </div>
           </div>
 
@@ -168,7 +167,6 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                   {filteredEmergencies.filter((e: Emergency) => e.status === 'active' || e.status === 'attending').length}
                 </p>
               </div>
-              <div className="text-3xl opacity-20 group-hover:opacity-40 transition-opacity">🚨</div>
             </div>
           </div>
 
@@ -182,7 +180,6 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                   {filteredEmergencies.filter((e: Emergency) => e.status === 'resolved').length}
                 </p>
               </div>
-              <div className="text-3xl opacity-20 group-hover:opacity-40 transition-opacity">✅</div>
             </div>
           </div>
 
@@ -200,7 +197,6 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                   }).length}
                 </p>
               </div>
-              <div className="text-3xl opacity-20 group-hover:opacity-40 transition-opacity">📅</div>
             </div>
           </div>
         </div>
@@ -365,10 +361,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                                 : emergency.userProfile?.fullName || emergency.userProfile?.name || 'Usuario desconocido'
                               }
                             </h3>
-                            <div className="flex flex-wrap gap-1.5 mt-0.5">
-                              <span className={`text-[9px] font-black tracking-tighter px-1.5 py-0.5 rounded uppercase ${isDarkMode ? 'bg-white/5 text-slate-400' : 'bg-slate-100 text-slate-600'}`}>
-                                {formatTriggerType(emergency.triggerType)}
-                              </span>
+                            <div className="flex flex-wrap gap-1.5 mt-1">
                               {emergency.userProfile?.documentNumber && (
                                 <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${isDarkMode ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'}`}>
                                   CI: {emergency.userProfile.documentNumber}
@@ -378,17 +371,14 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                             <div className="flex flex-wrap gap-1.5 mt-1.5">
                               {(emergency.location?.address?.city || emergency.userProfile?.city) && (
                                 <span className={`text-[9px] font-black uppercase tracking-tighter px-1.5 py-0.5 rounded ${isDarkMode ? 'bg-slate-900/60 text-blue-400/80' : 'bg-blue-50/50 text-blue-700/80'}`}>
-                                  🏙️ {emergency.location?.address?.city || emergency.userProfile?.city}
+                                  {emergency.location?.address?.city || emergency.userProfile?.city}
                                 </span>
                               )}
                               {(emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood) && (
                                 <span className={`text-[9px] font-black uppercase tracking-tighter px-1.5 py-0.5 rounded ${isDarkMode ? 'bg-slate-900/60 text-slate-500' : 'bg-slate-100/50 text-slate-600'}`}>
-                                  📍 {emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood}
+                                  {emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood}
                                 </span>
                               )}
-                              <p className={`text-[11px] font-medium opacity-60 ${classes.textSecondary} truncate max-w-[250px]`}>
-                                {formatAddress(emergency.location?.address) || (emergency.location?.latitude ? `${emergency.location.latitude.toFixed(4)}, ${emergency.location.longitude.toFixed(4)}` : 'N/A')}
-                              </p>
                             </div>
                           </div>
                         </div>
@@ -417,7 +407,6 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
             ) : (
               <div className="text-center py-20 px-4">
                 <div className={`w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 border ${isDarkMode ? 'bg-slate-500/20 border-slate-500/30' : 'bg-slate-100 border-slate-200'}`}>
-                  <span className="text-5xl">📋</span>
                 </div>
                 <h3 className={`text-2xl font-bold mb-3 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
                   No hay registros disponibles
