@@ -947,11 +947,11 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
               spiderfyDistanceMultiplier={2}
               spiderLegPolylineOptions={spiderLegPolylineOptions}
               onClusterClick={(cluster: any) => {
-                if (cluster.originalEvent) L.DomEvent.stopPropagation(cluster.originalEvent);
                 const clusterId = L.stamp(cluster.layer);
                 
                 // Si el cluster ya estaba bloqueado (araña fija), lo desbloqueamos
                 if (isClusterLockedRef.current && lockedClusterIdRef.current === clusterId) {
+                  if (cluster.originalEvent) L.DomEvent.stopPropagation(cluster.originalEvent);
                   if (clusterGroupRef.current) clusterGroupRef.current._spiderfyLocked = false;
                   setLockedClusterId(null);
                   isClusterLockedRef.current = false;
@@ -961,6 +961,7 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
                   if (cluster.originalEvent) L.DomEvent.stop(cluster.originalEvent);
                 } 
                 // Nota: El zoom directo ahora lo maneja zoomToBoundsOnClick={true} nativamente
+                // No llamamos a stopPropagation aquí arriba para permitir que el zoom funcione.
                 
                 popupBus.hide();
               }}
