@@ -80,7 +80,20 @@ export const useEmergencyStore = create<EmergencyStore>()((set: any, get: any) =
     cancelled: 0,
   },
 
-  setActiveEmergencies: (emergencies: Emergency[]) => set({ activeEmergencies: emergencies }),
+  setActiveEmergencies: (emergencies: Emergency[]) => set((state: EmergencyStore) => {
+    // Merge new emergencies with existing ones, prioritizing the new ones (most recent state)
+    const merged = [...emergencies, ...state.activeEmergencies];
+    const unique = Array.from(new Map(merged.map(e => [e.id, e])).values());
+    
+    // Sort by date descending
+    unique.sort((a, b) => {
+      const dateA = new Date(a.activatedAt || a.timestamp || 0).getTime();
+      const dateB = new Date(b.activatedAt || b.timestamp || 0).getTime();
+      return dateB - dateA;
+    });
+
+    return { activeEmergencies: unique };
+  }),
   
   addActiveEmergency: (emergency: Emergency) => set((state: EmergencyStore) => ({ 
     activeEmergencies: [...state.activeEmergencies, emergency] 

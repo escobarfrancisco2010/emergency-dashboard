@@ -57,8 +57,9 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
 
     const handleDashboardConnected = (data: any) => {
       updateStatsIfPresent(data);
-      if (data.activeEmergencies) {
-        setActiveEmergencies(data.activeEmergencies);
+      if (data.activeEmergencies || data.recentEmergencies) {
+        const allToSet = [...(data.activeEmergencies || []), ...(data.recentEmergencies || [])];
+        setActiveEmergencies(allToSet);
       }
       if (data.notifications) {
         setNotificationsHistory(data.notifications);

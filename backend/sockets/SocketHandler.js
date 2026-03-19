@@ -48,11 +48,13 @@ class SocketHandler {
     // Enviar datos iniciales
     try {
       const activeEmergencies = emergencyService.getActiveEmergencies();
+      const recentEmergencies = await emergencyService.getAllEmergencies(1, 50);
       const stats = await emergencyService.getStats();
       
       socket.emit('message', {
         type: 'dashboard_connected',
         activeEmergencies: activeEmergencies,
+        recentEmergencies: recentEmergencies,
         ...stats
       });
     } catch (error) {
@@ -76,10 +78,12 @@ class SocketHandler {
       switch (data.type) {
         case 'request_initial_data':
           const activeEmergenciesRefresh = emergencyService.getActiveEmergencies();
+          const recentEmergenciesRefresh = await emergencyService.getAllEmergencies(1, 50);
           const statsRefresh = await emergencyService.getStats();
           socket.emit('message', {
             type: 'dashboard_connected',
             activeEmergencies: activeEmergenciesRefresh,
+            recentEmergencies: recentEmergenciesRefresh,
             ...statsRefresh
           });
           break;
