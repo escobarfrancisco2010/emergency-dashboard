@@ -26,6 +26,14 @@ interface EmergencyStore {
   filters: FilterOptions;
   isLoading: boolean;
   focusedEmergencyId: string | null;
+  stats: {
+    total: number;
+    active: number;
+    attending: number;
+    pending_confirmation: number;
+    resolved: number;
+    cancelled: number;
+  };
 
   // Actions
   setActiveEmergencies: (emergencies: Emergency[]) => void;
@@ -38,6 +46,7 @@ interface EmergencyStore {
   setFilters: (filters: Partial<FilterOptions>) => void;
   setIsLoading: (isLoading: boolean) => void;
   setFocusedEmergencyId: (id: string | null) => void;
+  setStats: (stats: any) => void;
   
   // Async actions
   fetchHistory: () => Promise<void>;
@@ -62,6 +71,14 @@ export const useEmergencyStore = create<EmergencyStore>()((set: any, get: any) =
   },
   isLoading: false,
   focusedEmergencyId: null,
+  stats: {
+    total: 0,
+    active: 0,
+    attending: 0,
+    pending_confirmation: 0,
+    resolved: 0,
+    cancelled: 0,
+  },
 
   setActiveEmergencies: (emergencies: Emergency[]) => set({ activeEmergencies: emergencies }),
   
@@ -93,6 +110,10 @@ export const useEmergencyStore = create<EmergencyStore>()((set: any, get: any) =
   setIsLoading: (isLoading: boolean) => set({ isLoading }),
 
   setFocusedEmergencyId: (focusedEmergencyId: string | null) => set({ focusedEmergencyId }),
+
+  setStats: (stats: any) => set((state: EmergencyStore) => ({ 
+    stats: { ...state.stats, ...stats } 
+  })),
 
   fetchHistory: async () => {
     // Get latest state

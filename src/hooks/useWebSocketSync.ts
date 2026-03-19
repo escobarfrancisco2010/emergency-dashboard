@@ -13,6 +13,7 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
     addActiveEmergency,
     updateActiveEmergency,
     removeActiveEmergency,
+    setStats,
   } = useEmergencyStore();
 
   const [isConnected, setIsConnected] = useState(webSocketService.isConnected());
@@ -25,6 +26,20 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
   }, [emergencies]);
 
   useEffect(() => {
+    // Generic handler to update stats if present in any message
+    const updateStatsIfPresent = (data: any) => {
+      if (data && data.total !== undefined) {
+        setStats({
+          total: data.total,
+          active: data.active,
+          attending: data.attending,
+          pending_confirmation: data.pending_confirmation,
+          resolved: data.resolved,
+          cancelled: data.cancelled
+        });
+      }
+    };
+
     const handleConnected = () => {
       setIsConnected(true);
       setTimeout(() => {
@@ -41,15 +56,27 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
     };
 
     const handleDashboardConnected = (data: any) => {
+      updateStatsIfPresent(data);
       if (data.activeEmergencies) {
         setActiveEmergencies(data.activeEmergencies);
       }
       if (data.notifications) {
         setNotificationsHistory(data.notifications);
       }
+      
+      // Update global stats from initial data
+      setStats({
+        total: data.total || 0,
+        active: data.active || 0,
+        attending: data.attending || 0,
+        pending_confirmation: data.pending_confirmation || 0,
+        resolved: data.resolved || 0,
+        cancelled: data.cancelled || 0
+      });
     };
 
     const handleEmergencyActivated = (data: WebSocketMessage) => {
+      updateStatsIfPresent(data);
       if (data.emergency) {
         addActiveEmergency(data.emergency);
         setNewEmergencyCount(prev => prev + 1);
@@ -64,6 +91,7 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
     };
 
     const handleEmergencyResolved = (data: WebSocketMessage) => {
+      updateStatsIfPresent(data);
       if (data.emergency) {
         updateActiveEmergency(data.emergency);
         addToast({
@@ -76,6 +104,7 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
     };
 
     const handleEmergencyCancelled = (data: WebSocketMessage) => {
+      updateStatsIfPresent(data);
       if (data.emergency) {
         updateActiveEmergency(data.emergency);
         addToast({
@@ -88,18 +117,21 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
     };
 
     const handleNewNotification = (data: any) => {
+      updateStatsIfPresent(data);
       if (data.notification) {
         addToast(data.notification);
       }
     };
 
     const handleEmergencyAttended = (data: WebSocketMessage) => {
+      updateStatsIfPresent(data);
       if (data.emergency) {
         updateActiveEmergency(data.emergency);
       }
     };
 
     const handleLocationUpdate = (data: WebSocketMessage) => {
+      updateStatsIfPresent(data);
       if (data.emergency) {
         // Evitar procesar actualizaciones de ubicación para emergencias ya finalizadas
         // Esto previene errores de Leaflet al intentar mover marcadores en estados de transición
@@ -112,12 +144,14 @@ export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]
     };
 
     const handleCommentAdded = (data: WebSocketMessage) => {
+      updateStatsIfPresent(data);
       if (data.emergency) {
         updateActiveEmergency(data.emergency);
       }
     };
 
     const handleReinforcementsRequest = (data: any) => {
+       updateStatsIfPresent(data);
        const emergency = data.emergency;
        if (emergency) {
           updateActiveEmergency(emergency);

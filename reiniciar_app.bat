@@ -19,17 +19,11 @@ echo Limpieza realizada con exito!
 echo.
 
 echo ===================================================
-echo [!] Iniciando Nuevos Servidores...
+echo [!] Iniciando Nuevos Servidores (MODO CONSOLIDADO)...
 echo ===================================================
 
-echo Iniciando Backend (Servidor Node.js - Puerto 3001)...
-start "Emergency Backend - Puerto 3001" cmd /k "npm run server"
+:: Iniciar Backend y Frontend en la misma ventana usando concurrently
+npm run dev
 
-echo Iniciando Frontend (App React - Puerto 3000)...
-start "Emergency Frontend - Puerto 3000" cmd /k "npm start"
-
-echo.
-echo Todo listo! Puedes cerrar esta ventana.
-echo ===================================================
-timeout /t 5 >nul
+pause
 exit

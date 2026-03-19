@@ -1,0 +1,34 @@
+🧪 Testing ASYNC location enrichment with Reverse Geocoding...
+
+Case: Coordinates only (testing Nominatim)
+Result Address Object:
+{
+  "city": "Asunción",
+  "neighborhood": "La Catedral",
+  "street": "Ciclovía Palma",
+  "fullAddress": "Ciclovía Palma, La Catedral, Asunción, Distrito Capital, Región Oriental, 001013, Paraguay / Paraguái",
+  "referencePoint": "Ciclovía Palma (La Catedral)"
+}
+✅ Success: Extracted fields and reference point
+
+Case: Structured address with missing city/neighborhood
+Result Address Object:
+{
+  "fullAddress": "Av. Mcal. López 1234, Recoleta, Asunción, Paraguay",
+  "city": "Asunción",
+  "neighborhood": "Mburucuyá",
+  "street": "Teniente Primero Nemesio Quiñonez",
+  "referencePoint": "Teniente Primero Nemesio Quiñonez (Mburucuyá)"
+}
+✅ Success: Extracted fields and reference point
+
+Case: String address
+Result Address Object:
+{
+  "fullAddress": "Calle Palma 456, Centro, Asunción, Paraguay",
+  "city": "Asunción",
+  "neighborhood": "Mburucuyá",
+  "street": "Teniente Primero Nemesio Quiñonez",
+  "referencePoint": "Teniente Primero Nemesio Quiñonez (Mburucuyá)"
+}
+✅ Success: Extracted fields and reference point

@@ -1,0 +1,30 @@
+🧪 Testing location enrichment logic...
+
+Case: Structured address with missing city/neighborhood
+Result Address Object:
+{
+  "fullAddress": "Av. Mcal. López 1234, Recoleta, Asunción, Paraguay",
+  "street": "Av. Mcal. López 1234",
+  "neighborhood": "Recoleta",
+  "city": "Asunción",
+  "referencePoint": "Av. Mcal. López 1234 (Entrada Recoleta)"
+}
+✅ Success: Extracted fields and reference point
+
+Case: String address
+Result Address Object:
+{
+  "fullAddress": "Calle Palma 456, Centro, Asunción, Paraguay",
+  "street": "Calle Palma 456",
+  "neighborhood": "Centro",
+  "city": "Asunción",
+  "referencePoint": "Calle Palma 456 (Entrada Centro)"
+}
+✅ Success: Extracted fields and reference point
+
+Case: No address (only coordinates)
+Result Address Object:
+{
+  "referencePoint": "Ubicación en proceso de identificación..."
+}
+✅ Success: Created fallback reference point

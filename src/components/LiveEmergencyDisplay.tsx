@@ -191,9 +191,12 @@ interface LiveFeedPanelProps {
 
 const LiveFeedPanel = React.memo(({ 
   emergencies, isDarkMode, isPanelExpanded, setIsPanelExpanded, isModalOpen, 
-  handleViewDetails, handleOpenActions, getStatusIcon 
-}: LiveFeedPanelProps) => {
-  const activeEmergencies = emergencies.filter(e => e.status === 'active' || e.status === 'attending');
+  handleViewDetails, handleOpenActions, getStatusIcon, statusFilter
+}: LiveFeedPanelProps & { statusFilter: string | null }) => {
+  // If a specific filter is set, show those emergencies. Otherwise, show active/attending/pending.
+  const displayEmergencies = statusFilter 
+    ? emergencies.filter(e => e.status === statusFilter)
+    : emergencies.filter(e => e.status === 'active' || e.status === 'attending' || e.status === 'pending_confirmation');
 
   return (
     <div className={`mt-auto w-full backdrop-blur-md border border-b-0 rounded-t-[2rem] shadow-[0_-10px_40px_rgba(0,0,0,0.15)] flex flex-col overflow-hidden pointer-events-auto relative ${isDarkMode
@@ -208,17 +211,17 @@ const LiveFeedPanel = React.memo(({
           : 'text-slate-900 border-slate-200/10 bg-white/[0.01] hover:bg-white/[0.05]'
           }`}
       >
-        {activeEmergencies.length > 0 && (
+        {displayEmergencies.length > 0 && (
           <div className="absolute inset-0 bg-red-500/5 animate-pulse pointer-events-none"></div>
         )}
 
         <div className="flex items-center space-x-4 relative z-10 w-full lg:w-auto">
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-red-500 animate-ping"></div>
-            <span className="font-black text-[10px] uppercase tracking-[0.2em]">Live Feed</span>
+            <span className="font-black text-[10px] uppercase tracking-[0.2em]">Live Feed {statusFilter ? `(${statusFilter.toUpperCase()})` : ''}</span>
           </div>
-          <span className="bg-red-500/10 text-red-500 py-1 px-3 rounded-lg text-[10px] font-black border border-red-500/10 whitespace-nowrap">
-            {activeEmergencies.length} Alertas
+          <span className={`${displayEmergencies.length > 0 ? 'bg-red-500/10 text-red-500' : 'bg-slate-500/10 text-slate-500'} py-1 px-3 rounded-lg text-[10px] font-black border border-current whitespace-nowrap`}>
+            {displayEmergencies.length} {statusFilter ? 'Resultados' : 'Alertas'}
           </span>
         </div>
 
@@ -233,17 +236,17 @@ const LiveFeedPanel = React.memo(({
       </div>
 
       <div className="p-2 w-full overflow-y-auto custom-scrollbar">
-        {activeEmergencies.length === 0 ? (
+        {displayEmergencies.length === 0 ? (
           <div className="text-center py-8 flex flex-col items-center justify-center">
             <div className="w-14 h-14 bg-green-500/10 rounded-full flex items-center justify-center mb-4 border border-green-500/20">
               <span className="text-2xl opacity-60">✅</span>
             </div>
-            <h3 className={`text-base font-semibold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Sin emergencias activas</h3>
-            <p className={`${isDarkMode ? 'text-slate-400' : 'text-slate-500'} text-sm`}>El sistema está funcionando normalmente.</p>
+            <h3 className={`text-base font-semibold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Sin emergencias {statusFilter ? 'en esta categoría' : 'activas'}</h3>
+            <p className={`${isDarkMode ? 'text-slate-400' : 'text-slate-500'} text-sm`}>El radar está operando normalmente.</p>
           </div>
         ) : (
           <div className="space-y-3">
-            {activeEmergencies.map((emergency) => (
+            {displayEmergencies.map((emergency) => (
               <div
                 key={emergency.id}
                 onClick={() => handleViewDetails(emergency)}
@@ -318,7 +321,9 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const { currentUser } = useUser();
   const {
     activeEmergencies: emergencies,
-    setFocusedEmergencyId: setGlobalFocusedEmergencyId
+    setFocusedEmergencyId: setGlobalFocusedEmergencyId,
+    stats: globalStats,
+    setStats: setGlobalStats
   } = useEmergencyStore();
 
   const { isConnected, newEmergencyCount, setNewEmergencyCount } = useWebSocketSync(onEmergenciesUpdate);
@@ -333,14 +338,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const [scrollTrigger, setScrollTrigger] = useState(0);
   const [isMapInteracting, setIsMapInteracting] = useState(false);
 
-  const [stats, setStats] = useState({
-    total: 0,
-    active: 0,
-    attending: 0,
-    pending_confirmation: 0,
-    resolved: 0,
-    cancelled: 0
-  });
+  const stats = globalStats;
 
   // Sincronización de enfoque hacia una emergencia específica (Foco Externo)
   useEffect(() => {
@@ -382,33 +380,12 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
     return () => clearInterval(intervalId);
   }, [emergencies]);
 
-  // Sincronizar selectedEmergency con los datos más recientes del store (actualización en tiempo real)
   useEffect(() => {
-    if (selectedEmergency) {
-      const latest = emergencies.find((e: Emergency) => e.id === selectedEmergency.id);
-      if (latest && JSON.stringify(latest) !== JSON.stringify(selectedEmergency)) {
-        setSelectedEmergency(latest);
-      }
-    }
-  }, [emergencies, selectedEmergency]);
-
-  const updateStats = useCallback((emergencyList: Emergency[]) => {
-    setStats({
-      total: emergencyList.length,
-      active: emergencyList.filter(e => e.status === 'active').length,
-      attending: emergencyList.filter(e => e.status === 'attending').length,
-      pending_confirmation: emergencyList.filter(e => e.status === 'pending_confirmation').length,
-      resolved: emergencyList.filter(e => e.status === 'resolved').length,
-      cancelled: emergencyList.filter(e => e.status === 'cancelled').length
-    });
-  }, []);
-
-  useEffect(() => {
-    updateStats(emergencies);
+    // We no longer update local stats here, they come from the store via WebSockets
     if (onEmergenciesUpdate) {
       onEmergenciesUpdate(emergencies);
     }
-  }, [emergencies, onEmergenciesUpdate, updateStats]);
+  }, [emergencies, onEmergenciesUpdate]);
 
   const handleViewDetails = useCallback((emergency: Emergency) => {
     setSelectedEmergency(emergency);
@@ -627,6 +604,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
           handleViewDetails={handleViewDetails}
           handleOpenActions={handleOpenActions}
           getStatusIcon={getStatusIcon}
+          statusFilter={statusFilter}
         />
       </div>
 

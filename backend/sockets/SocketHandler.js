@@ -47,12 +47,12 @@ class SocketHandler {
 
     // Enviar datos iniciales
     try {
-      const allEmergencies = await emergencyService.getAllEmergencies(1, 10);
+      const activeEmergencies = emergencyService.getActiveEmergencies();
       const stats = await emergencyService.getStats();
       
       socket.emit('message', {
         type: 'dashboard_connected',
-        activeEmergencies: allEmergencies,
+        activeEmergencies: activeEmergencies,
         ...stats
       });
     } catch (error) {
@@ -75,12 +75,12 @@ class SocketHandler {
     try {
       switch (data.type) {
         case 'request_initial_data':
-          const allEmergencies = await emergencyService.getAllEmergencies(data.page || 1, data.limit || 10);
-          const stats = await emergencyService.getStats();
+          const activeEmergenciesRefresh = emergencyService.getActiveEmergencies();
+          const statsRefresh = await emergencyService.getStats();
           socket.emit('message', {
             type: 'dashboard_connected',
-            activeEmergencies: allEmergencies,
-            ...stats
+            activeEmergencies: activeEmergenciesRefresh,
+            ...statsRefresh
           });
           break;
 
@@ -301,8 +301,9 @@ class SocketHandler {
   }
 
   // --- Helpers ---
-  notifyDashboard(type, data) {
-    this.dashboardNamespace.emit('message', { type, ...data });
+  async notifyDashboard(type, data) {
+    const stats = await emergencyService.getStats();
+    this.dashboardNamespace.emit('message', { type, ...data, ...stats });
     
     // Si el mensaje es de tipo notificación, guardarlo en Firestore
     if (type === 'new_notification' || (data && data.type === 'notification')) {
