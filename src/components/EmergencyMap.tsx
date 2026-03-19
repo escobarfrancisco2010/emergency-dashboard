@@ -960,7 +960,10 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
                   if (cluster.layer && typeof cluster.layer.unspiderfy === 'function') cluster.layer.unspiderfy();
                   if (cluster.originalEvent) L.DomEvent.stop(cluster.originalEvent);
                 } 
-                // Nota: El zoom directo ahora lo maneja zoomToBoundsOnClick={true} nativamente
+                // Nota: El zoom directo ahora la manejamos aquí explícitamente para asegurar robustez
+                if (cluster.layer && typeof cluster.layer.zoomToBounds === 'function') {
+                  cluster.layer.zoomToBounds({ padding: [40, 40] });
+                }
                 // No llamamos a stopPropagation aquí arriba para permitir que el zoom funcione.
                 
                 popupBus.hide();
