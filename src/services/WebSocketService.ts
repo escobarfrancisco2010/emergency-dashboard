@@ -44,10 +44,13 @@ class WebSocketService {
     console.log('🔌 WebSocketService: Iniciando proceso de conexión...');
 
     try {
-      // Usar URL absoluta para desarrollo para evitar problemas con el proxy de socket.io
-      const socketUrl = 'http://localhost:3001/dashboard';
+      // Determinar la URL del socket basándose en el entorno
+      const isProduction = process.env.NODE_ENV === 'production' || !window.location.hostname.includes('localhost');
+      const socketUrl = isProduction 
+        ? `${window.location.origin}/dashboard` 
+        : 'http://localhost:3001/dashboard';
 
-      console.log('🔌 Intentando conectar con Socket.io a:', socketUrl);
+      console.log('🔌 Conectando a Socket.io en:', socketUrl);
 
       this.socket = io(socketUrl, {
         reconnection: true,
