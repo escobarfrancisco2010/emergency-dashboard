@@ -293,30 +293,30 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
           ? 'bg-white/[0.02] border-white/5 shadow-black/20'
           : 'bg-white border-slate-200/60 shadow-slate-100'} w-full`}>
           {/* Header de la lista (simulando tabla pero más flexible) */}
-          <div className={`${isDarkMode ? 'bg-white/[0.02]' : 'bg-slate-50/50'} border-b ${isDarkMode ? 'border-white/5' : 'border-slate-200/50'} hidden md:grid md:grid-cols-12 px-8 py-4`}>
+          <div className={`${isDarkMode ? 'bg-white/[0.02]' : 'bg-slate-50/50'} border-b ${isDarkMode ? 'border-white/5' : 'border-slate-200/50'} hidden md:grid md:grid-cols-12 px-6 py-3`}>
             <div className="col-span-2">
-              <button onClick={() => handleSortChange('id')} className="flex items-center space-x-2 font-bold hover:text-blue-500 transition-colors uppercase text-xs tracking-wider">
+              <button onClick={() => handleSortChange('id')} className="flex items-center space-x-2 font-bold hover:text-blue-500 transition-colors uppercase text-[10px] tracking-wider">
                 <span className={classes.textSecondary}>ID</span>
                 <span>{getSortIcon('id')}</span>
               </button>
             </div>
             <div className="col-span-2">
-              <button onClick={() => handleSortChange('date')} className="flex items-center space-x-2 font-bold hover:text-blue-500 transition-colors uppercase text-xs tracking-wider">
+              <button onClick={() => handleSortChange('date')} className="flex items-center space-x-2 font-bold hover:text-blue-500 transition-colors uppercase text-[10px] tracking-wider">
                 <span className={classes.textSecondary}>Fecha / Hora</span>
                 <span>{getSortIcon('date')}</span>
               </button>
             </div>
             <div className="col-span-2">
-              <button onClick={() => handleSortChange('status')} className="flex items-center space-x-2 font-bold hover:text-blue-500 transition-colors uppercase text-xs tracking-wider">
+              <button onClick={() => handleSortChange('status')} className="flex items-center space-x-2 font-bold hover:text-blue-500 transition-colors uppercase text-[10px] tracking-wider">
                 <span className={classes.textSecondary}>Estado</span>
                 <span>{getSortIcon('status')}</span>
               </button>
             </div>
             <div className="col-span-4">
-              <span className={`font-bold uppercase text-xs tracking-wider ${classes.textSecondary}`}>Detalles</span>
+              <span className={`font-bold uppercase text-[10px] tracking-wider ${classes.textSecondary}`}>Detalles Operativos</span>
             </div>
             <div className="col-span-2 text-right">
-              <span className={`font-bold uppercase text-xs tracking-wider ${classes.textSecondary}`}>Acciones</span>
+              <span className={`font-bold uppercase text-[10px] tracking-wider ${classes.textSecondary}`}>Acción</span>
             </div>
           </div>
 
@@ -327,94 +327,86 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                 {filteredEmergencies.map((emergency: Emergency) => (
                   <div
                     key={emergency.id}
-                    className={`p-4 sm:p-5 transition-all cursor-pointer group border-l-4 border-transparent ${isDarkMode ? 'hover:bg-white/[0.03]' : 'hover:bg-slate-50/50'} ${emergency.status === 'active' ? 'hover:border-red-500' : emergency.status === 'resolved' ? 'hover:border-green-500' : 'hover:border-blue-500'}`}
+                    className={`p-2 sm:p-3 transition-all cursor-pointer group border-l-2 border-transparent ${isDarkMode ? 'hover:bg-white/[0.03]' : 'hover:bg-slate-50/50'} ${emergency.status === 'active' ? 'hover:border-red-500' : emergency.status === 'resolved' ? 'hover:border-green-500' : 'hover:border-blue-500'}`}
                     onClick={() => handleViewDetails(emergency)}
                   >
-                    <div className="md:grid md:grid-cols-12 md:items-center gap-6">
+                    <div className="md:grid md:grid-cols-12 md:items-center gap-4">
 
                       {/* Columna 1: ID */}
-                      <div className="md:col-span-2 mb-4 md:mb-0">
-                        <div className={`font-mono text-sm font-bold ${classes.textPrimary} bg-blue-500/10 px-3 py-1 rounded-lg inline-block`}>
+                      <div className="md:col-span-2 mb-2 md:mb-0">
+                        <div className={`font-mono text-xs font-bold ${classes.textPrimary} bg-blue-500/5 px-2 py-0.5 rounded border ${isDarkMode ? 'border-white/5' : 'border-blue-100'} inline-block`}>
                           #{emergency.id.includes('_') ? emergency.id.split('_')[1] : emergency.id.substring(0, 8)}
                         </div>
                       </div>
 
                       {/* Columna 2: Fecha */}
-                      <div className="md:col-span-2 mb-4 md:mb-0">
-                        <div className={`text-xs font-semibold ${classes.textPrimary} block`}>
+                      <div className="md:col-span-2 mb-2 md:mb-0">
+                        <div className={`text-[11px] font-bold ${classes.textPrimary} block`}>
                           {formatDate(emergency.activatedAt).split(',')[0]}
                         </div>
-                        <div className={`text-[10px] font-medium ${classes.textSecondary} block opacity-70`}>
+                        <div className={`text-[9px] font-medium ${classes.textSecondary} block opacity-60`}>
                           {formatDate(emergency.activatedAt).split(',')[1]}
                         </div>
                       </div>
 
                       {/* Columna 3: Estado */}
-                      <div className="md:col-span-2 mb-4 md:mb-0">
-                        <span className={`inline-flex items-center px-4 py-2 rounded-xl text-sm font-bold border shadow-sm ${getStatusColor(emergency.status)}`}>
+                      <div className="md:col-span-2 mb-2 md:mb-0">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black border tracking-wider ${getStatusColor(emergency.status)}`}>
                           {emergency.status.toUpperCase()}
                         </span>
                       </div>
 
                       {/* Columna 4: Info Principal (Usuario, Ubicación, Tipo) */}
-                      <div className="md:col-span-4 space-y-3">
+                      <div className="md:col-span-4 space-y-1.5">
                         <div className="min-w-0">
-                            <h3 className={`font-bold text-base truncate ${classes.textPrimary} group-hover:text-blue-500 transition-colors`}>
+                            <h3 className={`font-bold text-sm truncate ${classes.textPrimary} group-hover:text-blue-500 transition-colors`}>
                               {emergency.userProfile?.firstName && emergency.userProfile?.lastName
                                 ? `${emergency.userProfile.firstName} ${emergency.userProfile.lastName}`
                                 : emergency.userProfile?.fullName || emergency.userProfile?.name || 'Usuario desconocido'
                               }
                             </h3>
-                            <div className="flex flex-wrap gap-2 mt-1">
-                              <span className={`text-xs font-semibold px-2 py-0.5 rounded ${isDarkMode ? 'bg-white/5 text-slate-300' : 'bg-slate-200 text-slate-700'}`}>
+                            <div className="flex flex-wrap gap-1.5 mt-0.5">
+                              <span className={`text-[9px] font-black tracking-tighter px-1.5 py-0.5 rounded uppercase ${isDarkMode ? 'bg-white/5 text-slate-400' : 'bg-slate-100 text-slate-600'}`}>
                                 {formatTriggerType(emergency.triggerType)}
                               </span>
                               {emergency.userProfile?.documentNumber && (
-                                <span className={`text-xs font-medium px-2 py-0.5 rounded ${isDarkMode ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'}`}>
+                                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${isDarkMode ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'}`}>
                                   CI: {emergency.userProfile.documentNumber}
                                 </span>
                               )}
-                              {emergency.userProfile?.email && (
-                                <span className={`text-[10px] font-medium px-2 py-0.5 rounded break-all border ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/5' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
-                                  ✉️ {emergency.userProfile.email}
-                                </span>
-                              )}
                             </div>
-                            <div className="flex flex-wrap gap-2 mt-2">
+                            <div className="flex flex-wrap gap-1.5 mt-1.5">
                               {(emergency.location?.address?.city || emergency.userProfile?.city) && (
-                                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${isDarkMode ? 'bg-slate-900 text-blue-400' : 'bg-blue-50 text-blue-700'}`}>
+                                <span className={`text-[9px] font-black uppercase tracking-tighter px-1.5 py-0.5 rounded ${isDarkMode ? 'bg-slate-900/60 text-blue-400/80' : 'bg-blue-50/50 text-blue-700/80'}`}>
                                   🏙️ {emergency.location?.address?.city || emergency.userProfile?.city}
                                 </span>
                               )}
                               {(emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood) && (
-                                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${isDarkMode ? 'bg-slate-900 text-slate-400' : 'bg-slate-100 text-slate-600'}`}>
+                                <span className={`text-[9px] font-black uppercase tracking-tighter px-1.5 py-0.5 rounded ${isDarkMode ? 'bg-slate-900/60 text-slate-500' : 'bg-slate-100/50 text-slate-600'}`}>
                                   📍 {emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood}
                                 </span>
                               )}
+                              <p className={`text-[11px] font-medium opacity-60 ${classes.textSecondary} truncate max-w-[250px]`}>
+                                {formatAddress(emergency.location?.address) || (emergency.location?.latitude ? `${emergency.location.latitude.toFixed(4)}, ${emergency.location.longitude.toFixed(4)}` : 'N/A')}
+                              </p>
                             </div>
-                            <p className={`text-sm mt-2 ${classes.textSecondary} line-clamp-1`}>
-                              {formatAddress(emergency.location?.address) || (emergency.location?.latitude ? `Lat: ${emergency.location.latitude.toFixed(4)}, Lon: ${emergency.location.longitude.toFixed(4)}` : 'Sin dirección registrada')}
-                            </p>
                           </div>
                         </div>
 
                         {/* Columna 5: Acciones */}
-                        <div className="md:col-span-2 md:text-right flex items-center justify-between md:justify-end gap-3">
-                          <div className="md:hidden">
-                            <span className={`text-xs ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>ID: {emergency.id}</span>
-                          </div>
+                        <div className="md:col-span-2 md:text-right flex items-center justify-between md:justify-end gap-2">
                           <button
                             onClick={(e: React.MouseEvent) => {
                               e.stopPropagation();
                               handleViewDetails(emergency);
                             }}
-                            className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all flex items-center space-x-2 ${isDarkMode
-                              ? 'bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20'
+                            className={`px-3 py-1 rounded-lg border font-black text-[9px] tracking-widest transition-all flex items-center space-x-1.5 ${isDarkMode
+                              ? 'bg-blue-500/5 border-blue-500/20 text-blue-400 hover:bg-blue-500/10 hover:text-blue-300'
                               : 'bg-blue-50 border-blue-100 text-blue-600 hover:bg-blue-100'
                               }`}
                           >
-                            <span>DETALLE</span>
-                            <span>→</span>
+                            <span>VER</span>
+                            <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M9 5l7 7-7 7" /></svg>
                           </button>
                         </div>
 
