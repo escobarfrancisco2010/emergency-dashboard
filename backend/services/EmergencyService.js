@@ -1,5 +1,6 @@
 const FirebaseModel = require('../models/FirebaseModel');
 const logger = require('./LoggerService');
+const config = require('../config/app-config');
 // Emergencies are now managed primarily through Firebase Firestore
 
 class EmergencyService {
@@ -25,7 +26,7 @@ class EmergencyService {
   }
 
   async createEmergency(data) {
-    const emergencyId = data.emergencyId || `emergency_${++this.emergencyCounter}`;
+    const emergencyId = data.emergencyId || `${config.emergency.idPrefix}${++this.emergencyCounter}`;
     
     // Enrich location before saving
     if (data.location) {
@@ -35,7 +36,7 @@ class EmergencyService {
     const emergency = {
       id: emergencyId,
       status: 'active',
-      triggerType: data.triggerType || 'manual',
+      triggerType: data.triggerType || config.emergency.defaultTriggerType,
       userProfile: data.userProfile || {},
       medicalProfile: data.medicalProfile || {},
       location: data.location || {},
@@ -135,10 +136,10 @@ class EmergencyService {
    */
   async reverseGeocode(lat, lon) {
     try {
-      const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`;
+      const url = `${config.geo.nominatimUrl}?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`;
       const response = await fetch(url, {
         headers: {
-          'User-Agent': 'EmergencyDashboard/1.0 (escobarf@gmail.com)'
+          'User-Agent': config.geo.userAgent
         }
       });
       
@@ -157,8 +158,10 @@ class EmergencyService {
     let emergency = this.activeEmergencies.get(emergencyId);
     
     if (!emergency) {
+      // Intentar recuperar de Firestore si no está en la caché de memoria
+      emergency = await FirebaseModel.getById(emergencyId);
       
-      if (emergency && ['active', 'attending', 'pending_confirmation'].includes(emergency.status)) {
+      if (emergency && config.emergency.validStatuses.slice(0, 3).includes(emergency.status)) {
         logger.info(`✅ Recovered emergency ${emergencyId} from Firestore and added to memory map.`);
         this.activeEmergencies.set(emergencyId, emergency);
       }

@@ -1,5 +1,6 @@
 const { db, admin } = require('../config/firebase-config');
 const logger = require('../services/LoggerService');
+const config = require('../config/app-config');
 
 class FirebaseModel {
   /**
@@ -10,7 +11,7 @@ class FirebaseModel {
       const emergencyId = emergencyData.id;
       if (!emergencyId) throw new Error('ID de emergencia requerido');
       
-      const docRef = db.collection('emergencies').doc(emergencyId);
+      const docRef = db.collection(config.collections.emergencies).doc(emergencyId);
       
       // Preparar data para Firestore (sacar nested objects que no queremos o normalizar)
       const dataToSave = {
@@ -38,7 +39,7 @@ class FirebaseModel {
    */
   static async addLocationHistory(emergencyId, location) {
     try {
-      const historyRef = db.collection('emergencies').doc(emergencyId).collection('locationHistory');
+      const historyRef = db.collection(config.collections.emergencies).doc(emergencyId).collection(config.collections.locationHistory);
       await historyRef.add({
         ...location,
         timestamp: location.timestamp || new Date().toISOString(),
@@ -55,8 +56,8 @@ class FirebaseModel {
   static async getActiveEmergencies() {
     try {
       // Obtenemos todas las que NO estén resueltas o canceladas
-      const snapshot = await db.collection('emergencies')
-        .where('status', 'in', ['active', 'attending', 'pending_confirmation'])
+      const snapshot = await db.collection(config.collections.emergencies)
+        .where('status', 'in', config.emergency.validStatuses.slice(0, 3))
         .get();
       
       const emergencies = [];
@@ -75,7 +76,7 @@ class FirebaseModel {
    */
   static async getById(id) {
     try {
-      const doc = await db.collection('emergencies').doc(id).get();
+      const doc = await db.collection(config.collections.emergencies).doc(id).get();
       if (!doc.exists) return null;
       return { id: doc.id, ...doc.data() };
     } catch (error) {
@@ -89,7 +90,7 @@ class FirebaseModel {
    */
   static async updateStatus(id, status, extraData = {}) {
     try {
-      const docRef = db.collection('emergencies').doc(id);
+      const docRef = db.collection(config.collections.emergencies).doc(id);
       await docRef.update({
         status,
         ...extraData,
@@ -108,7 +109,7 @@ class FirebaseModel {
   static async saveNotification(notification) {
     try {
       const id = notification.id || `notif_${Date.now()}`;
-      await db.collection('notifications').doc(id).set({
+      await db.collection(config.collections.notifications).doc(id).set({
         ...notification,
         createdAt: admin.firestore.FieldValue.serverTimestamp()
       });
@@ -124,7 +125,7 @@ class FirebaseModel {
    */
   static async getAll(page = 1, limit = 10, filters = {}) {
     try {
-      let query = db.collection('emergencies');
+      let query = db.collection(config.collections.emergencies);
 
       // Aplicar filtro de estado
       if (filters.status && filters.status !== 'all') {
@@ -191,7 +192,7 @@ class FirebaseModel {
    */
   static async getStats() {
     try {
-      const snapshot = await db.collection('emergencies').get();
+      const snapshot = await db.collection(config.collections.emergencies).get();
       const stats = {
         total: 0,
         active: 0,
@@ -225,7 +226,7 @@ class FirebaseModel {
       cutoffDate.setDate(cutoffDate.getDate() - days);
       const cutoffString = cutoffDate.toISOString();
 
-      const snapshot = await db.collection('emergencies')
+      const snapshot = await db.collection(config.collections.emergencies)
         .where('activatedAt', '>=', cutoffString)
         .get();
 
@@ -260,8 +261,8 @@ class FirebaseModel {
       cutoffDate.setDate(cutoffDate.getDate() - days);
       const cutoffString = cutoffDate.toISOString();
 
-      const snapshot = await db.collection('emergencies')
-        .where('status', '==', 'resolved')
+      const snapshot = await db.collection(config.collections.emergencies)
+        .where('status', '==', config.emergency.validStatuses[3])
         .where('activatedAt', '>=', cutoffString)
         .get();
 
@@ -302,7 +303,7 @@ class FirebaseModel {
       cutoffDate.setDate(cutoffDate.getDate() - days);
       const cutoffString = cutoffDate.toISOString();
 
-      const snapshot = await db.collection('emergencies')
+      const snapshot = await db.collection(config.collections.emergencies)
         .where('activatedAt', '>=', cutoffString)
         .get();
 
@@ -333,7 +334,7 @@ class FirebaseModel {
       cutoffDate.setDate(cutoffDate.getDate() - days);
       const cutoffString = cutoffDate.toISOString();
 
-      const snapshot = await db.collection('emergencies')
+      const snapshot = await db.collection(config.collections.emergencies)
         .where('activatedAt', '>=', cutoffString)
         .get();
 
@@ -346,13 +347,7 @@ class FirebaseModel {
         total++;
       });
 
-      const triggerNames = {
-        'panic_button': 'Botón de Pánico',
-        'medical': 'Emergencia Médica',
-        'accident': 'Accidente',
-        'fire': 'Incendio',
-        'theft': 'Robo'
-      };
+      const triggerNames = config.triggerNames;
       const colors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#6b7280'];
 
       return Object.entries(triggerCounts).map(([type, count], index) => ({
@@ -404,7 +399,7 @@ class FirebaseModel {
    */
   static async getAdmin(username) {
     try {
-      const snapshot = await db.collection('admins')
+      const snapshot = await db.collection(config.collections.admins)
         .where('username', '==', username)
         .limit(1)
         .get();
