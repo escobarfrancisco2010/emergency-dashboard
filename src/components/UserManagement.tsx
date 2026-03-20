@@ -234,11 +234,11 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
 
   const getStatusBadge = (isActive: boolean) => {
     return isActive ? (
-      <span className={`px-2 py-1 text-[10px] font-bold uppercase rounded-full border transition-all duration-300 ${isDarkMode ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-emerald-50 text-emerald-600 border-emerald-100'}`}>
+      <span className={`px-2.5 py-1 text-[10px] font-bold uppercase rounded-lg border transition-all duration-300 ${isDarkMode ? 'bg-emerald-500/5 text-emerald-400 border-emerald-500/20' : 'bg-emerald-50/50 text-emerald-600 border-emerald-200'}`}>
         Activo
       </span>
     ) : (
-      <span className={`px-2 py-1 text-[10px] font-bold uppercase rounded-full border transition-all duration-300 ${isDarkMode ? 'bg-red-500/10 text-red-400 border-red-500/20' : 'bg-red-50 text-red-600 border-red-100'}`}>
+      <span className={`px-2.5 py-1 text-[10px] font-bold uppercase rounded-lg border transition-all duration-300 ${isDarkMode ? 'bg-slate-500/5 text-slate-400 border-slate-500/20' : 'bg-slate-50/50 text-slate-500 border-slate-200'}`}>
         Inactivo
       </span>
     );
@@ -249,7 +249,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
     if (!roleInfo) return null;
 
     return (
-      <span className={`px-2 py-1 text-xs rounded-full text-white ${roleInfo.color}`}>
+      <span className={`px-2 py-0.5 text-[9px] uppercase tracking-wider font-extrabold rounded-md border ${isDarkMode ? 'bg-white/5 border-white/10 text-white/80' : 'bg-slate-100/50 border-slate-200 text-slate-600'}`}>
         {roleInfo.name}
       </span>
     );
@@ -276,121 +276,117 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div>
-          <h1 className={`text-2xl sm:text-3xl font-bold ${classes.textPrimary} mb-2 flex items-center gap-3`}>
-            <span className="shrink-0">👥</span>
-            <span>Gestión de Usuarios</span>
+          <h1 className={`text-2xl sm:text-3xl font-black tracking-tight ${classes.textPrimary} mb-1.5`}>
+            Usuarios del Sistema
           </h1>
-          <p className={`text-xs sm:text-sm ${classes.textSecondary}`}>
-            Administra usuarios, roles y permisos del sistema
-          </p>
+          <div className="flex items-center gap-2">
+            <span className={`w-2 h-2 rounded-full bg-blue-500/40 animate-pulse`}></span>
+            <p className={`text-[11px] sm:text-xs font-medium uppercase tracking-[0.2em] ${classes.textSecondary} opacity-70`}>
+              Panel de Control de Accesos
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center space-x-3 w-full sm:w-auto">
-          {canCreateUsers && (
-            <button
-              onClick={handleCreateUser}
-              className="flex-1 sm:flex-none px-4 sm:px-6 py-2.5 sm:py-3 bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-colors flex items-center justify-center space-x-2 text-sm sm:text-base shadow-lg shadow-blue-500/20"
-            >
-              <span className="text-xl leading-none">+</span>
-              <span className="font-semibold">Nuevo</span>
-            </button>
-          )}
-
+        <div className="flex items-center space-x-4 w-full sm:w-auto">
           {onBack && (
             <button
               onClick={onBack}
-              className={`flex-1 sm:flex-none px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl backdrop-blur-md transition-all duration-300 ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-slate-100 border-slate-200 hover:bg-slate-200'} ${classes.textPrimary} flex items-center justify-center space-x-2 text-sm sm:text-base`}
+              className={`flex-1 sm:flex-none px-5 py-3 rounded-2xl backdrop-blur-md transition-all duration-300 border ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-white border-slate-200 hover:bg-slate-50'} ${classes.textPrimary} flex items-center justify-center space-x-3 text-sm font-bold tracking-wide group shadow-sm hover:shadow-md`}
             >
-              <span className="text-lg leading-none">←</span>
-              <span className="font-medium">Volver</span>
+              <svg className="w-4 h-4 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" /></svg>
+              <span>Volver</span>
+            </button>
+          )}
+
+          {canCreateUsers && (
+            <button
+              onClick={handleCreateUser}
+              className="flex-1 sm:flex-none px-6 py-3 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center space-x-3 text-sm font-black tracking-wide shadow-xl shadow-slate-900/10 dark:shadow-white/5"
+            >
+              <svg className="w-5 h-5 font-bold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M12 4v16m8-8H4" /></svg>
+              <span>NUEVO USUARIO</span>
             </button>
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-8">
         {[
-          { label: 'Total', value: users.length, icon: '👥', color: 'blue' },
-          { label: 'Activos', value: users.filter(u => u.isActive).length, icon: '✅', color: 'green' },
-          { label: 'Admins', value: users.filter(u => u.role === 'admin').length, icon: '👑', color: 'red' },
+          { label: 'Total', value: users.length, color: 'blue' },
+          { label: 'Activos', value: users.filter(u => u.isActive).length, color: 'green' },
+          { label: 'Admins', value: users.filter(u => u.role === 'admin').length, color: 'red' },
           {
             label: 'Hoy', value: users.filter(u => {
               if (!u.lastLogin) return false;
               const lastLogin = new Date(u.lastLogin);
               const today = new Date();
               return lastLogin.toDateString() === today.toDateString();
-            }).length, icon: '🟢', color: 'blue'
+            }).length, color: 'blue'
           }
         ].map((stat, i) => (
-          <div key={i} className={`backdrop-blur-3xl rounded-2xl sm:rounded-3xl p-4 sm:p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
-            ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-            : 'bg-white/30 border-white/40 shadow-slate-200/40'
+          <div key={i} className={`backdrop-blur-3xl rounded-3xl p-5 border shadow-sm transition-all duration-500 hover:shadow-xl hover:translate-y-[-2px] ${isDarkMode
+            ? 'bg-white/[0.02] border-white/10 shadow-black/20'
+            : 'bg-white border-slate-200 shadow-slate-200/40'
             }`}>
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className={`text-[10px] sm:text-sm uppercase tracking-wider font-bold ${classes.textSecondary} mb-1`}>{stat.label}</p>
-                <p className={`text-2xl sm:text-3xl font-black ${stat.color === 'red' ? 'text-red-500' : stat.color === 'green' ? 'text-green-500' : classes.textPrimary}`}>
-                  {stat.value}
-                </p>
-              </div>
-              <div className="text-3xl sm:text-4xl opacity-50">{stat.icon}</div>
-            </div>
+            <p className={`text-[10px] uppercase font-black tracking-widest ${classes.textSecondary} mb-2 opacity-50`}>{stat.label}</p>
+            <p className={`text-3xl font-black ${classes.textPrimary} tracking-tighter`}>
+              {stat.value}
+            </p>
           </div>
         ))}
       </div>
 
       {/* Filtros */}
-      <div className={`backdrop-blur-3xl rounded-2xl sm:rounded-3xl p-4 sm:p-6 border shadow-lg ${isDarkMode
-        ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-        : 'bg-white/30 border-white/40 shadow-slate-200/40'
+      <div className={`backdrop-blur-3xl rounded-[2rem] p-6 border shadow-sm ${isDarkMode
+        ? 'bg-white/[0.02] border-white/10 shadow-black/20'
+        : 'bg-white border-slate-200 shadow-slate-200/40'
         }`}>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          <div className="space-y-1.5">
-            <label className={`block text-[10px] font-bold uppercase tracking-widest ${classes.textSecondary} px-1`}>
-              BÚSQUEDA
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="space-y-2">
+            <label className={`block text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} opacity-40 px-1`}>
+              Búsqueda
             </label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">🔍</span>
+            <div className="relative group">
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Nombre, usuario..."
-                className={`w-full pl-9 pr-4 py-2.5 rounded-xl backdrop-blur-md ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-white/60 border-slate-200'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm`}
+                className={`w-full px-4 py-3 rounded-2xl backdrop-blur-md transition-all ${isDarkMode ? 'bg-white/5 border-white/10 focus:bg-white/10' : 'bg-slate-50 border-slate-200 focus:bg-white'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-xs font-medium`}
               />
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className={`block text-[10px] font-bold uppercase tracking-widest ${classes.textSecondary} px-1`}>
-              ROL SISTEMA
+          <div className="space-y-2">
+            <label className={`block text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} opacity-40 px-1`}>
+              Rol de Acceso
             </label>
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value as UserRole | 'all')}
-              className={`w-full px-4 py-2.5 rounded-xl backdrop-blur-md ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-white/60 border-slate-200'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm appearance-none cursor-pointer`}
+              className={`w-full px-4 py-3 rounded-2xl backdrop-blur-md transition-all ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-xs font-medium appearance-none cursor-pointer`}
             >
               <option value="all">Todos los roles</option>
               {ROLES.map(role => (
                 <option key={role.id} value={role.id}>
-                  {role.icon} {role.name}
+                  {role.name}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="space-y-1.5">
-            <label className={`block text-[10px] font-bold uppercase tracking-widest ${classes.textSecondary} px-1`}>
-              ESTADO CUENTA
+          <div className="space-y-2">
+            <label className={`block text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} opacity-40 px-1`}>
+              Estado de Cuenta
             </label>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
-              className={`w-full px-4 py-2.5 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10' : 'bg-white/60 border-slate-200 text-slate-900 hover:bg-white/60'} focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm appearance-none cursor-pointer`}
+              className={`w-full px-4 py-3 rounded-2xl backdrop-blur-md transition-all border ${isDarkMode ? 'bg-white/5 border-white/10 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'} focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-xs font-medium appearance-none cursor-pointer`}
             >
               <option value="all">Todos los estados</option>
-              <option value="active">✓ Activos</option>
-              <option value="inactive">✕ Inactivos</option>
+              <option value="active">Activos</option>
+              <option value="inactive">Inactivos</option>
             </select>
           </div>
 
@@ -401,9 +397,9 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                 setRoleFilter('all');
                 setStatusFilter('all');
               }}
-              className={`w-full px-4 py-2.5 rounded-xl backdrop-blur-md transition-all duration-300 font-bold text-xs uppercase tracking-widest ${isDarkMode ? 'bg-white/[0.05] border border-white/5 hover:bg-white/[0.1] text-blue-400' : 'bg-slate-100 hover:bg-slate-200 text-blue-600'} active:scale-95`}
+              className={`w-full px-4 py-3 rounded-2xl backdrop-blur-md transition-all duration-300 font-black text-[10px] uppercase tracking-[0.15em] ${isDarkMode ? 'bg-white/5 border border-white/10 hover:bg-white/10 text-blue-400' : 'bg-slate-50 border border-slate-200 hover:bg-slate-100 text-blue-600'} active:scale-95`}
             >
-              LIMPIAR FILTROS
+              Reiniciar
             </button>
           </div>
         </div>
@@ -419,12 +415,12 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
           <table className="w-full min-w-full table-fixed">
             <thead className={`${isDarkMode ? 'bg-white/[0.02]' : 'bg-slate-50/50'}`}>
               <tr>
-                <th className={`w-1/3 text-left py-4 px-6 ${classes.textPrimary} font-semibold`}>Usuario</th>
-                <th className={`w-32 text-left py-4 px-6 ${classes.textPrimary} font-semibold`}>Rol</th>
-                <th className={`w-32 text-left py-4 px-6 ${classes.textPrimary} font-semibold`}>Estado</th>
-                <th className={`w-40 text-left py-4 px-6 ${classes.textPrimary} font-semibold`}>Último Acceso</th>
-                <th className={`w-32 text-left py-4 px-6 ${classes.textPrimary} font-semibold`}>Departamento</th>
-                <th className={`w-48 text-left py-4 px-6 ${classes.textPrimary} font-semibold`}>Acciones</th>
+                <th className={`w-1/3 text-left py-3 px-6 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Usuario</th>
+                <th className={`w-32 text-left py-3 px-6 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Rol</th>
+                <th className={`w-32 text-left py-3 px-6 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Estado</th>
+                <th className={`w-40 text-left py-3 px-6 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Acceso</th>
+                <th className={`w-36 text-left py-3 px-6 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Depto</th>
+                <th className={`w-40 text-right py-3 px-6 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Acciones</th>
               </tr>
             </thead>
             <tbody className={`divide-y ${isDarkMode ? 'divide-white/10' : 'divide-slate-100'}`}>
@@ -433,21 +429,17 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                   key={user.id}
                   className={`border-t transition-colors ${isDarkMode ? 'border-white/5 hover:bg-white/[0.02]' : 'border-slate-50 hover:bg-slate-50/50'}`}
                 >
-                  <td className="py-4 px-6">
+                  <td className="py-5 px-6">
                     <div className="flex items-center space-x-4">
-                      <div className={`shrink-0 flex items-center justify-center w-10 h-10 rounded-full text-slate-400 border border-white/5 ${isDarkMode ? 'bg-white/5' : 'bg-slate-100'}`}>
-                        {user.avatar ? (
-                          <span className="text-xl leading-none">{user.avatar}</span>
-                        ) : (
-                          <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" /></svg>
-                        )}
+                      <div className={`shrink-0 flex items-center justify-center w-9 h-9 rounded-xl text-[11px] font-black border ${isDarkMode ? 'bg-white/5 border-white/10 text-white/50' : 'bg-slate-50 border-slate-200 text-slate-400 shadow-inner'}`}>
+                        {(user.firstName || '').charAt(0)}{(user.lastName || '').charAt(0) || user.username.charAt(0).toUpperCase()}
                       </div>
                       <div className="overflow-hidden">
-                        <div className={`font-medium ${classes.textPrimary} truncate leading-tight`}>
+                        <div className={`font-black ${classes.textPrimary} text-[13px] leading-tight tracking-tight`}>
                           {user.firstName} {user.lastName}
                         </div>
-                        <div className={`text-sm ${classes.textSecondary} truncate`}>
-                          @{user.username} • {user.email}
+                        <div className={`text-[10px] font-semibold ${classes.textSecondary} opacity-60 tracking-wide mt-0.5`}>
+                          {user.email}
                         </div>
                       </div>
                     </div>
@@ -459,12 +451,12 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                     {getStatusBadge(user.isActive)}
                   </td>
                   <td className="py-4 px-6">
-                    <span className={`text-sm ${classes.textSecondary}`}>
+                    <span className={`text-[11px] ${classes.textSecondary}`}>
                       {formatLastLogin(user.lastLogin)}
                     </span>
                   </td>
                   <td className="py-4 px-6">
-                    <span className={`text-sm ${classes.textSecondary}`}>
+                    <span className={`text-[11px] ${classes.textSecondary}`}>
                       {user.department || '-'}
                     </span>
                   </td>
@@ -603,44 +595,36 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
 
                 <div className="p-4 relative z-10 flex flex-col h-full">
                   {/* Header: Img + Text en la misma línea */}
-                  <div className="flex items-start space-x-3 mb-4">
-                    <div className={`shrink-0 flex items-center justify-center w-11 h-11 rounded-xl ${isDarkMode ? 'bg-slate-800' : 'bg-slate-200'} text-slate-400 border border-white/10 shadow-inner overflow-hidden group-hover:scale-105 transition-transform duration-500`}>
-                      {user.avatar ? (
-                        <span className="text-xl leading-none">{user.avatar}</span>
-                      ) : (
-                        <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" /></svg>
-                      )}
+                  <div className="flex items-start space-x-4 mb-5">
+                    <div className={`shrink-0 flex items-center justify-center w-12 h-12 rounded-2xl ${isDarkMode ? 'bg-white/5' : 'bg-slate-50'} text-[13px] font-black text-slate-400 border border-white/10 shadow-inner group-hover:scale-105 transition-transform duration-500`}>
+                      {(user.firstName || '').charAt(0)}{(user.lastName || '').charAt(0) || user.username.charAt(0).toUpperCase()}
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className={`font-bold ${classes.textPrimary} text-base leading-tight truncate`}>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <div className={`font-black ${classes.textPrimary} text-lg leading-tight truncate tracking-tight`}>
                           {user.firstName} {user.lastName}
-                        </div>
-                        <div className="shrink-0 scale-90 origin-right">
-                          {getStatusBadge(user.isActive)}
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
-                        <span className={`text-[10px] font-mono font-black ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>@{user.username}</span>
-                        <span className="w-1 h-1 rounded-full bg-slate-500/40"></span>
-                        <div className="scale-[0.8] origin-left">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <div className="scale-90 origin-left">
                           {getRoleBadge(user.role)}
                         </div>
+                        <span className="w-1 h-1 rounded-full bg-slate-500/20"></span>
+                        <span className={`text-[11px] font-bold ${isDarkMode ? 'text-blue-400/60' : 'text-blue-600/60'}`}>@{user.username}</span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Info Grid: Depto + Contacto mas compacto */}
-                  <div className="grid grid-cols-2 gap-2 mb-4">
-                    <div className="p-2 rounded-xl border border-white/5 bg-black/5 backdrop-blur-sm">
-                      <span className="text-[8px] font-bold opacity-30 uppercase tracking-wider block mb-0.5">Departamento</span>
-                      <span className={`text-[10px] font-bold ${classes.textTertiary} truncate block`}>{user.department || 'General'}</span>
+                  <div className="space-y-2 mb-5">
+                    <div className="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-white/5">
+                      <span className="text-[10px] font-black opacity-30 uppercase tracking-widest">Departamento</span>
+                      <span className={`text-[11px] font-bold ${classes.textPrimary}`}>{user.department || 'General'}</span>
                     </div>
-                    <div className="p-2 rounded-xl border border-white/5 bg-black/5 backdrop-blur-sm">
-                      <span className="text-[8px] font-bold opacity-30 uppercase tracking-wider block mb-0.5">Email</span>
-                      <span className={`text-[10px] font-medium ${classes.textSecondary} truncate block`}>{user.email}</span>
+                    <div className="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-white/5">
+                      <span className="text-[10px] font-black opacity-30 uppercase tracking-widest">Estado</span>
+                      {getStatusBadge(user.isActive)}
                     </div>
                   </div>
 
@@ -756,26 +740,30 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
         )}
       </div>
 
-      {/* Modal de usuario */}
       {showUserModal && ReactDOM.createPortal(
-        <div className="fixed inset-0 z-[1050] flex items-center justify-center transition-opacity duration-300 pointer-events-none p-0 md:p-6" style={{ top: 0, left: 0, right: 0, bottom: 0 }}>
+        <div className="fixed inset-0 z-[1050] flex justify-end transition-opacity duration-300 pointer-events-none" style={{ top: 0, left: 0, right: 0, bottom: 0 }}>
           {/* Backdrop */}
           <div
-            className="absolute inset-0 bg-black/65 backdrop-blur-md pointer-events-auto"
+            className="absolute inset-0 bg-black/40 backdrop-blur-sm pointer-events-auto"
             style={{ top: 0, bottom: 0, left: 0, right: 0 }}
             onClick={() => setShowUserModal(false)}
           />
-          <div className={`relative w-full md:max-w-2xl h-full md:h-auto md:max-h-[90vh] md:rounded-[2.5rem] border shadow-2xl animate-slide-left md:animate-zoom-in z-10 flex flex-col backdrop-blur-3xl pointer-events-auto ${isDarkMode ? 'bg-slate-900/75 border-white/5' : 'bg-white/90 border-slate-200/50'}`}>
-            <div className={`flex-shrink-0 flex items-center justify-between p-6 border-b backdrop-blur-3xl ${isDarkMode ? 'bg-slate-900/50 border-white/5' : 'bg-white/70 border-slate-200/50'} md:rounded-t-[2.5rem]`}>
-              <h2 className={`text-2xl font-bold ${classes.textPrimary}`}>
-                {selectedUser ? 'Editar Usuario' : 'Nuevo Usuario'}
-              </h2>
+          <div className={`relative w-full md:w-[450px] h-full shadow-2xl animate-slide-left z-10 flex flex-col backdrop-blur-3xl pointer-events-auto border-l ${isDarkMode ? 'bg-slate-900/95 border-white/5' : 'bg-white/95 border-slate-200/50'}`}>
+            <div className={`flex-shrink-0 flex items-center justify-between p-8 border-b backdrop-blur-3xl ${isDarkMode ? 'bg-slate-900/50 border-white/5' : 'bg-white/70 border-slate-200/50'}`}>
+              <div>
+                <h2 className={`text-2xl font-black tracking-tight ${classes.textPrimary}`}>
+                  {selectedUser ? 'Editar Perfil' : 'Registro de Usuario'}
+                </h2>
+                <p className={`text-[10px] font-bold uppercase tracking-widest ${classes.textSecondary} opacity-40 mt-1`}>
+                  {selectedUser ? 'Modificar credenciales de acceso' : 'Alta de nuevo personal en el sistema'}
+                </p>
+              </div>
               <button
                 onClick={() => setShowUserModal(false)}
-                className={`text-2xl ${classes.textSecondary} hover:${classes.textPrimary} transition-colors p-2 rounded-full hover:${classes.bgTertiary}`}
+                className={`text-xl ${classes.textSecondary} hover:${classes.textPrimary} transition-all p-3 rounded-2xl hover:${classes.bgTertiary} border border-transparent hover:border-white/10`}
                 aria-label="Cerrar"
               >
-                ✕
+                <svg className="w-5 h-5 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>
 
@@ -886,7 +874,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                         >
                           {ROLES.map(role => (
                             <option key={role.id} value={role.id}>
-                              {role.icon} {role.name}
+                              {role.name}
                             </option>
                           ))}
                         </select>
@@ -907,15 +895,17 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                       </div>
                     </div>
 
-                    <div className={`p-4 rounded-2xl ${isDarkMode ? 'bg-white/5' : 'bg-slate-50'} border ${classes.borderPrimary}`}>
-                      <h3 className={`text-sm font-semibold ${classes.textPrimary} mb-3 uppercase tracking-wider`}>
-                        Permisos del Rol: {getRoleById(formData.role)?.name}
+                    <div className={`p-5 rounded-3xl ${isDarkMode ? 'bg-white/[0.03]' : 'bg-slate-50/50'} border ${classes.borderPrimary}`}>
+                      <h3 className={`text-[10px] font-black ${classes.textPrimary} mb-4 uppercase tracking-[0.2em] opacity-40`}>
+                        Privilegios asignados
                       </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 gap-3">
                         {getUserPermissions(formData.role).map(permission => (
-                          <div key={permission.id} className="flex items-center space-x-2">
-                            <span className="text-green-500">✓</span>
-                            <span className={`text-sm ${classes.textSecondary}`}>
+                          <div key={permission.id} className="flex items-center space-x-3 group">
+                            <span className="w-5 h-5 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500 shrink-0 border border-emerald-500/20">
+                              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
+                            </span>
+                            <span className={`text-[12px] font-semibold ${classes.textSecondary} group-hover:${classes.textPrimary} transition-colors`}>
                               {permission.name}
                             </span>
                           </div>
@@ -929,11 +919,11 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
             </div>
 
             {/* Sticky Footer — siempre visible */}
-            <div className={`flex-shrink-0 flex items-center justify-end space-x-4 px-6 py-4 border-t backdrop-blur-3xl ${isDarkMode ? 'bg-slate-900/50 border-white/5' : 'bg-white/70 border-slate-200/50'} md:rounded-b-[2.5rem]`}>
+            <div className={`flex-shrink-0 flex items-center justify-end space-x-4 px-8 py-6 border-t backdrop-blur-3xl ${isDarkMode ? 'bg-slate-900/50 border-white/5' : 'bg-white/70 border-slate-200/50'}`}>
               <button
                 type="button"
                 onClick={() => setShowUserModal(false)}
-                className={`px-6 py-3 rounded-xl backdrop-blur-md transition-all duration-300 ${isDarkMode ? 'bg-white/5 border border-white/10 hover:bg-white/10' : 'bg-slate-100 border border-slate-200 hover:bg-slate-200'} ${classes.textPrimary}`}
+                className={`flex-1 md:flex-none px-6 py-3.5 rounded-2xl backdrop-blur-md transition-all duration-300 font-black uppercase tracking-widest text-[10px] ${isDarkMode ? 'bg-white/5 border border-white/10 hover:bg-white/10' : 'bg-slate-100 border border-slate-200 hover:bg-slate-200'} ${classes.textPrimary} opacity-60 hover:opacity-100`}
               >
                 Cancelar
               </button>
@@ -941,9 +931,9 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                 type="submit"
                 form="user-form"
                 disabled={isLoading}
-                className="px-6 py-3 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl hover:scale-105 shadow-lg shadow-blue-500/20 transition-all duration-300 disabled:opacity-50 font-medium"
+                className="flex-[1.5] md:flex-none px-10 py-3.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl hover:scale-[1.02] active:scale-[0.98] shadow-xl shadow-black/10 dark:shadow-white/5 transition-all duration-300 disabled:opacity-50 font-black uppercase tracking-widest text-[10px]"
               >
-                {isLoading ? 'Guardando...' : (selectedUser ? 'Actualizar Usuario' : 'Crear Usuario')}
+                {isLoading ? 'Procesando...' : (selectedUser ? 'Aplicar Cambios' : 'Confirmar Registro')}
               </button>
             </div>
           </div>
@@ -954,13 +944,15 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
       {/* Modal de confirmación de eliminación */}
       {showDeleteConfirm && ReactDOM.createPortal(
         <div className="fixed inset-0 z-[1060] flex items-center justify-center p-4" style={{ top: 0 }}>
-          <div className={`backdrop-blur-3xl rounded-3xl p-8 w-full max-w-md shadow-2xl border animate-fade-in ${isDarkMode ? 'bg-slate-900/60 border-white/10' : 'bg-white/80 border-slate-200/50'}`}>
+          <div className={`backdrop-blur-3xl rounded-3xl p-8 w-full max-w-md shadow-2xl border animate-fade-in ${isDarkMode ? 'bg-slate-900/90 border-white/10' : 'bg-white/90 border-slate-200'}`}>
             <div className="text-center">
-              <div className="text-6xl mb-4">⚠️</div>
-              <h2 className={`text-2xl font-bold ${classes.textPrimary} mb-4`}>
+              <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6 ${isDarkMode ? 'bg-red-500/20 text-red-500' : 'bg-red-50 text-red-600'}`}>
+                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+              </div>
+              <h2 className={`text-xl font-bold ${classes.textPrimary} mb-2`}>
                 Confirmar Eliminación
               </h2>
-              <p className={`${classes.textSecondary} mb-6`}>
+              <p className={`text-sm ${classes.textSecondary} mb-8 leading-relaxed`}>
                 ¿Estás seguro de que deseas eliminar este usuario? Esta acción no se puede deshacer.
               </p>
               <div className="flex items-center justify-center space-x-4">
