@@ -321,6 +321,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const { currentUser } = useUser();
   const {
     activeEmergencies: emergencies,
+    focusedEmergencyId: globalFocusedId,
     setFocusedEmergencyId: setGlobalFocusedEmergencyId,
     stats: globalStats,
     setStats: setGlobalStats
@@ -329,7 +330,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   const { isConnected, newEmergencyCount, setNewEmergencyCount } = useWebSocketSync(onEmergenciesUpdate);
 
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
-  const [selectedEmergency, setSelectedEmergency] = useState<Emergency | null>(null);
+  const selectedEmergency = emergencies.find((e: Emergency) => e.id === globalFocusedId) || null;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPanelExpanded, setIsPanelExpanded] = useState(false);
   const [isActionsExpanded, setIsActionsExpanded] = useState(false);
@@ -340,21 +341,18 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
   const stats = globalStats;
 
-  // Sincronización de enfoque hacia una emergencia específica (Foco Externo)
+  // Sincronización de enfoque hacia una emergencia específica (Foco Externo desde Notificaciones)
   useEffect(() => {
-    if (contextFocusedId && emergencies.length > 0) {
-      const emergencyToFocus = emergencies.find((e: Emergency) => e.id === contextFocusedId);
-      if (emergencyToFocus) {
-        setSelectedEmergency(emergencyToFocus);
-        setLocalFocusTrigger(prev => prev + 1);
-
-        const clearTimer = setTimeout(() => {
-          setContextFocusedId(null);
-        }, 1000);
-        return () => clearTimeout(clearTimer);
-      }
+    if (contextFocusedId) {
+      setGlobalFocusedEmergencyId(contextFocusedId);
+      setLocalFocusTrigger(prev => prev + 1);
+      
+      const clearTimer = setTimeout(() => {
+        setContextFocusedId(null);
+      }, 1000);
+      return () => clearTimeout(clearTimer);
     }
-  }, [contextFocusedId, focusTrigger, emergencies, setContextFocusedId]);
+  }, [contextFocusedId, setGlobalFocusedEmergencyId, setContextFocusedId]);
 
   // Efecto para auto-cierre de emergencias en pending_confirmation
   useEffect(() => {
@@ -381,22 +379,12 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
   }, [emergencies]);
 
   useEffect(() => {
-    // Sincronizar selectedEmergency con la versión más reciente del store
-    if (selectedEmergency && emergencies.length > 0) {
-      const updatedEmergency = emergencies.find((e: Emergency) => e.id === selectedEmergency.id);
-      if (updatedEmergency && JSON.stringify(updatedEmergency) !== JSON.stringify(selectedEmergency)) {
-        console.log(`🔄 Actualizando emergencia seleccionada #${selectedEmergency.id.substring(0, 6)} con datos frescos del store.`);
-        setSelectedEmergency(updatedEmergency);
-      }
-    }
-    
     if (onEmergenciesUpdate) {
       onEmergenciesUpdate(emergencies);
     }
-  }, [emergencies, onEmergenciesUpdate, selectedEmergency]);
+  }, [emergencies, onEmergenciesUpdate]);
 
   const handleViewDetails = useCallback((emergency: Emergency) => {
-    setSelectedEmergency(emergency);
     setGlobalFocusedEmergencyId(emergency.id);
     setIsModalOpen(true);
     setIsQuietMode(true);
@@ -413,13 +401,13 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
   const handleCloseModal = useCallback(() => {
     setIsModalOpen(false);
-    setSelectedEmergency(null);
+    setGlobalFocusedEmergencyId(null);
     setIsQuietMode(false);
     setIsDetailsCollapsed(false); // Reset collapse state when closing
   }, [setIsQuietMode]);
 
   const handleOpenActions = useCallback((emergency: Emergency) => {
-    setSelectedEmergency(emergency);
+    setGlobalFocusedEmergencyId(emergency.id);
     setIsModalOpen(true);
     setIsQuietMode(true);
   }, [setIsQuietMode]);
@@ -595,7 +583,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
             isDarkMode={isDarkMode}
             isModalOpen={isModalOpen}
             onFilterChange={() => {
-              setSelectedEmergency(null);
+              setGlobalFocusedEmergencyId(null);
               setLocalFocusTrigger(prev => prev + 1);
             }}
           />
