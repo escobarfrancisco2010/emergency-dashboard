@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const FirebaseModel = require('../models/FirebaseModel');
+const AuditModel = require('../models/AuditModel');
 const emergencyService = require('../services/EmergencyService');
 const pushNotificationService = require('../services/PushNotificationService');
 const { socketMessageSchema } = require('../validators/SocketMessageValidator');
@@ -74,6 +75,8 @@ class SocketHandler {
       return socket.emit('error', { message: 'Formato de mensaje inválido', details: validation.error.format() });
     }
 
+    const ipAddress = socket.handshake.address || socket.handshake.headers['x-forwarded-for'];
+
     try {
       switch (data.type) {
         case 'request_initial_data':
@@ -98,6 +101,17 @@ class SocketHandler {
             socket.user?.username || 'Operador'
           );
           if (pendingResolve) {
+            // Auditoría
+            await AuditModel.create({
+              userId: socket.user?.id || 'unknown',
+              username: socket.user?.username || 'Operador',
+              action: 'emergency_resolve_request',
+              resource: 'emergencies',
+              details: `Solicitud de resolución para emergencia ${data.emergencyId}`,
+              success: true,
+              ipAddress
+            });
+
             // 2. Notificar al móvil
             this.notifyMobile('emergency_finalization_request', { 
               type: 'emergency_finalization_request',
@@ -123,6 +137,17 @@ class SocketHandler {
             socket.user?.username || 'Operador'
           );
           if (pendingCancel) {
+            // Auditoría
+            await AuditModel.create({
+              userId: socket.user?.id || 'unknown',
+              username: socket.user?.username || 'Operador',
+              action: 'emergency_cancel_request',
+              resource: 'emergencies',
+              details: `Solicitud de cancelación para emergencia ${data.emergencyId}`,
+              success: true,
+              ipAddress
+            });
+
             this.notifyMobile('emergency_finalization_request', { 
               type: 'emergency_finalization_request',
               emergencyId: data.emergencyId, 
@@ -140,6 +165,17 @@ class SocketHandler {
         case 'emergency_attend':
           const attending = await emergencyService.attendEmergency(data.emergencyId, data.operator, data.notes);
           if (attending) {
+            // Auditoría
+            await AuditModel.create({
+              userId: socket.user?.id || 'unknown',
+              username: socket.user?.username || 'Operador',
+              action: 'emergency_attend',
+              resource: 'emergencies',
+              details: `Inicio de atención para emergencia ${data.emergencyId}`,
+              success: true,
+              ipAddress
+            });
+
             this.notifyDashboard('emergency_attended', { emergency: attending });
             this.notifyMobile('emergency_status_update', { emergencyId: data.emergencyId, status: 'attending' });
           }
@@ -148,6 +184,17 @@ class SocketHandler {
         case 'emergency_comment':
           const commented = await emergencyService.addComment(data.emergencyId, data.operator, data.text);
           if (commented) {
+             // Auditoría
+             await AuditModel.create({
+              userId: socket.user?.id || 'unknown',
+              username: socket.user?.username || 'Operador',
+              action: 'emergency_comment',
+              resource: 'emergencies',
+              details: `Comentario agregado a emergencia ${data.emergencyId}: ${data.text.substring(0, 30)}...`,
+              success: true,
+              ipAddress
+            });
+
              this.notifyDashboard('comment_added', { emergency: commented.emergency });
           }
           break;

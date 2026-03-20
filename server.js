@@ -14,7 +14,8 @@ const emergencyRoutes = require('./backend/routes/EmergencyRoutes');
 const authRoutes = require('./backend/routes/AuthRoutes');
 const userRoutes = require('./backend/routes/UserRoutes');
 const analyticsRoutes = require('./backend/routes/AnalyticsRoutes');
-const authMiddleware = require('./backend/middleware/authMiddleware');
+const auditRoutes = require('./backend/routes/AuditRoutes');
+const { verifyToken } = require('./backend/middleware/authMiddleware');
 const globalErrorHandler = require('./backend/middleware/errorMiddleware');
 const AppError = require('./backend/utils/AppError');
 
@@ -68,18 +69,25 @@ const reminderService = new ReminderService(socketHandler);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/analytics', analyticsRoutes);
-app.use('/api/emergencies', authMiddleware, emergencyRoutes);
+app.use('/api/audit', auditRoutes);
+app.use('/api/emergencies', verifyToken, emergencyRoutes);
 
 app.use(express.static(path.join(__dirname, 'build')));
 
-// Fallback to React app
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'build', 'index.html'));
-});
-
-// 404 Handler for APIs
+// 404 Handler for APIs (BEFORE React fallback)
 app.all('/api/*', (req, res, next) => {
   next(new AppError(`No se puede encontrar ${req.originalUrl} en este servidor`, 404));
+});
+
+// Fallback to React app for non-API routes
+app.get('*', (req, res) => {
+  // Solo devolvemos index.html si no es una ruta de API
+  if (!req.url.startsWith('/api/')) {
+    res.sendFile(path.join(__dirname, 'build', 'index.html'));
+  } else {
+    // Si llegamos aquí y es /api/, es un 404 real de API
+    res.status(404).json({ success: false, error: 'Ruta de API no encontrada' });
+  }
 });
 
 // Centralized Error Middleware

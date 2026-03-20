@@ -13,78 +13,64 @@ interface AuditLogsProps {
 const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
   const { isDarkMode } = useTheme();
   const classes = getThemeClasses(isDarkMode);
-  const { auditLogs, users, getAuditLogs } = useUser();
+  const { auditLogs, users, fetchAuditLogs, auditStats, isLoading, error } = useUser();
 
-  const [filteredLogs, setFilteredLogs] = useState<AuditLog[]>([]);
   const [filters, setFilters] = useState({
     userId: '',
     action: '',
     resource: '',
     dateFrom: '',
     dateTo: '',
-    success: 'all'
+    success: 'all',
+    page: 1,
+    limit: 50
   });
 
   // Acciones disponibles para filtrar
   const actions = [
     'user_login', 'user_logout', 'user_created', 'user_updated', 'user_deleted',
-    'user_status_changed', 'emergency_resolved', 'emergency_attended',
-    'emergency_cancelled', 'emergency_assigned', 'unauthorized_access',
-    'session_restored', 'session_expired'
+    'emergency_resolve_request', 'emergency_cancel_request', 'emergency_attend',
+    'emergency_comment', 'session_restored', 'session_expired'
   ];
 
   // Recursos disponibles para filtrar
   const resources = [
-    'authentication', 'users', 'emergency', 'dashboard', 'system', 'settings'
+    'authentication', 'users', 'emergencies', 'dashboard', 'system', 'security'
   ];
 
-  const applyFilters = useCallback(() => {
-    let logs = getAuditLogs({
-      userId: filters.userId || undefined,
-      dateFrom: filters.dateFrom || undefined,
-      dateTo: filters.dateTo || undefined
-    });
-
-    // Filtrar por acción
-    if (filters.action) {
-      logs = logs.filter(log => log.action === filters.action);
-    }
-
-    // Filtrar por recurso
-    if (filters.resource) {
-      logs = logs.filter(log => log.resource === filters.resource);
-    }
-
-    // Filtrar por éxito/fallo
-    if (filters.success !== 'all') {
-      logs = logs.filter(log => log.success === (filters.success === 'success'));
-    }
-
-    setFilteredLogs(logs);
-  }, [getAuditLogs, filters.userId, filters.dateFrom, filters.dateTo, filters.action, filters.resource, filters.success]);
-
   useEffect(() => {
-    applyFilters();
-  }, [applyFilters, auditLogs]);
+    fetchAuditLogs(filters);
+  }, [fetchAuditLogs, filters]);
 
   const getActionIcon = (action: string) => {
-    const actionIcons: { [key: string]: string } = {
-      'user_login': '🔐',
-      'user_logout': '🚪',
-      'user_created': '➕',
-      'user_updated': '✏️',
-      'user_deleted': '🗑️',
-      'user_status_changed': '🔄',
-      'emergency_resolved': '✅',
-      'emergency_attended': '👨‍⚕️',
-      'emergency_cancelled': '❌',
-      'emergency_assigned': '📋',
-      'unauthorized_access': '⚠️',
-      'session_restored': '🔄',
-      'session_expired': '⏰'
-    };
-
-    return actionIcons[action] || '📝';
+    const iconBaseClass = "w-5 h-5 opacity-70";
+    
+    switch(action) {
+      case 'user_login':
+        return <svg className={iconBaseClass} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>;
+      case 'user_logout':
+        return <svg className={iconBaseClass} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>;
+      case 'user_created':
+        return <svg className={iconBaseClass} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>;
+      case 'user_updated':
+        return <svg className={iconBaseClass} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>;
+      case 'user_deleted':
+        return <svg className={iconBaseClass} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>;
+      case 'emergency_resolve_request':
+        return <svg className={iconBaseClass} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+      case 'emergency_cancel_request':
+        return <svg className={iconBaseClass} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+      case 'emergency_attend':
+        return <svg className={iconBaseClass} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" /></svg>;
+      case 'emergency_comment':
+        return <svg className={iconBaseClass} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>;
+      case 'session_restored':
+        return <svg className={iconBaseClass} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>;
+      case 'session_expired':
+        return <svg className={iconBaseClass} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+      default:
+        return <svg className={iconBaseClass} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>;
+    }
   };
 
   const getActionName = (action: string) => {
@@ -94,12 +80,10 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
       'user_created': 'Usuario Creado',
       'user_updated': 'Usuario Actualizado',
       'user_deleted': 'Usuario Eliminado',
-      'user_status_changed': 'Estado Cambiado',
-      'emergency_resolved': 'Emergencia Resuelta',
-      'emergency_attended': 'Emergencia Atendida',
-      'emergency_cancelled': 'Emergencia Cancelada',
-      'emergency_assigned': 'Emergencia Asignada',
-      'unauthorized_access': 'Acceso No Autorizado',
+      'emergency_resolve_request': 'Solicitud de Resolución',
+      'emergency_cancel_request': 'Solicitud de Cancelación',
+      'emergency_attend': 'Emergencia Atendida',
+      'emergency_comment': 'Comentario Agregado',
       'session_restored': 'Sesión Restaurada',
       'session_expired': 'Sesión Expirada'
     };
@@ -111,13 +95,13 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
     const resourceNames: { [key: string]: string } = {
       'authentication': 'Autenticación',
       'users': 'Usuarios',
-      'emergency': 'Emergencias',
+      'emergencies': 'Emergencias',
       'dashboard': 'Dashboard',
       'system': 'Sistema',
-      'settings': 'Configuración'
+      'security': 'Seguridad'
     };
 
-    return resourceNames[resource] || resource.charAt(0).toUpperCase() + resource.slice(1);
+    return resourceNames[resource] || (resource ? resource.charAt(0).toUpperCase() + resource.slice(1) : 'Desconocido');
   };
 
   const getSuccessIcon = (success: boolean) => {
@@ -164,14 +148,16 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
       resource: '',
       dateFrom: '',
       dateTo: '',
-      success: 'all'
+      success: 'all',
+      page: 1,
+      limit: 50
     });
   };
 
   const exportLogs = () => {
     const csvContent = [
       'Fecha,Hora,Usuario,Acción,Recurso,Detalles,Éxito,IP',
-      ...filteredLogs.map(log => {
+      ...auditLogs.map((log: AuditLog) => {
         const { date, time } = formatTimestamp(log.timestamp);
         return [
           date,
@@ -239,9 +225,9 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className={`text-sm ${classes.textSecondary} mb-1`}>Total Logs</p>
-              <p className={`text-3xl font-bold ${classes.textPrimary}`}>{auditLogs.length}</p>
+              <p className={`text-3xl font-bold ${classes.textPrimary}`}>{auditStats?.total || 0}</p>
             </div>
-            <div className="text-4xl">📋</div>
+            <div className="text-4xl opacity-50">📋</div>
           </div>
         </div>
 
@@ -252,11 +238,11 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className={`text-sm ${classes.textSecondary} mb-1`}>Exitosos</p>
-              <p className={`text-3xl font-bold text-green-500`}>
-                {auditLogs.filter(log => log.success).length}
+              <p className={`text-3xl font-bold text-emerald-500`}>
+                {auditStats?.success || 0}
               </p>
             </div>
-            <div className="text-4xl">✅</div>
+            <div className="text-4xl opacity-50">✅</div>
           </div>
         </div>
 
@@ -267,11 +253,11 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className={`text-sm ${classes.textSecondary} mb-1`}>Fallidos</p>
-              <p className={`text-3xl font-bold text-red-500`}>
-                {auditLogs.filter(log => !log.success).length}
+              <p className={`text-3xl font-bold text-rose-500`}>
+                {auditStats?.failed || 0}
               </p>
             </div>
-            <div className="text-4xl">❌</div>
+            <div className="text-4xl opacity-50">❌</div>
           </div>
         </div>
 
@@ -282,15 +268,11 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className={`text-sm ${classes.textSecondary} mb-1`}>Hoy</p>
-              <p className={`text-3xl font-bold text-blue-500`}>
-                {auditLogs.filter(log => {
-                  const logDate = new Date(log.timestamp);
-                  const today = new Date();
-                  return logDate.toDateString() === today.toDateString();
-                }).length}
+              <p className={`text-3xl font-bold text-sky-500`}>
+                {auditStats?.today || 0}
               </p>
             </div>
-            <div className="text-4xl">📅</div>
+            <div className="text-4xl opacity-50">📅</div>
           </div>
         </div>
       </div>
@@ -406,7 +388,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
           </button>
 
           <div className={`text-sm ${classes.textSecondary}`}>
-            Mostrando {filteredLogs.length} de {auditLogs.length} registros
+            Mostrando {auditLogs.length} registros
           </div>
         </div>
       </div>
@@ -416,10 +398,38 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
         ? 'bg-white/[0.01] border-white/5 shadow-black/40'
         : 'bg-white border-slate-200 shadow-slate-100'
         }`}>
-        <div className="flex-1">
-          {filteredLogs.length > 0 ? (
+        <div className="flex-1 min-h-[400px]">
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center py-24 space-y-4">
+              <div className="w-12 h-12 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin"></div>
+              <p className={`${classes.textSecondary} font-medium animate-pulse`}>Sincronizando con Firebase...</p>
+            </div>
+          ) : error && error.startsWith('FirestoreIndexLink:') ? (
+            <div className="flex flex-col items-center justify-center py-20 px-8 text-center space-y-6">
+              <div className="text-6xl">⚙️</div>
+              <div className="max-w-md">
+                <h3 className={`text-xl font-bold ${classes.textPrimary} mb-4`}>Se requiere un Índice de Firebase</h3>
+                <p className={`${classes.textSecondary} mb-8 leading-relaxed`}>
+                  Para usar estos filtros combinados, Firestore requiere un índice compuesto. 
+                  Puedes crearlo automáticamente haciendo clic en el siguiente botón:
+                </p>
+                <a 
+                  href={error.split('FirestoreIndexLink:')[1]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center space-x-3 px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-2xl font-black tracking-widest hover:scale-105 active:scale-95 transition-all shadow-xl shadow-blue-500/25"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+                  <span>CREAR ÍNDICE EN FIREBASE</span>
+                </a>
+                <p className={`text-[10px] ${classes.textSecondary} mt-8 opacity-50 uppercase tracking-widest`}>
+                  El proceso tardará unos minutos en completarse
+                </p>
+              </div>
+            </div>
+          ) : auditLogs.length > 0 ? (
             <div className={`divide-y ${isDarkMode ? 'divide-white/5' : 'divide-slate-200/50'}`}>
-              {filteredLogs.map((log, index) => {
+              {auditLogs.map((log: AuditLog, index: number) => {
                 const { date, time, relative } = formatTimestamp(log.timestamp);
 
                 return (
