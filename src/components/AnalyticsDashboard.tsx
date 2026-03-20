@@ -251,153 +251,157 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
   return (
     <div className={`space-y-8 p-8 animate-fade-in`}>
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className={`text-3xl font-bold ${classes.textPrimary} mb-2`}>
-            📊 Dashboard de Analíticas
-          </h1>
-          <p className={`${classes.textSecondary}`}>
-            Análisis detallado del sistema de emergencias
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+        <div className="space-y-1">
+          <div className="flex items-center space-x-3">
+            <div className={`p-2.5 rounded-2xl ${isDarkMode ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'} border border-current/10 shadow-sm`}>
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 002-2h2a2 2 0 002 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 002-2h2a2 2 0 002 2v14a2 2 0 002 2h2a2 2 0 002-2" />
+              </svg>
+            </div>
+            <h1 className={`text-4xl font-black tracking-tight ${classes.textPrimary}`}>
+              Analíticas
+            </h1>
+          </div>
+          <p className={`text-[11px] font-bold uppercase tracking-[0.2em] ${classes.textSecondary} opacity-40 ml-14`}>
+            Inteligencia y métricas de respuesta operativa
           </p>
         </div>
 
-        <div className="flex items-center space-x-4">
-          {/* Selector de rango de tiempo */}
-          <select
-            value={timeRange}
-            onChange={(e) => setTimeRange(e.target.value as any)}
-            disabled={isLoading}
-            className={`px-4 py-2 rounded-xl backdrop-blur-md ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-white/40 border-slate-200'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500 ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
-          >
-            <option value="7d">Últimos 7 días</option>
-            <option value="30d">Últimos 30 días</option>
-            <option value="90d">Últimos 90 días</option>
-            <option value="6m">Últimos 6 meses</option>
-            <option value="1y">Último año</option>
-          </select>
-
-          {/* Indicador de carga */}
-          {isLoading && (
-            <div className="flex items-center space-x-2">
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
-              <span className={`text-sm ${classes.textSecondary}`}>Cargando...</span>
+        <div className="flex flex-wrap items-center gap-4">
+          {/* Selector de rango — Estilo Premium */}
+          <div className="relative group">
+            <select
+              value={timeRange}
+              onChange={(e) => setTimeRange(e.target.value as any)}
+              disabled={isLoading}
+              className={`pl-10 pr-10 py-3 rounded-2xl backdrop-blur-md transition-all appearance-none cursor-pointer border ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-slate-50 border-slate-200 hover:bg-white'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-[11px] font-black uppercase tracking-widest ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+            >
+              <option value="7d">Últimos 7 días</option>
+              <option value="30d">Últimos 30 días</option>
+              <option value="90d">Últimos 90 días</option>
+              <option value="6m">Últimos 6 meses</option>
+              <option value="1y">Último año</option>
+            </select>
+            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
             </div>
-          )}
+            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" /></svg>
+            </div>
+          </div>
 
-          {/* Indicador de fuente de datos */}
-          <div className="flex items-center space-x-2">
-            {dataSource === 'real' && (
-              <span className="px-3 py-1 text-xs rounded-full bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">
-                📊 Datos Reales ({analyticsData.totalStats.totalEmergencies} emergencias)
-              </span>
-            )}
-            {dataSource === 'local' && (
-              <span className="px-3 py-1 text-xs rounded-full bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100">
-                💻 Datos Locales
-              </span>
-            )}
-            {dataSource === 'example' && (
-              <span className="px-3 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100">
-                📋 Datos de Ejemplo
-              </span>
+          {/* Indicadores de Estado y Botón Volver */}
+          <div className="flex items-center bg-white/5 p-1.5 rounded-2xl border border-white/5 backdrop-blur-xl">
+            {/* Indicador de fuente de datos — Ghost Style */}
+            <div className={`px-4 py-2 text-[10px] font-black uppercase tracking-widest rounded-xl flex items-center space-x-2 ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${dataSource === 'real' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-pulse' : dataSource === 'local' ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
+              <span>{dataSource === 'real' ? 'Live' : dataSource === 'local' ? 'Local' : 'Demo'}</span>
+            </div>
+
+            <div className={`w-px h-4 mx-1 ${isDarkMode ? 'bg-white/10' : 'bg-slate-200'}`}></div>
+
+            {onBack && (
+              <button
+                onClick={onBack}
+                className={`flex items-center space-x-2 px-4 py-2 rounded-xl transition-all duration-300 font-black text-[10px] uppercase tracking-widest ${isDarkMode ? 'text-white hover:bg-white/10' : 'text-slate-900 hover:bg-slate-50'}`}
+              >
+                <span>Volver</span>
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+              </button>
             )}
           </div>
 
-          {/* Indicador de error */}
-          {error && (
-            <div className="flex items-center space-x-2 text-red-500">
-              <span className="text-sm">⚠️ {error}</span>
-              <button
-                onClick={loadAnalyticsData}
-                className="text-xs underline hover:no-underline"
-              >
-                Reintentar
-              </button>
+          {/* Indicador de carga & error compacto */}
+          {(isLoading || error) && (
+            <div className={`flex items-center space-x-3 px-4 py-2.5 rounded-2xl border backdrop-blur-md ${error ? 'bg-red-500/10 border-red-500/20 text-red-500' : 'bg-blue-500/5 border-blue-500/10 text-blue-500'}`}>
+              {isLoading ? (
+                <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-current"></div>
+              ) : (
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+              )}
+              <span className="text-[10px] font-black uppercase tracking-widest">{error || 'Cargando'}</span>
             </div>
-          )}
-
-          {onBack && (
-            <button
-              onClick={onBack}
-              className={`px-6 py-3 rounded-xl backdrop-blur-md transition-all duration-300 ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-slate-100 border-slate-200 hover:bg-slate-200'} ${classes.textPrimary} flex items-center space-x-2`}
-            >
-              <span>←</span>
-              <span>Volver</span>
-            </button>
           )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
-          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+        <div className={`backdrop-blur-3xl rounded-[2rem] p-7 border shadow-sm group transition-all duration-500 hover:scale-[1.02] ${isDarkMode
+          ? 'bg-white/[0.02] border-white/10 shadow-black/20'
+          : 'bg-white border-slate-200 shadow-slate-200/40'
           }`}>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className={`text-sm ${classes.textSecondary} mb-1`}>Total Emergencias</p>
-              <p className={`text-3xl font-bold ${classes.textPrimary}`}>
+          <div className="flex items-center justify-between mb-5">
+            <div className={`p-3 rounded-2xl ${isDarkMode ? 'bg-red-500/10 text-red-400' : 'bg-red-50 text-red-600'} border border-current/10 shadow-sm transition-transform group-hover:scale-110`}>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+            </div>
+          </div>
+          <div>
+            <p className={`text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} opacity-40 mb-1`}>Total Emergencias</p>
+            <div className="flex items-baseline space-x-2">
+              <p className={`text-4xl font-black ${classes.textPrimary} tracking-tight`}>
                 {analyticsData.totalStats.totalEmergencies}
               </p>
+              <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">↗ 12%</span>
             </div>
-            <div className="text-4xl">🚨</div>
-          </div>
-          <div className="mt-4 flex items-center">
-            <div className="text-green-400 text-sm">↗ +12% vs mes anterior</div>
           </div>
         </div>
 
-        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
-          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+        <div className={`backdrop-blur-3xl rounded-[2rem] p-7 border shadow-sm group transition-all duration-500 hover:scale-[1.02] ${isDarkMode
+          ? 'bg-white/[0.02] border-white/10 shadow-black/20'
+          : 'bg-white border-slate-200 shadow-slate-200/40'
           }`}>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className={`text-sm ${classes.textSecondary} mb-1`}>Tiempo Respuesta Promedio</p>
-              <p className={`text-3xl font-bold ${classes.textPrimary}`}>
-                {analyticsData.totalStats.avgResponseTime.toFixed(1)}m
-              </p>
+          <div className="flex items-center justify-between mb-5">
+            <div className={`p-3 rounded-2xl ${isDarkMode ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'} border border-current/10 shadow-sm transition-transform group-hover:scale-110`}>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             </div>
-            <div className="text-4xl">⏱️</div>
           </div>
-          <div className="mt-4 flex items-center">
-            <div className="text-green-400 text-sm">↘ -5% vs mes anterior</div>
+          <div>
+            <p className={`text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} opacity-40 mb-1`}>Tiempo de Respuesta</p>
+            <div className="flex items-baseline space-x-2">
+              <p className={`text-4xl font-black ${classes.textPrimary} tracking-tight`}>
+                {analyticsData.totalStats.avgResponseTime.toFixed(1)}<span className="text-xl opacity-30 ml-1">m</span>
+              </p>
+              <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">↘ 5%</span>
+            </div>
           </div>
         </div>
 
-        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
-          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+        <div className={`backdrop-blur-3xl rounded-[2rem] p-7 border shadow-sm group transition-all duration-500 hover:scale-[1.02] ${isDarkMode
+          ? 'bg-white/[0.02] border-white/10 shadow-black/20'
+          : 'bg-white border-slate-200 shadow-slate-200/40'
           }`}>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className={`text-sm ${classes.textSecondary} mb-1`}>Tasa de Resolución</p>
-              <p className={`text-3xl font-bold ${classes.textPrimary}`}>
-                {analyticsData.totalStats.resolutionRate.toFixed(1)}%
-              </p>
+          <div className="flex items-center justify-between mb-5">
+            <div className={`p-3 rounded-2xl ${isDarkMode ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-50 text-emerald-600'} border border-current/10 shadow-sm transition-transform group-hover:scale-110`}>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             </div>
-            <div className="text-4xl">✅</div>
           </div>
-          <div className="mt-4 flex items-center">
-            <div className="text-green-400 text-sm">↗ +2% vs mes anterior</div>
+          <div>
+            <p className={`text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} opacity-40 mb-1`}>Tasa de Resolución</p>
+            <div className="flex items-baseline space-x-2">
+              <p className={`text-4xl font-black ${classes.textPrimary} tracking-tight`}>
+                {analyticsData.totalStats.resolutionRate.toFixed(1)}<span className="text-xl opacity-30 ml-1">%</span>
+              </p>
+              <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">↗ 2%</span>
+            </div>
           </div>
         </div>
 
-        <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-lg transition-all duration-500 hover:scale-[1.02] ${isDarkMode
-          ? 'bg-white/[0.01] border-white/5 shadow-black/20'
-          : 'bg-white/30 border-white/40 shadow-slate-200/40'
+        <div className={`backdrop-blur-3xl rounded-[2rem] p-7 border shadow-sm group transition-all duration-500 hover:scale-[1.02] ${isDarkMode
+          ? 'bg-white/[0.02] border-white/10 shadow-black/20'
+          : 'bg-white border-slate-200 shadow-slate-200/40'
           }`}>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className={`text-sm ${classes.textSecondary} mb-1`}>Tipo Más Común</p>
-              <p className={`text-lg font-bold ${classes.textPrimary}`}>
-                {analyticsData.totalStats.mostCommonTrigger}
-              </p>
+          <div className="flex items-center justify-between mb-5">
+            <div className={`p-3 rounded-2xl ${isDarkMode ? 'bg-amber-500/10 text-amber-400' : 'bg-amber-50 text-amber-600'} border border-current/10 shadow-sm transition-transform group-hover:scale-110`}>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>
             </div>
-            <div className="text-4xl">📋</div>
           </div>
-          <div className="mt-4 flex items-center">
-            <div className={`text-sm ${classes.textSecondary}`}>60.7% del total</div>
+          <div>
+            <p className={`text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} opacity-40 mb-1`}>Incidencia Mayor</p>
+            <p className={`text-lg font-black ${classes.textPrimary} tracking-tight truncate leading-tight`}>
+              {analyticsData.totalStats.mostCommonTrigger}
+            </p>
+            <p className={`text-[10px] font-bold ${classes.textSecondary} mt-1`}>(60.7% del total)</p>
           </div>
         </div>
       </div>
@@ -409,8 +413,8 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
           ? 'bg-white/[0.01] border-white/5 shadow-black/30'
           : 'bg-white/30 border-white/40 shadow-slate-200/40'
           }`}>
-          <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
-            📈 Tendencia de Emergencias
+          <h3 className={`text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} mb-8 px-1 opacity-50`}>
+            Tendencia de Reportes
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <AreaChart data={analyticsData.timeRangeData}>
@@ -453,8 +457,8 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
           ? 'bg-white/[0.01] border-white/5 shadow-black/30'
           : 'bg-white/30 border-white/40 shadow-slate-200/40'
           }`}>
-          <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
-            📊 Estados de Emergencias
+          <h3 className={`text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} mb-8 px-1 opacity-50`}>
+            Estados Operativos
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={analyticsData.timeRangeData.slice(-7)}>
@@ -491,8 +495,8 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
           ? 'bg-white/[0.01] border-white/5 shadow-black/30'
           : 'bg-white/30 border-white/40 shadow-slate-200/40'
           }`}>
-          <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
-            ⏱️ Tiempo de Respuesta Promedio
+          <h3 className={`text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} mb-8 px-1 opacity-50`}>
+            Rendimiento de Respuesta
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={analyticsData.responseTimeData}>
@@ -529,8 +533,8 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
           ? 'bg-white/[0.01] border-white/5 shadow-black/30'
           : 'bg-white/30 border-white/40 shadow-slate-200/40'
           }`}>
-          <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
-            🏷️ Tipos de Emergencia
+          <h3 className={`text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} mb-8 px-1 opacity-50`}>
+            Distribución por Tipología
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
@@ -563,38 +567,55 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
       </div>
 
       {/* Tabla de ubicaciones más frecuentes */}
-      <div className={`backdrop-blur-3xl rounded-[2rem] p-6 border shadow-2xl ${isDarkMode
-        ? 'bg-white/[0.01] border-white/5 shadow-black/40'
-        : 'bg-white/30 border-white/40 shadow-slate-200/40'
+      <div className={`backdrop-blur-3xl rounded-[2rem] p-8 border shadow-sm ${isDarkMode
+        ? 'bg-white/[0.02] border-white/10 shadow-black/20'
+        : 'bg-white border-slate-200 shadow-slate-200/40'
         }`}>
-        <h3 className={`text-xl font-semibold ${classes.textPrimary} mb-6`}>
-          📍 Ubicaciones Más Frecuentes
-        </h3>
+        <div className="flex items-center space-x-3 mb-8 px-1">
+          <div className={`w-1 h-4 rounded-full ${isDarkMode ? 'bg-blue-500' : 'bg-blue-600'}`}></div>
+          <h3 className={`text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} opacity-50`}>
+            Geolocalización de Incidentes
+          </h3>
+        </div>
+        
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className={`border-b ${classes.borderPrimary}`}>
-                <th className={`text-left py-3 px-4 ${classes.textPrimary} font-semibold`}>Ubicación</th>
-                <th className={`text-left py-3 px-4 ${classes.textPrimary} font-semibold`}>Emergencias</th>
-                <th className={`text-left py-3 px-4 ${classes.textPrimary} font-semibold`}>Porcentaje</th>
-                <th className={`text-left py-3 px-4 ${classes.textPrimary} font-semibold`}>Tendencia</th>
+              <tr className={`border-b border-white/5`}>
+                <th className={`text-left py-4 px-4 text-[10px] font-black uppercase tracking-widest ${classes.textSecondary} opacity-40`}>Zona / Sector</th>
+                <th className={`text-left py-4 px-4 text-[10px] font-black uppercase tracking-widest ${classes.textSecondary} opacity-40`}>Siniestros</th>
+                <th className={`text-left py-4 px-4 text-[10px] font-black uppercase tracking-widest ${classes.textSecondary} opacity-40`}>Alcance</th>
+                <th className={`text-left py-4 px-4 text-[10px] font-black uppercase tracking-widest ${classes.textSecondary} opacity-40`}>Tendencia Semanal</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-white/5">
               {analyticsData.locationData.map((location, index) => (
-                <tr key={index} className={`border-b border-white/5 transition-colors ${isDarkMode ? 'hover:bg-white/[0.02]' : 'hover:bg-white/40'}`}>
-                  <td className={`py-3 px-4 ${classes.textPrimary} font-medium`}>{location.location}</td>
-                  <td className={`py-3 px-4 ${classes.textSecondary}`}>{location.count}</td>
-                  <td className={`py-3 px-4 ${classes.textSecondary}`}>{location.percentage}%</td>
-                  <td className={`py-3 px-4`}>
-                    <div className="flex items-center">
-                      <div className={`w-full ${isDarkMode ? 'bg-white/5' : 'bg-slate-100'} rounded-full h-2 mr-2 overflow-hidden`}>
+                <tr key={index} className={`group transition-colors ${isDarkMode ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50/50'}`}>
+                  <td className={`py-5 px-4`}>
+                    <div className={`text-sm font-bold ${classes.textPrimary} group-hover:translate-x-1 transition-transform`}>
+                      {location.location}
+                    </div>
+                  </td>
+                  <td className={`py-5 px-4`}>
+                    <span className={`text-xs font-black ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>{location.count}</span>
+                  </td>
+                  <td className={`py-5 px-4`}>
+                    <div className="flex items-center space-x-3">
+                      <div className={`w-32 ${isDarkMode ? 'bg-white/5' : 'bg-slate-100'} rounded-full h-1.5 overflow-hidden border border-white/5`}>
                         <div
-                          className="bg-blue-600 h-2 rounded-full"
+                          className="bg-blue-500 h-full rounded-full shadow-[0_0_8px_rgba(59,130,246,0.3)] transition-all duration-1000 ease-out"
                           style={{ width: `${location.percentage}%` }}
                         ></div>
                       </div>
-                      <span className="text-green-400 text-sm">↗</span>
+                      <span className={`text-[10px] font-black ${classes.textSecondary} opacity-40`}>{location.percentage}%</span>
+                    </div>
+                  </td>
+                  <td className={`py-5 px-4`}>
+                    <div className="flex items-center space-x-2">
+                      <span className="flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
+                      </span>
+                      <span className="text-[10px] font-black text-emerald-500 uppercase tracking-tight">Estable</span>
                     </div>
                   </td>
                 </tr>
