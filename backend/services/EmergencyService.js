@@ -149,9 +149,28 @@ class EmergencyService {
       return null;
     }
   }
-
+ 
+  /**
+   * Asegura que una emergencia esté disponible en memoria, buscándola en Firestore si es necesario.
+   */
+  async _ensureEmergency(emergencyId) {
+    let emergency = this.activeEmergencies.get(emergencyId);
+    
+    if (!emergency) {
+      console.log(`🔍 Emergency ${emergencyId} not in memory, fetching from Firestore...`);
+      emergency = await FirebaseModel.getById(emergencyId);
+      
+      if (emergency && ['active', 'attending', 'pending_confirmation'].includes(emergency.status)) {
+        console.log(`✅ Recovered emergency ${emergencyId} from Firestore and added to memory map.`);
+        this.activeEmergencies.set(emergencyId, emergency);
+      }
+    }
+    
+    return emergency;
+  }
+ 
   async resolveEmergency(emergencyId, notes) {
-    const emergency = this.activeEmergencies.get(emergencyId);
+    const emergency = await this._ensureEmergency(emergencyId);
     if (!emergency) return null;
 
     emergency.status = 'resolved';
@@ -171,7 +190,7 @@ class EmergencyService {
    * Cierra automáticamente una emergencia por falta de respuesta del usuario.
    */
   async autoResolve(emergencyId) {
-    const emergency = this.activeEmergencies.get(emergencyId);
+    const emergency = await this._ensureEmergency(emergencyId);
     if (!emergency) return null;
 
     console.log(`🕒 Auto-resolviendo emergencia ${emergencyId} por tiempo de gracia excedido.`);
@@ -198,7 +217,7 @@ class EmergencyService {
   }
 
   async cancelEmergency(emergencyId, notes) {
-    const emergency = this.activeEmergencies.get(emergencyId);
+    const emergency = await this._ensureEmergency(emergencyId);
     if (!emergency) return null;
 
     emergency.status = 'cancelled';
@@ -210,7 +229,7 @@ class EmergencyService {
   }
 
   async setPendingConfirmation(emergencyId, action, notes, operator) {
-    const emergency = this.activeEmergencies.get(emergencyId);
+    const emergency = await this._ensureEmergency(emergencyId);
     if (!emergency) return null;
     
     const opName = operator || 'Sistema';
@@ -237,7 +256,7 @@ class EmergencyService {
   }
 
   async rejectFinalization(emergencyId, reason) {
-    const emergency = this.activeEmergencies.get(emergencyId);
+    const emergency = await this._ensureEmergency(emergencyId);
     if (!emergency) return null;
 
     // Revertimos el estado a 'attending' ya que la solicitud de cierre fue denegada
@@ -262,7 +281,7 @@ class EmergencyService {
   }
 
   async attendEmergency(emergencyId, operator, notes) {
-    const emergency = this.activeEmergencies.get(emergencyId);
+    const emergency = await this._ensureEmergency(emergencyId);
     if (!emergency) return null;
 
     emergency.status = 'attending';
@@ -280,7 +299,7 @@ class EmergencyService {
   }
 
   async assignOperator(emergencyId, operator, notes) {
-    const emergency = this.activeEmergencies.get(emergencyId);
+    const emergency = await this._ensureEmergency(emergencyId);
     if (!emergency) return null;
 
     emergency.assignedOperator = operator || '';
@@ -293,11 +312,8 @@ class EmergencyService {
   }
 
   async addComment(emergencyId, operator, text) {
-    let emergency = this.activeEmergencies.get(emergencyId);
-    if (!emergency) {
-      emergency = await FirebaseModel.getById(emergencyId);
-    }
-
+    const emergency = await this._ensureEmergency(emergencyId);
+ 
     if (!emergency) return null;
 
     if (!emergency.comments) emergency.comments = [];
@@ -314,11 +330,8 @@ class EmergencyService {
   }
 
   async requestReinforcements(emergencyId, source, message) {
-    let emergency = this.activeEmergencies.get(emergencyId);
-    if (!emergency) {
-      emergency = await FirebaseModel.getById(emergencyId);
-    }
-
+    const emergency = await this._ensureEmergency(emergencyId);
+ 
     if (!emergency) return null;
 
     emergency.needsReinforcements = true;
