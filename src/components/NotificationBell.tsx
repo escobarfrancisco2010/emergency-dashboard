@@ -220,7 +220,7 @@ const NotificationBell: React.FC = () => {
           </div>
 
           {/* Contenido Dinámico según Pestaña */}
-          <div className="h-[500px] overflow-y-auto custom-scrollbar">
+          <div className="max-h-[350px] overflow-y-auto custom-scrollbar bg-transparent">
             {activeTab === 'alerts' ? (
               /* LISTA DE ALERTAS */
               <div className="p-3 space-y-3">
