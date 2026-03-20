@@ -431,7 +431,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                 >
                   <td className="py-5 px-6">
                     <div className="flex items-center space-x-4">
-                      <div className={`shrink-0 flex items-center justify-center w-9 h-9 rounded-xl text-[11px] font-black border ${isDarkMode ? 'bg-white/5 border-white/10 text-white/50' : 'bg-slate-50 border-slate-200 text-slate-400 shadow-inner'}`}>
+                      <div className={`shrink-0 flex items-center justify-center w-9 h-9 rounded-full text-[11px] font-black border ${isDarkMode ? 'bg-white/5 border-white/10 text-white/50' : 'bg-slate-50 border-slate-200 text-slate-400 shadow-inner'}`}>
                         {(user.firstName || '').charAt(0)}{(user.lastName || '').charAt(0) || user.username.charAt(0).toUpperCase()}
                       </div>
                       <div className="overflow-hidden">
@@ -596,7 +596,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                 <div className="p-4 relative z-10 flex flex-col h-full">
                   {/* Header: Img + Text en la misma línea */}
                   <div className="flex items-start space-x-4 mb-5">
-                    <div className={`shrink-0 flex items-center justify-center w-12 h-12 rounded-2xl ${isDarkMode ? 'bg-white/5' : 'bg-slate-50'} text-[13px] font-black text-slate-400 border border-white/10 shadow-inner group-hover:scale-105 transition-transform duration-500`}>
+                    <div className={`shrink-0 flex items-center justify-center w-12 h-12 rounded-full ${isDarkMode ? 'bg-white/5' : 'bg-slate-50'} text-[13px] font-black text-slate-400 border border-white/10 shadow-inner group-hover:scale-105 transition-transform duration-500`}>
                       {(user.firstName || '').charAt(0)}{(user.lastName || '').charAt(0) || user.username.charAt(0).toUpperCase()}
                     </div>
 
