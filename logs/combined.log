@@ -9596,3 +9596,36 @@
 {"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-20 00:35:12"}
 {"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-20 00:35:17"}
 {"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-20 00:35:17"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-20 00:56:07"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-20 00:56:07"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-20 00:58:43"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-20 00:58:45"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-20 00:58:46"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-20 00:58:47"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-20 00:59:04"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-20 00:59:04"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-20 00:59:05"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-20 00:59:05"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-20 00:59:08"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-20 00:59:08"}
+{"level":"info","message":"🔒 Verifying dashboard connection: LCzULlwXeKRIw8nrAAAG","service":"emergency-api","timestamp":"2026-03-20 01:49:10"}
+{"level":"info","message":"✅ Dashboard connection authorized: LCzULlwXeKRIw8nrAAAG (User: admin)","service":"emergency-api","timestamp":"2026-03-20 01:49:10"}
+{"level":"info","message":"🔌 New Dashboard connected: LCzULlwXeKRIw8nrAAAG","service":"emergency-api","timestamp":"2026-03-20 01:49:10"}
+{"level":"info","message":"🔒 Verifying dashboard connection: ML9yKziUml_06CzrAAAI","service":"emergency-api","timestamp":"2026-03-20 01:54:44"}
+{"level":"info","message":"✅ Dashboard connection authorized: ML9yKziUml_06CzrAAAI (User: admin)","service":"emergency-api","timestamp":"2026-03-20 01:54:44"}
+{"level":"info","message":"🔌 New Dashboard connected: ML9yKziUml_06CzrAAAI","service":"emergency-api","timestamp":"2026-03-20 01:54:44"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-20 01:54:51"}
+{"level":"info","message":"GET /api/emergencies?page=1&limit=10&status=all&startDate=&endDate=&searchTerm=&sortBy=date&sortOrder=desc","service":"emergency-api","timestamp":"2026-03-20 01:54:53"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-20 01:54:54"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-20 01:54:55"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-20 01:56:27"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-20 01:56:27"}
+{"level":"info","message":"🔒 Verifying dashboard connection: 8P4llexJb-a8ZUqRAAAK","service":"emergency-api","timestamp":"2026-03-20 02:09:14"}
+{"level":"info","message":"✅ Dashboard connection authorized: 8P4llexJb-a8ZUqRAAAK (User: admin)","service":"emergency-api","timestamp":"2026-03-20 02:09:14"}
+{"level":"info","message":"🔌 New Dashboard connected: 8P4llexJb-a8ZUqRAAAK","service":"emergency-api","timestamp":"2026-03-20 02:09:14"}
+{"level":"info","message":"🔒 Verifying dashboard connection: xpRoKoP32Z8-NBjsAAAM","service":"emergency-api","timestamp":"2026-03-20 02:27:58"}
+{"level":"info","message":"✅ Dashboard connection authorized: xpRoKoP32Z8-NBjsAAAM (User: admin)","service":"emergency-api","timestamp":"2026-03-20 02:27:58"}
+{"level":"info","message":"🔌 New Dashboard connected: xpRoKoP32Z8-NBjsAAAM","service":"emergency-api","timestamp":"2026-03-20 02:27:58"}
+{"level":"info","message":"🔒 Verifying dashboard connection: VbOuGBrxXQwdsLVOAAAO","service":"emergency-api","timestamp":"2026-03-20 02:43:03"}
+{"level":"info","message":"✅ Dashboard connection authorized: VbOuGBrxXQwdsLVOAAAO (User: admin)","service":"emergency-api","timestamp":"2026-03-20 02:43:03"}
+{"level":"info","message":"🔌 New Dashboard connected: VbOuGBrxXQwdsLVOAAAO","service":"emergency-api","timestamp":"2026-03-20 02:43:03"}

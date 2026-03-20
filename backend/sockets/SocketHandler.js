@@ -58,7 +58,7 @@ class SocketHandler {
         ...stats
       });
     } catch (error) {
-      console.error('❌ Error enviando datos iniciales:', error);
+      logger.error('❌ Error enviando datos iniciales:', error);
     }
 
     socket.on('message', (data) => this.handleDashboardMessage(data, socket));
@@ -70,7 +70,7 @@ class SocketHandler {
     // Validar mensaje con Zod
     const validation = socketMessageSchema.safeParse(data);
     if (!validation.success) {
-      console.error('❌ Error de validación socket (dashboard):', validation.error.format());
+      logger.error('❌ Error de validación socket (dashboard):', validation.error.format());
       return socket.emit('error', { message: 'Formato de mensaje inválido', details: validation.error.format() });
     }
 
@@ -193,7 +193,7 @@ class SocketHandler {
         }
       }
     } catch (error) {
-      console.error('❌ Error procesando mensaje dashboard:', error);
+      logger.error('❌ Error procesando mensaje dashboard:', error);
     }
   }
 
@@ -317,7 +317,7 @@ class SocketHandler {
         message: data.message || '',
         emergencyId: data.emergencyId || (data.emergency ? data.emergency.id : null),
         timestamp: new Date().toISOString()
-      }).catch(err => console.error('❌ Error guardando notificación en Firebase:', err));
+      }).catch(err => logger.error('❌ Error guardando notificación en Firebase:', err));
     }
   }
 

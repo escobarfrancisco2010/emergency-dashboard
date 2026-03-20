@@ -1,4 +1,5 @@
 const FirebaseModel = require('../models/FirebaseModel');
+const logger = require('./LoggerService');
 // Emergencies are now managed primarily through Firebase Firestore
 
 class EmergencyService {
@@ -18,9 +19,8 @@ class EmergencyService {
       emergencies.forEach(emergency => {
         this.activeEmergencies.set(emergency.id, emergency);
       });
-      console.log(`🔥 Loaded ${this.activeEmergencies.size} active emergencies from Firestore`);
     } catch (error) {
-      console.error('❌ Error loading active emergencies from Firestore:', error);
+      logger.error('❌ Error loading active emergencies from Firestore:', error);
     }
   }
 
@@ -99,7 +99,7 @@ class EmergencyService {
           if (!addr.fullAddress) addr.fullAddress = geoData.display_name;
         }
       } catch (error) {
-        console.error('❌ Reverse geocoding failed, falling back to heuristics:', error);
+        logger.error('❌ Reverse geocoding failed, falling back to heuristics:', error);
       }
     }
 
@@ -145,7 +145,7 @@ class EmergencyService {
       if (!response.ok) return null;
       return await response.json();
     } catch (error) {
-      console.error('❌ Error in reverseGeocode:', error);
+      logger.error('❌ Error in reverseGeocode:', error);
       return null;
     }
   }
@@ -157,11 +157,9 @@ class EmergencyService {
     let emergency = this.activeEmergencies.get(emergencyId);
     
     if (!emergency) {
-      console.log(`🔍 Emergency ${emergencyId} not in memory, fetching from Firestore...`);
-      emergency = await FirebaseModel.getById(emergencyId);
       
       if (emergency && ['active', 'attending', 'pending_confirmation'].includes(emergency.status)) {
-        console.log(`✅ Recovered emergency ${emergencyId} from Firestore and added to memory map.`);
+        logger.info(`✅ Recovered emergency ${emergencyId} from Firestore and added to memory map.`);
         this.activeEmergencies.set(emergencyId, emergency);
       }
     }
@@ -193,7 +191,7 @@ class EmergencyService {
     const emergency = await this._ensureEmergency(emergencyId);
     if (!emergency) return null;
 
-    console.log(`🕒 Auto-resolviendo emergencia ${emergencyId} por tiempo de gracia excedido.`);
+    logger.info(`🕒 Auto-resolviendo emergencia ${emergencyId} por tiempo de gracia excedido.`);
 
     emergency.status = 'resolved';
     emergency.resolvedAt = new Date().toISOString();

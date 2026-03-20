@@ -1,4 +1,5 @@
 const emergencyService = require('./EmergencyService');
+const logger = require('./LoggerService');
 
 class ReminderService {
   constructor(socketHandler) {
@@ -9,7 +10,7 @@ class ReminderService {
   }
 
   start() {
-    console.log('💓 Reminder Service started');
+    logger.info('💓 Reminder Service started');
     // Ciclo de recordatorios (SLA pulses)
     setTimeout(() => this.runCycle(), 5000);
     // Ciclo de tiempo de gracia (Más frecuente para auto-resolución)
@@ -37,7 +38,7 @@ class ReminderService {
       const now = new Date();
       const internalStagger = 5000;
 
-      console.log(`💓 Reminder Pulse: Sending ${prioritized.length} alerts.`);
+      logger.info(`💓 Reminder Pulse: Sending ${prioritized.length} alerts.`);
 
       prioritized.forEach((emergency, index) => {
         setTimeout(() => {
@@ -63,7 +64,7 @@ class ReminderService {
 
       setTimeout(() => this.runCycle(), nextPauseMin * 60 * 1000);
     } catch (error) {
-      console.error('❌ Error in Reminder Service:', error);
+      logger.error('❌ Error in Reminder Service:', error);
       setTimeout(() => this.runCycle(), 60000);
     }
   }
@@ -89,7 +90,7 @@ class ReminderService {
         await this.checkGracePeriods(active);
       }
     } catch (error) {
-      console.error('❌ Error in Grace Period Cycle:', error);
+      logger.error('❌ Error in Grace Period Cycle:', error);
     } finally {
       // Re-programar cada 30 segundos
       setTimeout(() => this.runGracePeriodCycle(), 30000);
@@ -100,13 +101,13 @@ class ReminderService {
    * Revisa emergencias en 'pending_confirmation' y las auto-resuelve si exceden el tiempo.
    */
   async checkGracePeriods(emergencies) {
-    const gracePeriodMs = 180000; // 3 minutos (configurable)
+    const gracePeriodMs = parseInt(process.env.GRACE_PERIOD_MS) || 180000; // 3 minutos (env o 180s)
     const now = new Date();
 
     const pending = emergencies.filter(e => e.status === 'pending_confirmation');
     
     if (pending.length > 0) {
-      console.log(`⏰ Checking Grace Periods for ${pending.length} pending emergencies...`);
+      logger.info(`⏰ Checking Grace Periods for ${pending.length} pending emergencies...`);
     }
 
     for (const emergency of pending) {
@@ -115,7 +116,7 @@ class ReminderService {
       const diffMs = now - updatedAt;
 
       if (diffMs > gracePeriodMs) {
-        console.log(`⏰ Tiempo de gracia excedido para ${emergency.id} (${Math.floor(diffMs/1000)}s > 180s). Auto-resolviendo...`);
+        logger.info(`⏰ Tiempo de gracia excedido para ${emergency.id} (${Math.floor(diffMs/1000)}s > ${Math.floor(gracePeriodMs/1000)}s). Auto-resolviendo...`);
         
         try {
           const resolved = await emergencyService.autoResolve(emergency.id);
@@ -132,7 +133,7 @@ class ReminderService {
             });
           }
         } catch (err) {
-          console.error(`❌ Error en auto-resolución de ${emergency.id}:`, err);
+          logger.error(`❌ Error en auto-resolución de ${emergency.id}:`, err);
         }
       }
     }

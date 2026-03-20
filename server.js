@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -5,15 +6,15 @@ const cors = require('cors');
 const path = require('path');
 const helmet = require('helmet');
 
+const logger = require('./backend/services/LoggerService');
 const emergencyService = require('./backend/services/EmergencyService');
 const SocketHandler = require('./backend/sockets/SocketHandler');
 const ReminderService = require('./backend/services/ReminderService');
 const emergencyRoutes = require('./backend/routes/EmergencyRoutes');
 const authRoutes = require('./backend/routes/AuthRoutes');
-const userRoutes = require('./backend/routes/UserRoutes'); // Added userRoutes import
+const userRoutes = require('./backend/routes/UserRoutes');
 const analyticsRoutes = require('./backend/routes/AnalyticsRoutes');
 const authMiddleware = require('./backend/middleware/authMiddleware');
-const logger = require('./backend/services/LoggerService');
 const globalErrorHandler = require('./backend/middleware/errorMiddleware');
 const AppError = require('./backend/utils/AppError');
 
@@ -64,7 +65,6 @@ const socketHandler = new SocketHandler(io);
 const reminderService = new ReminderService(socketHandler);
 
 // HTTP Routes
-app.get('/api/auth', authRoutes); // Fixed: should be app.use
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/analytics', analyticsRoutes);
