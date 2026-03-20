@@ -215,11 +215,36 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'active': return '🚨';
-      case 'attending': return '👨‍🚒';
-      case 'resolved': return '✅';
-      case 'cancelled': return '❌';
-      default: return '❓';
+      case 'active':
+        return (
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        );
+      case 'attending':
+        return (
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+        );
+      case 'resolved':
+        return (
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+          </svg>
+        );
+      case 'cancelled':
+        return (
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        );
+      default:
+        return (
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        );
     }
   };
 
@@ -252,9 +277,9 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
           <div className={`sticky top-0 z-[1070] flex justify-between items-center pl-4 md:pl-8 pr-12 md:pr-16 py-4 md:py-6 border-b transition-all duration-300 ${isDarkMode ? 'bg-transparent border-white/10' : 'bg-white/50 border-slate-200'}`}>
             <div className="flex items-center space-x-6">
               <div className="flex flex-col text-left">
-                <h1 className={`text-xl md:text-2xl font-black tracking-tight flex items-center gap-3 ${classes.textPrimary}`}>
+                <h1 className={`text-xl md:text-2xl font-black tracking-widest flex items-center gap-3 ${classes.textPrimary}`}>
                   <div className="flex items-center gap-2 group/id">
-                    <span className="opacity-40">#</span>
+                    <span className="opacity-20 font-black">#</span>
                     <span>{emergency.id.split('_')[1]}</span>
                     <button
                       onClick={() => {
@@ -284,11 +309,11 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                         'bg-slate-500'
                       }`}></span>
                     {({
-                      'active': 'Activa',
-                      'attending': 'En Proceso',
+                      'active': 'ACTIVA',
+                      'attending': 'EN CURSO',
                       'pending_confirmation': 'PENDIENTE',
-                      'resolved': 'Resuelta',
-                      'cancelled': 'Anulada'
+                      'resolved': 'RESUELTA',
+                      'cancelled': 'ANULADA'
                     } as Record<string, string>)[emergency.status] || 'PENDIENTE'}
                   </span>
 
@@ -405,11 +430,15 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                   className="flex items-center justify-between border-b pb-3 border-slate-200/50 cursor-pointer group/header"
                   onClick={() => toggleSection('location')}
                 >
-                  <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center group ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
+                  <h3 className={`text-xs font-black uppercase tracking-widest flex items-center group ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
                     <span className={`mr-2 transition-transform duration-300 ${expandedSections.location ? 'rotate-0' : '-rotate-90'}`}>
                       <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 9l-7 7-7-7" /></svg>
                     </span>
-                    <span className="mr-2 opacity-70">📍</span> Ubicación de la Emergencia
+                    <svg className="w-4 h-4 mr-3 opacity-60 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    Geolocalización Operativa
                     <CopyButton 
                       text={`${emergency.location.latitude.toFixed(6)}, ${emergency.location.longitude.toFixed(6)}\n${typeof emergency.location.address === 'object' ? emergency.location.address?.fullAddress || emergency.location.address?.referencePoint : emergency.location.address}`} 
                       label="Copiar Ubicación" 
@@ -448,10 +477,12 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                             : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
                           }
                         />
-                        <Marker
+                         <Marker
                           position={[emergency.location.latitude, emergency.location.longitude]}
                           icon={L.divIcon({
-                            html: `<div class="w-8 h-8 rounded-full border-2 border-white ${emergency.status === 'pending_confirmation' ? 'bg-cyan-500 shadow-[0_0_10px_rgba(6,182,212,0.8)]' : 'bg-slate-950'} shadow-xl flex items-center justify-center text-xs">⚫</div>`,
+                            html: `<div class="w-8 h-8 rounded-full border-2 border-white ${emergency.status === 'pending_confirmation' ? 'bg-cyan-500 shadow-[0_0_10px_rgba(6,182,212,0.8)]' : 'bg-slate-950'} shadow-xl flex items-center justify-center text-xs">
+                              <div class="w-2.5 h-2.5 bg-white rounded-full"></div>
+                            </div>`,
                             className: 'custom-div-icon',
                             iconSize: [32, 32],
                             iconAnchor: [16, 32]
@@ -502,9 +533,11 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                     {/* Fila: Ciudad y Zona (Formato Filas) */}
                     <div className="flex flex-col gap-8">
                       <div>
-                        <span className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Jurisdicción / Ciudad</span>
+                        <span className={`text-[10px] font-black uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Jurisdicción / Ciudad</span>
                         <div className={`text-base font-bold ${classes.textPrimary} mt-1 flex items-center gap-2`}>
-                          <span>🏙️</span>
+                          <svg className="w-4 h-4 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-10V4m-5 10h.01M15 7h1m-1 4h1m-5 10v-3a1 1 0 00-1-1h-2a1 1 0 00-1 1v3M15 21v-3a1 1 0 00-1-1h-2a1 1 0 00-1 1v3" />
+                          </svg>
                           <span>
                             {typeof emergency.location.address === 'object' && emergency.location.address !== null
                               ? (emergency.location.address.city || emergency.userProfile?.city || 'Desconocida')
@@ -513,9 +546,11 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                         </div>
                       </div>
                       <div>
-                        <span className={`text-[10px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Barrio / Zona</span>
+                        <span className={`text-[10px] font-black uppercase tracking-widest ${isDarkMode ? 'text-white/50' : 'text-slate-500'}`}>Barrio / Zona</span>
                         <div className={`text-base font-bold ${classes.textPrimary} mt-1 flex items-center gap-2`}>
-                          <span>📍</span>
+                          <svg className="w-4 h-4 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                          </svg>
                           <span>
                             {typeof emergency.location.address === 'object' && emergency.location.address !== null
                               ? (emergency.location.address.neighborhood || emergency.userProfile?.neighborhood || 'N/A')
@@ -537,11 +572,14 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                   className="flex items-center justify-between border-b pb-3 border-slate-200/50 cursor-pointer group/header"
                   onClick={() => toggleSection('userProfile')}
                 >
-                  <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center group ${isDarkMode ? 'text-white/70' : classes.textPrimary}`}>
+                  <h3 className={`text-sm font-black uppercase tracking-widest flex items-center group ${isDarkMode ? 'text-white/70' : classes.textPrimary}`}>
                     <span className={`mr-2 transition-transform duration-300 ${expandedSections.userProfile ? 'rotate-0' : '-rotate-90'}`}>
                       <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 9l-7 7-7-7" /></svg>
                     </span>
-                    <span className="mr-3 opacity-60">👤</span> Registro de Identidad Operativo
+                    <svg className="w-4 h-4 mr-3 opacity-60 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    Registro de Identidad Operativo
                     <CopyButton 
                       text={`${emergency.userProfile.fullName || emergency.userProfile.name || 'N/A'}\nCI: ${emergency.userProfile.documentNumber || 'N/A'}\nTel: ${emergency.userProfile.phoneNumber || 'N/A'}`} 
                       label="Copiar Datos de Identidad" 
@@ -583,7 +621,9 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                       <div className="pb-8 border-b border-blue-900/20">
                         <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Correo Electrónico</span>
                         <span className={`text-sm font-bold ${isDarkMode ? 'text-blue-300' : classes.textPrimary} break-all flex items-center gap-2`}>
-                          <span>✉️</span>
+                          <svg className="w-4 h-4 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                          </svg>
                           <span className="truncate">{emergency.userProfile.email || 'N/A'}</span>
                         </span>
                       </div>
@@ -594,11 +634,21 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                         <div className="flex flex-col gap-2">
                           <div className={`w-full text-[10px] font-mono px-3 py-1.5 rounded-md border flex justify-between items-center ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-white text-slate-700 border-slate-300 shadow-sm'}`}>
                             <span className="opacity-60 uppercase">Estado Batería</span>
-                            <span className="font-bold text-slate-950">🔋 94%</span>
+                            <span className="font-bold flex items-center gap-2 text-slate-950">
+                              <svg className="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M21 10.5h.75a.75.75 0 01.75.75v1.5a.75.75 0 01-.75.75H21m-18 3h15a2 2 0 002-2v-6a2 2 0 00-2-2H3a2 2 0 00-2 2v6a2 2 0 002 2z" />
+                              </svg>
+                              94%
+                            </span>
                           </div>
                           <div className={`w-full text-[10px] font-mono px-3 py-1.5 rounded-md border flex justify-between items-center ${isDarkMode ? 'bg-white/5 text-slate-400 border-white/10' : 'bg-white text-slate-700 border-slate-300 shadow-sm'}`}>
                             <span className="opacity-60 uppercase">Conexión Red</span>
-                            <span className="font-bold text-slate-950">📶 4G/LTE</span>
+                            <span className="font-bold flex items-center gap-2 text-slate-950">
+                              <svg className="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.345 6.347c5.858-5.857 15.352-5.857 21.213 0" />
+                              </svg>
+                              4G/LTE
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -607,9 +657,11 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                     {/* Contacto de Auxilio - Reducir color */}
                     {(emergency.userProfile.emergencyContactName || emergency.userProfile.emergencyContactPhone) && (
                       <div className={`p-8 rounded-3xl border ${isDarkMode ? 'bg-blue-950/10 border-blue-900/40' : 'bg-slate-50 border-slate-200'} flex flex-col md:flex-row md:items-center justify-between gap-8 mt-4 shadow-sm`}>
-                        <div className="flex items-center space-x-6">
+                         <div className="flex items-center space-x-6">
                           <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl ${isDarkMode ? 'bg-blue-500/10' : 'bg-slate-100'}`}>
-                            🛡️
+                            <svg className="w-7 h-7 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                            </svg>
                           </div>
                           <div>
                             <div className={`text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Contacto de Auxilio Registrado</div>
@@ -633,11 +685,14 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                   className="flex items-center justify-between border-b pb-3 border-slate-200/50 cursor-pointer group/header"
                   onClick={() => toggleSection('medicalProfile')}
                 >
-                  <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
+                  <h3 className={`text-sm font-black uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
                     <span className={`mr-2 transition-transform duration-300 ${expandedSections.medicalProfile ? 'rotate-0' : '-rotate-90'}`}>
                       <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 9l-7 7-7-7" /></svg>
                     </span>
-                    <span className="mr-3 opacity-60">🏥</span> Historial y Perfil Médico
+                    <svg className="w-4 h-4 mr-3 opacity-60 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                    </svg>
+                    Historial y Perfil Médico
                   </h3>
                 </div>
                 
@@ -647,8 +702,8 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                       {/* Fila: Tipo de Sangre y Alergias Críticas */}
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 pb-8 border-b border-slate-200/60">
                         <div className={`p-6 rounded-2xl border ${isDarkMode ? 'bg-red-500/5 border-red-500/20' : 'bg-red-50 border-red-100'}`}>
-                          <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Tipo de Sangre</span>
-                          <span className={`text-3xl font-bold ${classes.textPrimary}`}>{emergency.medicalProfile.bloodType || 'N/A'}</span>
+                          <span className={`block text-[11px] font-black uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Tipo de Sangre</span>
+                          <span className={`text-3xl font-black ${classes.textPrimary}`}>{emergency.medicalProfile.bloodType || 'N/A'}</span>
                         </div>
                         <div className={`p-6 rounded-2xl border ${isDarkMode ? 'bg-orange-500/5 border-orange-500/20' : 'bg-orange-50 border-orange-100'}`}>
                           <span className={`block text-[11px] font-bold uppercase mb-2 ${isDarkMode ? 'text-white/50' : classes.textSecondary}`}>Alergias Críticas</span>
@@ -699,11 +754,14 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                   className="flex items-center justify-between border-b pb-3 border-slate-200/50 cursor-pointer group/header"
                   onClick={() => toggleSection('contacts')}
                 >
-                  <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
+                  <h3 className={`text-xs font-black uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
                     <span className={`mr-2 transition-transform duration-300 ${expandedSections.contacts ? 'rotate-0' : '-rotate-90'}`}>
                       <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 9l-7 7-7-7" /></svg>
                     </span>
-                    <span className="mr-2 opacity-70">📱</span> Contactos de Emergencia
+                    <svg className="w-4 h-4 mr-3 opacity-60 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                    Contactos de Emergencia
                   </h3>
                 </div>
 
@@ -715,12 +773,18 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                       {(emergency.userProfile?.emergencyContactName || emergency.userProfile?.emergencyContactPhone) && (
                         <div className={`${isDarkMode ? 'bg-blue-950/40 border-blue-800' : 'bg-slate-50 border-slate-200'} p-4 rounded-xl border`}>
                           <div className="text-base">
-                            <div className={`font-semibold ${classes.textPrimary} mb-1`}>
-                              🚨 {emergency.userProfile.emergencyContactName || 'Contacto de Emergencia'}
+                            <div className={`font-black flex items-center gap-2 ${classes.textPrimary} mb-1`}>
+                              <svg className="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                              </svg>
+                              {emergency.userProfile.emergencyContactName || 'Contacto de Emergencia'}
                             </div>
                             {emergency.userProfile.emergencyContactPhone && (
-                              <div className={`text-base ${classes.textSecondary} font-mono`}>
-                                📞 {emergency.userProfile.emergencyContactPhone}
+                              <div className={`text-base flex items-center gap-2 ${classes.textSecondary} font-mono`}>
+                                <svg className="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                                </svg>
+                                {emergency.userProfile.emergencyContactPhone}
                               </div>
                             )}
                             {!emergency.userProfile.emergencyContactPhone && (
@@ -743,10 +807,15 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                           </div>
                           {emergency.contacts
                             .filter((contact: any) => contact.phone && contact.phone.trim() !== '')
-                            .map((contact: any, index: number) => (
-                              <div key={index} className="mb-2 last:mb-0">
-                                <div className={`font-semibold ${classes.textPrimary}`}>{contact.name || 'Sin nombre'}</div>
-                                <div className={`text-base ${classes.textSecondary} font-mono`}>📞 {contact.phone}</div>
+                            .map((contact: any, idx: number) => (
+                              <div key={idx} className="mb-2 last:mb-0">
+                                <div className={`font-black ${classes.textPrimary}`}>{contact.name || 'Sin nombre'}</div>
+                                <div className={`text-base flex items-center gap-2 ${classes.textSecondary} font-mono`}>
+                                  <svg className="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                                  </svg>
+                                  {contact.phone}
+                                </div>
                                 {contact.relationship && (
                                   <div className={`text-xs ${classes.textTertiary}`}>{contact.relationship}</div>
                                 )}
@@ -772,11 +841,14 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
             {/* Notas de Cierre */}
             {emergency.resolutionNotes && (
               <div className="flex flex-col gap-4">
-                <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'} mb-4`}>
-                  <span className="mr-2 opacity-70">📝</span> Notas de Cierre
+                <h3 className={`text-xs font-black uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'} mb-4`}>
+                  <svg className="w-4 h-4 mr-3 opacity-60 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  Notas de Cierre Operativo
                 </h3>
                 <div className={`${isDarkMode ? 'bg-blue-900/10 border-blue-900/40' : 'bg-slate-50 border-slate-200'} p-5 rounded-2xl border shadow-sm`}>
-                  <p className={`text-base leading-relaxed ${classes.textPrimary}`}>{emergency.resolutionNotes}</p>
+                  <p className={`text-sm leading-relaxed ${classes.textPrimary}`}>{emergency.resolutionNotes}</p>
                 </div>
               </div>
             )}
@@ -784,11 +856,14 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
             {/* Razón de Cancelación */}
             {emergency.cancellationReason && (
               <div className="flex flex-col gap-4">
-                <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'} mb-4`}>
-                  <span className="mr-2 opacity-70">🚫</span> Razón de Cancelación
+                <h3 className={`text-xs font-black uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'} mb-4`}>
+                  <svg className="w-4 h-4 mr-3 opacity-60 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                  </svg>
+                  Razón de Anulación
                 </h3>
                 <div className={`${isDarkMode ? 'bg-red-950/10 border-red-900/30' : 'bg-red-50 border-red-100'} p-5 rounded-2xl border shadow-sm`}>
-                  <p className={`text-base leading-relaxed ${isDarkMode ? 'text-red-400' : 'text-red-900'}`}>{emergency.cancellationReason}</p>
+                  <p className={`text-sm leading-relaxed ${isDarkMode ? 'text-red-400' : 'text-red-900'}`}>{emergency.cancellationReason}</p>
                 </div>
               </div>
             )}
@@ -799,11 +874,14 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                 className="flex items-center justify-between border-b pb-3 border-slate-200/50 cursor-pointer group/header"
                 onClick={() => toggleSection('chronology')}
               >
-                <h3 className={`text-sm font-bold uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
+                <h3 className={`text-sm font-black uppercase tracking-widest flex items-center ${isDarkMode ? 'text-white/70' : 'text-slate-950'}`}>
                   <span className={`mr-2 transition-transform duration-300 ${expandedSections.chronology ? 'rotate-0' : '-rotate-90'}`}>
                     <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 9l-7 7-7-7" /></svg>
                   </span>
-                  <span className="mr-3 opacity-60">⏳</span> Cronología de la Alerta
+                  <svg className="w-4 h-4 mr-3 opacity-60 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  Cronología Técnica del Evento
                 </h3>
               </div>
 
@@ -817,15 +895,17 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                       <ChronologyItem key="activation" isLast={!emergency.attendingAt && (!emergency.comments || emergency.comments.length === 0) && !emergency.resolvedAt && !emergency.cancelledAt}>
                         <div className="flex items-start space-x-5">
                           <div className={`w-[38px] h-[38px] rounded-lg flex items-center justify-center shrink-0 border shadow-sm ${isDarkMode ? 'bg-slate-950 border-blue-900/30 text-blue-500/80' : 'bg-white border-blue-100 text-blue-500 shadow-blue-50'}`}>
-                            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
                           </div>
                           <div className="pt-1 flex-1">
                             <div className="flex justify-between items-baseline gap-4 mb-0.5">
-                              <div className={`text-[9px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/30' : 'text-slate-400'} truncate`}>Inicio de Alerta</div>
+                              <div className={`text-[9px] font-black uppercase tracking-widest ${isDarkMode ? 'text-white/30' : 'text-slate-400'} truncate`}>Inicio de Alerta</div>
                               <div className={`text-xs font-mono font-bold whitespace-nowrap shrink-0 ${isDarkMode ? 'text-white/40' : 'text-slate-400'}`}>{formatTime(emergency.activatedAt)}</div>
                             </div>
-                            <div className={`text-sm font-bold ${isDarkMode ? 'text-blue-50/90' : classes.textPrimary}`}>Alerta Activada</div>
-                            <div className={`text-[10px] opacity-40 ${isDarkMode ? 'text-blue-300' : classes.textSecondary}`}>Vía {emergency.triggerType}</div>
+                            <div className={`text-sm font-black ${isDarkMode ? 'text-blue-50/90' : classes.textPrimary}`}>Alerta Activada</div>
+                            <div className={`text-[9px] font-black uppercase tracking-widest opacity-40 ${isDarkMode ? 'text-blue-300' : classes.textSecondary}`}>Protocolo: {emergency.triggerType}</div>
                           </div>
                         </div>
                       </ChronologyItem>
@@ -837,14 +917,16 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                         <ChronologyItem key="attending" isLast={(!emergency.comments || emergency.comments.length === 0) && !emergency.resolvedAt && !emergency.cancelledAt}>
                           <div className="flex items-start space-x-5">
                             <div className={`w-[38px] h-[38px] rounded-lg flex items-center justify-center shrink-0 border shadow-sm ${isDarkMode ? 'bg-slate-950 border-blue-900/30 text-blue-500/80' : 'bg-slate-50 border-slate-200 text-slate-600 shadow-none'}`}>
-                              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                              </svg>
                             </div>
                             <div className="pt-1 flex-1">
                               <div className="flex justify-between items-baseline gap-4 mb-0.5">
-                                <div className={`text-[9px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/30' : 'text-slate-400'} truncate`}>Respuesta / Atención</div>
+                                <div className={`text-[9px] font-black uppercase tracking-widest ${isDarkMode ? 'text-white/30' : 'text-slate-400'} truncate`}>Respuesta / Atención</div>
                                 <div className={`text-xs font-mono font-bold whitespace-nowrap shrink-0 ${isDarkMode ? 'text-white/40' : 'text-slate-400'}`}>{formatTime(emergency.attendingAt)}</div>
                               </div>
-                              <div className={`text-sm font-bold ${isDarkMode ? 'text-blue-50/90' : classes.textPrimary}`}>
+                              <div className={`text-sm font-black ${isDarkMode ? 'text-blue-50/90' : classes.textPrimary}`}>
                                 En curso por {emergency.assignedOperator ? `@${emergency.assignedOperator}` : 'Operador'}
                               </div>
                             </div>
@@ -863,11 +945,13 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                           >
                             <div className="flex items-start space-x-5">
                               <div className={`w-[38px] h-[38px] rounded-lg flex items-center justify-center shrink-0 border shadow-sm ${isDarkMode ? 'bg-slate-950 border-blue-900/20 text-blue-500/30' : 'bg-slate-50 border-slate-200 text-slate-500 shadow-none'}`}>
-                                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                                </svg>
                               </div>
                               <div className="pt-1 flex-1">
                                 <div className="flex justify-between items-baseline gap-4 mb-0.5">
-                                  <div className={`text-[9px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/30' : 'text-slate-400'} truncate`}>Gestión: @{comment.operator}</div>
+                                  <div className={`text-[9px] font-black uppercase tracking-widest ${isDarkMode ? 'text-white/30' : 'text-slate-400'} truncate`}>Gestión: @{comment.operator}</div>
                                   <div className={`text-xs font-mono font-bold whitespace-nowrap shrink-0 ${isDarkMode ? 'text-white/40' : 'text-slate-400'}`}>{formatTime(comment.timestamp)}</div>
                                 </div>
                                 <div className={`mt-2 py-3 px-4 rounded-xl border font-mono text-xs break-words whitespace-pre-wrap leading-relaxed shadow-sm
@@ -908,12 +992,12 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                             </div>
                             <div className="pt-1 flex-1">
                               <div className="flex justify-between items-baseline gap-4 mb-0.5">
-                                <div className={`text-[9px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-white/30' : classes.textSecondary} truncate`}>Finalización</div>
+                                <div className={`text-[9px] font-black uppercase tracking-widest ${isDarkMode ? 'text-white/30' : classes.textSecondary} truncate`}>Finalización</div>
                                 <div className={`text-xs font-mono font-bold whitespace-nowrap shrink-0 ${isDarkMode ? 'text-white/40' : classes.textSecondary}`}>
                                   {formatTime(emergency.resolvedAt || emergency.cancelledAt || '')}
                                 </div>
                               </div>
-                              <div className={`text-sm font-bold ${emergency.resolvedAt ? (isDarkMode ? 'text-green-400' : 'text-green-700') : (isDarkMode ? 'text-red-400' : 'text-red-700')}`}>
+                              <div className={`text-sm font-black ${emergency.resolvedAt ? (isDarkMode ? 'text-green-400' : 'text-green-700') : (isDarkMode ? 'text-red-400' : 'text-red-700')}`}>
                                 {emergency.resolvedAt ? 'Emergencia Resuelta' : 'Emergencia Anulada'}
                               </div>
                               <div className={`mt-2 py-3 px-4 rounded-xl border font-mono text-[11px] break-words whitespace-pre-wrap leading-relaxed shadow-sm
