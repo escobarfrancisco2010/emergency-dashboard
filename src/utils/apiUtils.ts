@@ -9,21 +9,26 @@
  * @returns true si hay un error de autenticación, false en caso contrario
  */
 export const isAuthError = (response: Response, data?: any): boolean => {
-  // Error 401 Unauthorized
+  // 401 Unauthorized: El token NO es válido o expiró
   if (response.status === 401) return true;
 
-  // Comprobar mensaje específico en el body
+  // Comprobar mensajes de expiración o invalidez del token
   const errorMessage = (data?.error || data?.message || '').toLowerCase();
-  if (
-    errorMessage.includes('jwt expired') || 
-    errorMessage.includes('token expired') || 
-    errorMessage.includes('token inválido') ||
-    errorMessage.includes('acceso denegado') ||
-    errorMessage.includes('not authenticated')
-  ) {
+  const criticalAuthErrors = [
+    'jwt expired', 
+    'token expired', 
+    'token inválido',
+    'not authenticated',
+    'authentication error'
+  ];
+
+  if (criticalAuthErrors.some(msg => errorMessage.includes(msg))) {
     return true;
   }
 
+  // Nota: Error 403 (Forbidden) NO es un error de autenticación, 
+  // sino de permisos. No debe disparar logout automático.
+  
   return false;
 };
 

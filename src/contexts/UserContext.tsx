@@ -151,8 +151,10 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
           setCurrentUser(user);
           // console.log para debug si es necesario
           
-          // Cargar usuarios reales
-          fetchUsers().then(fetchedUsers => setUsers(fetchedUsers));
+          // Cargar usuarios solo si es admin
+          if (user.role === 'admin') {
+            fetchUsers().then(fetchedUsers => setUsers(fetchedUsers));
+          }
         } else {
           localStorage.removeItem('userSession');
           localStorage.removeItem('currentUser');
@@ -216,15 +218,17 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       setCurrentUser(mappedUser);
       setUserSession(session);
       webSocketService.setToken(token);
-      webSocketService.reconnect();
+      // webSocketService.reconnect() ya es llamado por setToken()
 
       localStorage.setItem('currentUser', JSON.stringify(mappedUser));
       localStorage.setItem('userSession', JSON.stringify(session));
       localStorage.setItem('authToken', token);
 
-      // Cargar lista de usuarios tras login exitoso
-      const fetchedUsers = await fetchUsers();
-      setUsers(fetchedUsers);
+      // Cargar lista de usuarios tras login exitoso (solo admins)
+      if (mappedUser.role === 'admin') {
+        const fetchedUsers = await fetchUsers();
+        setUsers(fetchedUsers);
+      }
       
       return true;
     } catch (error) {

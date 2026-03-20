@@ -10119,3 +10119,6 @@
 {"level":"info","message":"💓 Reminder Service started","service":"emergency-api","timestamp":"2026-03-20 16:22:12"}
 {"level":"info","message":"🚨 Emergency Dashboard Server running on port 3001","service":"emergency-api","timestamp":"2026-03-20 16:22:12"}
 {"level":"info","message":"🌐 Environment: development","service":"emergency-api","timestamp":"2026-03-20 16:22:12"}
+{"level":"info","message":"🔒 Verifying dashboard connection: idMYVelkkd1Q_wJ_AAAB","service":"emergency-api","timestamp":"2026-03-20 16:22:22"}
+{"level":"info","message":"✅ Dashboard connection authorized: idMYVelkkd1Q_wJ_AAAB (User: admin)","service":"emergency-api","timestamp":"2026-03-20 16:22:22"}
+{"level":"info","message":"🔌 New Dashboard connected: idMYVelkkd1Q_wJ_AAAB","service":"emergency-api","timestamp":"2026-03-20 16:22:22"}

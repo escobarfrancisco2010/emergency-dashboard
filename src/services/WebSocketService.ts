@@ -86,17 +86,18 @@ class WebSocketService {
           context: 'dashboard_namespace'
         });
 
-        // Detectar si el error es por token expirado o inválido
+        // Detectar si el error es por token expirado o inválido (Error de Autenticación)
         const errMsg = error.message.toLowerCase();
-        if (
+        const isAuthFailure = 
           errMsg.includes('jwt expired') || 
+          errMsg.includes('token expired') || 
           errMsg.includes('invalid token') || 
           errMsg.includes('token inválido') ||
-          errMsg.includes('acceso denegado') ||
           errMsg.includes('not authenticated') ||
-          errMsg.includes('authentication error')
-        ) {
-          console.error('🚨 WebSocketService: Error de autenticación crítico. Forzando logout...');
+          errMsg.includes('authentication error');
+
+        if (isAuthFailure) {
+          console.error('🚨 WebSocketService: Sesión inválida o expirada. Forzando logout...');
           handleGlobalLogout();
         }
 
