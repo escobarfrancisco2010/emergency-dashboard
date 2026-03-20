@@ -63,8 +63,8 @@ const OperatorActionsPanel: React.FC<OperatorActionsPanelProps> = ({
         ${isHovered ? 'opacity-100' : 'opacity-90'}
         ${isDetailsCollapsed ? 'right-2 md:right-4 left-auto' : ''}`}
       style={{
-        left: isDetailsCollapsed ? 'auto' : `calc(var(--sidebar-w, 80px) + (100vw - var(--sidebar-w, 80px) - 32vw - 380px) * 0.8)`,
-        width: '380px',
+        left: isDetailsCollapsed ? 'auto' : `calc(var(--sidebar-w, 80px) + (100vw - var(--sidebar-w, 80px) - 32vw - 440px) * 0.8)`,
+        width: '440px',
         right: isDetailsCollapsed ? '1rem' : 'auto',
         maxHeight: isVisible ? (isExpanded ? (isFocused || notes.trim() ? '600px' : '480px') : '80px') : '0px',
         overflow: 'hidden',
@@ -219,7 +219,7 @@ const OperatorActionsPanel: React.FC<OperatorActionsPanelProps> = ({
                 </button>
                 <button
                   onClick={() => onAction?.('cancel', { emergencyId: displayEmergency.id, notes: notes.trim() })}
-                  className="px-8 py-5 rounded-2xl border border-red-500/20 bg-red-500/5 text-red-500 hover:bg-red-500 hover:text-white transition-all font-black uppercase text-[10px] tracking-[0.3em] active:scale-[0.98] flex items-center justify-center gap-3"
+                  className="flex-1 px-8 py-5 rounded-2xl border border-red-500/20 bg-red-500/5 text-red-500 hover:bg-red-500 hover:text-white transition-all font-black uppercase text-[10px] tracking-[0.3em] active:scale-[0.98] flex items-center justify-center gap-3"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
