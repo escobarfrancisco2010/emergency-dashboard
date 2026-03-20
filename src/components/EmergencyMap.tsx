@@ -42,24 +42,30 @@ const createCustomIcon = (status: string, isActive: boolean = false, id: string 
   const isPending = status === 'pending_confirmation';
   const color = getColor(status);
   const twColor = getTailwindColorClass(status);
-  const size = (isActive || needsReinforcements) ? 32 : 24;
-  const pulse = (needsReinforcements || isPending) ? '' : (isActive ? 'animate-pulse' : '');
+  const isPriority = isActive || needsReinforcements;
+  const size = isPriority ? 32 : 24;
   const borderColor = '#ffffff';
+
+  // El efecto radar se activa para todos los estados para mantener consistencia visual
+  const hasRadar = true;
 
   return L.divIcon({
     html: `
-      <div class="relative flex items-center justify-center ${pulse}">
-        <div class="absolute -inset-4 rounded-full border-[2px] animate-ping opacity-40 shadow-[0_0_15px_${color}]" style="border-color: ${color}; width: ${size + 15}px; height: ${size + 15}px; left: -7.5px; top: -7.5px;"></div>
-        
-        ${needsReinforcements ? `
-          <div class="absolute -inset-4 rounded-full border-[3px] animate-ping opacity-75 shadow-[0_0_20px_${color}]" style="border-color: ${color}; width: ${size + 20}px; height: ${size + 20}px; left: -10px; top: -10px;"></div>
-          <div class="absolute -inset-2 rounded-full border-2 opacity-50 bg-${twColor}/20" style="border-color: ${color}; width: ${size + 10}px; height: ${size + 10}px; left: -5px; top: -5px;"></div>
+      <div class="relative flex items-center justify-center">
+        <!-- Efecto Radar (Ondas Concéntricas) -->
+        ${hasRadar ? `
+          <div class="absolute inset-0 rounded-full border-2 animate-radar-1 pointer-events-none" style="border-color: ${color};"></div>
+          <div class="absolute inset-0 rounded-full border-2 animate-radar-2 pointer-events-none" style="border-color: ${color};"></div>
+          <div class="absolute inset-0 rounded-full border-2 animate-radar-3 pointer-events-none" style="border-color: ${color};"></div>
         ` : ''}
-        <div class="rounded-full shadow-2xl flex items-center justify-center z-20 shadow-${twColor}/50 transition-all duration-300" 
-             style="background-color: ${color}; width: ${size}px; height: ${size}px; border: 3px solid ${borderColor};">
-             <div class="w-3 h-3 bg-white rounded-full"></div>
+        
+        <!-- Punto Central -->
+        <div class="rounded-full shadow-2xl flex items-center justify-center z-20 transition-all duration-500 transform ${isActive ? 'scale-110' : 'scale-100'}" 
+             style="background-color: ${color}; width: ${size}px; height: ${size}px; border: 3px solid ${borderColor}; box-shadow: 0 0 20px ${color}80;">
+             <div class="w-2.5 h-2.5 bg-white rounded-full opacity-90 shadow-inner"></div>
         </div>
-        ${(isActive && !needsReinforcements && !isPending) ? `<div class="absolute -top-[5px] -left-[5px] rounded-full border-2 animate-ping shadow-[0_0_10px_${color}]" style="border-color: ${color}; width: ${size + 10}px; height: ${size + 10}px;"></div>` : ''}
+
+        ${isPending ? `<div class="absolute inset-0 rounded-full border-4 border-cyan-400/30 animate-pulse scale-150"></div>` : ''}
       </div>
     `,
     className: 'custom-emergency-marker',

@@ -42,11 +42,56 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
     }, [isCollapsed]);
 
     const navItems = [
-        { id: 'live', label: 'Monitor en Vivo', icon: '📡', permission: 'dashboard.view' },
-        { id: 'analytics', label: 'Analíticas', icon: '📊', permission: 'dashboard.view' },
-        { id: 'history', label: 'Historial', icon: '📋', permission: 'dashboard.view' },
-        { id: 'users', label: 'Usuarios', icon: '👥', permission: 'users.view' },
-        { id: 'audit', label: 'Auditoría', icon: '🔍', permission: 'system.audit' },
+        { 
+            id: 'live', 
+            label: 'Monitor en Vivo', 
+            icon: (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+            ), 
+            permission: 'dashboard.view' 
+        },
+        { 
+            id: 'analytics', 
+            label: 'Analíticas', 
+            icon: (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+            ), 
+            permission: 'dashboard.view' 
+        },
+        { 
+            id: 'history', 
+            label: 'Historial', 
+            icon: (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            ), 
+            permission: 'dashboard.view' 
+        },
+        { 
+            id: 'users', 
+            label: 'Usuarios', 
+            icon: (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+            ), 
+            permission: 'users.view' 
+        },
+        { 
+            id: 'audit', 
+            label: 'Auditoría', 
+            icon: (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+            ), 
+            permission: 'system.audit' 
+        },
     ];
 
     const toggleCollapse = () => {
@@ -166,7 +211,9 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
 
                                 {/* Tooltip on hover for collapsed state */}
                                 {isCollapsed && (
-                                    <div className="hidden lg:group-hover:block absolute left-full ml-4 px-3 py-2 bg-slate-900/80 backdrop-blur-xl text-white text-sm rounded-lg shadow-xl border border-white/10 whitespace-nowrap z-[999999]">
+                                    <div className={`hidden lg:group-hover:block absolute left-full ml-4 px-4 py-2 text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-xl shadow-2xl border whitespace-nowrap z-[999999] animate-fade-in
+                                        ${isDarkMode ? 'bg-slate-900/98 border-white/10 shadow-black' : 'bg-slate-900 border-slate-800 shadow-slate-900/40'}
+                                    `}>
                                         {item.label}
                                     </div>
                                 )}
@@ -180,9 +227,11 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
                     ${isDarkMode ? 'border-white/5' : 'border-slate-200/50'}
                 `}>
                     {/* User Profile Button */}
-                    <button className="w-full flex items-center p-2 rounded-xl transition-all duration-200 hover:bg-slate-500/10">
-                        <div className="w-9 h-9 flex-shrink-0 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold text-sm shadow-inner">
-                            {currentUser?.avatar || currentUser?.firstName?.[0] || 'U'}
+                    <button className="w-full flex items-center p-2 rounded-xl transition-all duration-200 hover:bg-slate-500/10 group/profile">
+                        <div className={`w-9 h-9 flex-shrink-0 rounded-xl flex items-center justify-center transition-transform duration-300 group-hover/profile:scale-110 shadow-sm ${isDarkMode ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-900'}`}>
+                            <svg className="w-4 h-4 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
                         </div>
                         <div className={`ml-3 text-left overflow-hidden transition-all duration-300 hidden lg:block ${isCollapsed ? 'w-0 opacity-0' : 'w-full opacity-100'}`}>
                             <div className={`text-sm font-semibold truncate ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
@@ -196,36 +245,35 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
 
                     {/* Desktop/Mobile Hover Tooltip/Popup */}
                     <div className={`
-                        absolute bottom-full left-3 mb-3 w-[260px] p-4 rounded-xl shadow-2xl border z-[999999]
-                        transition-all duration-300 opacity-0 invisible group-hover:opacity-100 group-hover:visible backdrop-blur-3xl animate-fade-in
-                        ${isDarkMode ? 'bg-slate-900/60 border-white/10' : 'bg-white/80 border-slate-200'}
-                        ${isCollapsed ? 'lg:left-full lg:mb-0 lg:ml-4 lg:-bottom-2 lg:w-max lg:min-w-[200px]' : ''}
+                        absolute bottom-full left-0 right-0 mb-2 w-full p-4 rounded-2xl shadow-2xl border z-[999999]
+                        transition-all duration-300 opacity-0 invisible group-hover:opacity-100 group-hover:visible animate-fade-in
+                        ${isDarkMode ? 'bg-slate-950 border-white/10 shadow-black' : 'bg-white border-slate-200 shadow-slate-200/60'}
+                        ${isCollapsed ? 'lg:left-[72px] lg:mb-0 lg:ml-0 lg:-bottom-2 lg:w-[240px]' : ''}
                     `}>
                         {/* User Info */}
-                        <div className="flex items-center gap-3 mb-4">
-                            <div className="w-10 h-10 flex-shrink-0 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold text-lg shadow-inner">
-                                {currentUser?.avatar || currentUser?.firstName?.[0] || 'U'}
+                        <div className="flex items-center gap-3 mb-5 border-b pb-4 border-white/5">
+                            <div className={`w-10 h-10 flex-shrink-0 rounded-xl flex items-center justify-center shadow-sm ${isDarkMode ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-900'}`}>
+                                <svg className="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
                             </div>
                             <div className="overflow-hidden">
-                                <div className={`text-sm font-semibold break-words whitespace-normal ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                                <div className={`text-sm font-black truncate tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
                                     {currentUser?.firstName} {currentUser?.lastName}
                                 </div>
-                                <div className="text-xs text-blue-500 font-medium uppercase tracking-wider break-words whitespace-normal mt-0.5">
+                                <div className="text-[10px] text-blue-500 font-black uppercase tracking-[0.2em] truncate mt-0.5 opacity-80">
                                     {currentUser?.role}
                                 </div>
                             </div>
                         </div>
 
-                        {/* Connection Status */}
-                        <div className="mb-4">
-                            <div className={`text-xs mb-2 font-medium ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                                Estado del Sistema
-                            </div>
+                        {/* Connection Status - Compact */}
+                        <div className="mb-5 px-1">
                             <ConnectionStatus />
                         </div>
 
                         {/* User Actions */}
-                        <div className="space-y-2 mb-4">
+                        <div className="space-y-2">
                             <button
                                 onClick={() => {
                                     setShowPasswordModal(true);
@@ -233,21 +281,25 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
                                     setSuccess(false);
                                     setPasswords({ current: '', next: '', confirm: '' });
                                 }}
-                                className={`w-full flex items-center justify-center space-x-2 px-4 py-2 rounded-lg transition-colors border ${isDarkMode
-                                        ? 'bg-white/5 border-white/10 hover:bg-white/10 text-slate-300'
-                                        : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700'
-                                    }`}
+                                className={`w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl transition-all border ${isDarkMode
+                                        ? 'bg-white/5 border-white/5 hover:bg-white/10 text-slate-300'
+                                        : 'bg-slate-50 border-slate-100 hover:bg-slate-100 text-slate-700'
+                                    } group/btn active:scale-95`}
                             >
-                                <span className="text-lg">🔐</span>
-                                <span className="font-medium text-sm">Cambiar Contraseña</span>
+                                <svg className="w-3.5 h-3.5 opacity-50 group-hover/btn:rotate-12 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                </svg>
+                                <span className="font-black text-[9px] uppercase tracking-[0.2em]">Seguridad</span>
                             </button>
 
                             <button
                                 onClick={logout}
-                                className="w-full flex items-center justify-center space-x-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 px-4 py-2 rounded-lg transition-colors border border-red-500/20"
+                                className="w-full flex items-center justify-center space-x-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 px-4 py-2.5 rounded-xl transition-all border border-red-500/20 active:scale-95"
                             >
-                                <span className="text-xl">⏻</span>
-                                <span className="font-medium text-sm">Cerrar Sesión</span>
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                </svg>
+                                <span className="font-black text-[9px] uppercase tracking-[0.2em]">Cerrar Sesión</span>
                             </button>
                         </div>
                     </div>

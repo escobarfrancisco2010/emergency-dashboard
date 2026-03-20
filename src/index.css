@@ -109,6 +109,34 @@ code {
   animation: cluster-pulse 2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
+/* Animaciones de Radar Sofisticadas para Alertas Activas */
+@keyframes radar-ping {
+  0% {
+    transform: scale(0.5);
+    opacity: 1;
+    border-width: 3px;
+  }
+  100% {
+    transform: scale(3.5);
+    opacity: 0;
+    border-width: 1px;
+  }
+}
+
+.animate-radar-1 {
+  animation: radar-ping 3s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-radar-2 {
+  animation: radar-ping 3s cubic-bezier(0, 0, 0.2, 1) infinite;
+  animation-delay: 1s;
+}
+
+.animate-radar-3 {
+  animation: radar-ping 3s cubic-bezier(0, 0, 0.2, 1) infinite;
+  animation-delay: 2s;
+}
+
 /* Máscara de foco táctico circular para evitar el efecto "cuadrado" */
 .mask-spotlight {
   mask-image: radial-gradient(circle at 30% 50%, black 30%, transparent 85%);
