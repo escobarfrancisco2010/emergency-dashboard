@@ -550,12 +550,25 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
   };
 
   // Filtrar emergencias con ubicación válida - Memoizado para evitar recreaciones en cada render (hover)
-  const validEmergencies = useMemo(() => emergencies.filter(emergency =>
-    emergency.location?.latitude &&
-    emergency.location?.longitude &&
-    !isNaN(emergency.location.latitude) &&
-    !isNaN(emergency.location.longitude)
-  ), [emergencies]);
+  const validEmergencies = useMemo(() => {
+    const filtered = emergencies.filter(emergency =>
+      emergency.location &&
+      typeof emergency.location.latitude === 'number' &&
+      typeof emergency.location.longitude === 'number' &&
+      !isNaN(emergency.location.latitude) &&
+      !isNaN(emergency.location.longitude)
+    );
+    
+    // Log de diagnóstico si hay discrepancia (útil para depuración en desarrollo)
+    if (filtered.length !== emergencies.length) {
+      const missing = emergencies.filter(e => !filtered.includes(e));
+      console.warn(`[Map] Filtradas ${emergencies.length - filtered.length} emergencias por ubicación inválida:`, 
+        missing.map(m => ({ id: m.id, status: m.status, loc: m.location }))
+      );
+    }
+    
+    return filtered;
+  }, [emergencies]);
 
   const handleMarkerClick = (emergency: Emergency, e?: L.LeafletMouseEvent) => {
     // Detener la propagación al mapa para evitar que Leaflet cierre el spider
@@ -733,21 +746,30 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
           const popupHeight = 380;
           const popupWidth = 320;
           const padding = 20;
+          // El área derecha puede estar ocupada por paneles laterales en el dashboard
+          const safeRightMargin = rect.width < 1200 ? 50 : 250; 
+          const safeLeftMargin = 80; // Ancho del mini sidebar izquierdo
 
           let isUp = true;
           if (point.y < popupHeight + padding) isUp = false;
+          // Si al bajar se sale por abajo, volvemos a subir aunque se corte un poco arriba (prioridad visibilidad contenido)
           if (!isUp && (point.y + popupHeight + padding) > rect.height) isUp = true;
 
           let translateX = '-50%';
           let arrowLeft = '50%';
-          const safeRightMargin = 220;
 
-          if (point.x < (popupWidth / 2) + padding) {
-            translateX = '-5%';
-            arrowLeft = '5%';
+          // Ajuste horizontal dinámico
+          if (point.x < (popupWidth / 2) + safeLeftMargin) {
+            // Demasiado a la izquierda
+            const shiftPercent = Math.max(5, ((point.x - safeLeftMargin) / popupWidth) * 100);
+            translateX = `-${Math.min(40, shiftPercent)}%`;
+            arrowLeft = `${Math.min(40, shiftPercent)}%`;
           } else if (point.x > rect.width - (popupWidth / 2) - safeRightMargin) {
-            translateX = '-105%';
-            arrowLeft = '95%';
+            // Demasiado a la derecha
+            const overlap = point.x - (rect.width - safeRightMargin - (popupWidth / 2));
+            const shiftPercent = 50 + ((overlap / popupWidth) * 100);
+            translateX = `-${Math.min(95, shiftPercent)}%`;
+            arrowLeft = `${Math.min(95, shiftPercent)}%`;
           }
 
           setPosition({
