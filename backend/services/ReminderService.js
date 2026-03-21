@@ -13,8 +13,8 @@ class ReminderService {
     logger.info('💓 Reminder Service started');
     // Ciclo de recordatorios (SLA pulses)
     setTimeout(() => this.runCycle(), 5000);
-    // Ciclo de tiempo de gracia (Más frecuente para auto-resolución)
-    setTimeout(() => this.runGracePeriodCycle(), 10000);
+    // Ciclo de tiempo agotado (Más frecuente para auto-resolución)
+    setTimeout(() => this.runTimeoutCycle(), 10000);
   }
 
   async runCycle() {
@@ -81,33 +81,33 @@ class ReminderService {
   }
 
   /**
-   * Ciclo dedicado a revisar los tiempos de gracia para auto-resolución.
+   * Ciclo dedicado a revisar los tiempos agotados para auto-resolución (cierre automático).
    */
-  async runGracePeriodCycle() {
+  async runTimeoutCycle() {
     try {
       const active = emergencyService.getActiveEmergencies();
       if (active.length > 0) {
-        await this.checkGracePeriods(active);
+        await this.checkTimeouts(active);
       }
     } catch (error) {
-      logger.error('❌ Error in Grace Period Cycle:', error);
+      logger.error('❌ Error in Timeout Cycle:', error);
     } finally {
       // Re-programar cada 30 segundos
-      setTimeout(() => this.runGracePeriodCycle(), 30000);
+      setTimeout(() => this.runTimeoutCycle(), 30000);
     }
   }
 
   /**
-   * Revisa emergencias en 'pending_confirmation' y las auto-resuelve si exceden el tiempo.
+   * Revisa emergencias en 'pending_confirmation' y las auto-finaliza si el tiempo se ha agotado.
    */
-  async checkGracePeriods(emergencies) {
+  async checkTimeouts(emergencies) {
     const gracePeriodMs = parseInt(process.env.GRACE_PERIOD_MS) || 180000; // 3 minutos (env o 180s)
     const now = new Date();
 
     const pending = emergencies.filter(e => e.status === 'pending_confirmation');
     
     if (pending.length > 0) {
-      logger.info(`⏰ Checking Grace Periods for ${pending.length} pending emergencies...`);
+      logger.info(`⏰ Checking Timeouts for ${pending.length} pending emergencies...`);
     }
 
     for (const emergency of pending) {
@@ -116,7 +116,7 @@ class ReminderService {
       const diffMs = now - updatedAt;
 
       if (diffMs > gracePeriodMs) {
-        logger.info(`⏰ Tiempo de gracia excedido para ${emergency.id} (${Math.floor(diffMs/1000)}s > ${Math.floor(gracePeriodMs/1000)}s). Auto-resolviendo...`);
+        logger.info(`⏰ Tiempo agotado para la confirmación de ${emergency.id} (${Math.floor(diffMs/1000)}s > ${Math.floor(gracePeriodMs/1000)}s). Auto-finalizando...`);
         
         try {
           const resolved = await emergencyService.autoResolve(emergency.id);
@@ -128,8 +128,8 @@ class ReminderService {
             // Notificar al móvil (por si acaso sigue abierta la app)
             this.socketHandler.notifyMobile('emergency_status_update', { 
               emergencyId: resolved.id, 
-              status: 'resolved',
-              message: 'La alerta ha sido finalizada automáticamente por tiempo de gracia.'
+              status: resolved.status,
+              message: 'La alerta ha sido finalizada automáticamente por tiempo agotado.'
             });
           }
         } catch (err) {

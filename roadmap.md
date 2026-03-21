@@ -57,4 +57,4 @@ Propuesta: El cierre definitivo será una acción bidireccional para garantizar 
 
 Flujo sugerido: Cuando el operador marca la emergencia como "Resuelta" o "Cancelada", el sistema enviará una notificación push de confirmación al usuario.
 
-Ventana de tiempo (Grace Period): Se establece un margen de 20 a 30 minutos. Si el usuario no confirma el cierre ni solicita seguir con la gestión en ese lapso, el sistema realizará el cierre automático por inactividad, registrando que fue un "Cierre por Tiempo de Gracia".
+Ventana de tiempo (Tiempo Agotado): Se establece un margen de 20 a 30 minutos. Si el usuario no confirma el cierre ni solicita seguir con la gestión en ese lapso, el sistema realizará el cierre automático por inactividad, registrando que fue un "Cierre por Tiempo Agotado".

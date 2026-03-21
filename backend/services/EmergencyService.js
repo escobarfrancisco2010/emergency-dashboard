@@ -194,24 +194,43 @@ class EmergencyService {
     const emergency = await this._ensureEmergency(emergencyId);
     if (!emergency) return null;
 
-    logger.info(`🕒 Auto-resolviendo emergencia ${emergencyId} por tiempo de gracia excedido.`);
+    // Determinar si debemos cancelar o resolver basado en la acción pendiente
+    const isCancelAction = emergency.pendingAction === 'cancel';
+    const finalStatus = isCancelAction ? 'cancelled' : 'resolved';
+    const actionLabel = isCancelAction ? 'ANULACIÓN' : 'RESOLUCIÓN';
 
-    emergency.status = 'resolved';
-    emergency.resolvedAt = new Date().toISOString();
-    emergency.resolutionNotes = 'CIERRE AUTOMÁTICO: Tiempo de gracia excedido (sin respuesta del usuario).';
+    logger.info(`🕒 Auto-finalizando emergencia ${emergencyId} (${finalStatus}) por tiempo de espera agotado.`);
+
+    emergency.status = finalStatus;
+    const now = new Date().toISOString();
+    
+    const updateData = {
+      status: finalStatus,
+      updatedAt: now,
+      comments: emergency.comments || []
+    };
+
+    if (isCancelAction) {
+      emergency.cancelledAt = now;
+      emergency.cancellationReason = 'CIERRE AUTOMÁTICO: Sin respuesta del usuario a la solicitud de anulación.';
+      updateData.cancelledAt = now;
+      updateData.cancellationReason = emergency.cancellationReason;
+    } else {
+      emergency.resolvedAt = now;
+      emergency.resolutionNotes = 'CIERRE AUTOMÁTICO: Sin respuesta del usuario a la solicitud de finalización.';
+      updateData.resolvedAt = now;
+      updateData.resolutionNotes = emergency.resolutionNotes;
+    }
 
     if (!emergency.comments) emergency.comments = [];
     emergency.comments.push({
-      text: '🏁 CIERRE AUTOMÁTICO POR TIEMPO DE GRACIA EXCEDIDO.',
+      text: `🏁 CIERRE AUTOMÁTICO POR TIEMPO DE ESPERA AGOTADO (${actionLabel}).`,
       operator: 'Sistema',
-      timestamp: new Date().toISOString()
+      timestamp: now
     });
+    updateData.comments = emergency.comments;
 
-    await FirebaseModel.updateStatus(emergencyId, 'resolved', {
-      resolvedAt: emergency.resolvedAt,
-      resolutionNotes: emergency.resolutionNotes,
-      comments: emergency.comments
-    });
+    await FirebaseModel.updateStatus(emergencyId, finalStatus, updateData);
     
     this.activeEmergencies.delete(emergencyId);
     return emergency;
@@ -221,9 +240,16 @@ class EmergencyService {
     const emergency = await this._ensureEmergency(emergencyId);
     if (!emergency) return null;
 
+    const now = new Date().toISOString();
     emergency.status = 'cancelled';
-    emergency.cancelledAt = new Date().toISOString();
+    emergency.cancelledAt = now;
     emergency.cancellationReason = notes || '';
+
+    // PERSISTENCIA: Guardar cambio en Firestore para que el Dashboard vea la sincronización
+    await FirebaseModel.updateStatus(emergencyId, 'cancelled', {
+      cancelledAt: emergency.cancelledAt,
+      cancellationReason: emergency.cancellationReason
+    });
 
     this.activeEmergencies.delete(emergencyId);
     return emergency;
