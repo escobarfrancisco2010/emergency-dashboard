@@ -49,7 +49,7 @@ class SocketHandler {
     // Enviar datos iniciales
     try {
       const activeEmergencies = emergencyService.getActiveEmergencies();
-      const recentEmergencies = await emergencyService.getAllEmergencies(1, 50);
+      const recentEmergencies = await emergencyService.getAllEmergencies(1, 300);
       const stats = await emergencyService.getStats();
       
       socket.emit('message', {
@@ -81,7 +81,7 @@ class SocketHandler {
       switch (data.type) {
         case 'request_initial_data':
           const activeEmergenciesRefresh = emergencyService.getActiveEmergencies();
-          const recentEmergenciesRefresh = await emergencyService.getAllEmergencies(1, 50);
+          const recentEmergenciesRefresh = await emergencyService.getAllEmergencies(1, 300);
           const statsRefresh = await emergencyService.getStats();
           socket.emit('message', {
             type: 'dashboard_connected',

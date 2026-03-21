@@ -751,8 +751,9 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
           const safeLeftMargin = 80; // Ancho del mini sidebar izquierdo
 
           let isUp = true;
-          if (point.y < popupHeight + padding) isUp = false;
-          // Si al bajar se sale por abajo, volvemos a subir aunque se corte un poco arriba (prioridad visibilidad contenido)
+          // Si el punto está muy arriba (menos de 420px de la parte superior del contenedor), forzamos flip hacia abajo
+          if (point.y < 420) isUp = false;
+          // Si al bajar se sale por abajo, volvemos a subir (prioridad visibilidad contenido principal)
           if (!isUp && (point.y + popupHeight + padding) > rect.height) isUp = true;
 
           let translateX = '-50%';
@@ -773,8 +774,9 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
           }
 
           setPosition({
-            x: rect.left + window.scrollX + point.x,
-            y: rect.top + window.scrollY + point.y,
+            // AL SER FIXED: No debemos sumar window.scrollX/Y, ya que rect es relativo al viewport
+            x: rect.left + point.x,
+            y: rect.top + point.y,
             isFlipped: !isUp,
             translateX,
             arrowLeft
