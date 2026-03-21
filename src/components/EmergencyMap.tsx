@@ -358,9 +358,16 @@ const EmergencyTimer: React.FC<{ activatedAt: string }> = ({ activatedAt }) => {
       const now = new Date();
       const activated = new Date(activatedAt);
       const diff = Math.max(0, now.getTime() - activated.getTime());
-      const minutes = Math.floor(diff / 60000);
+      
+      const hours = Math.floor(diff / 3600000);
+      const minutes = Math.floor((diff % 3600000) / 60000);
       const seconds = Math.floor((diff % 60000) / 1000);
-      setElapsed(`${minutes}:${seconds.toString().padStart(2, '0')}`);
+      
+      let timeStr = '';
+      if (hours > 0) timeStr += `${hours}H `;
+      timeStr += `${minutes}m ${seconds}s`;
+      
+      setElapsed(timeStr);
     };
     updateTime();
     const interval = setInterval(updateTime, 1000);
@@ -711,7 +718,7 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
           const point = map.latLngToContainerPoint([emergency.location.latitude, emergency.location.longitude]);
           const rect = container.getBoundingClientRect();
 
-          const popupHeight = 310;
+          const popupHeight = 420;
           const popupWidth = 320;
           const padding = 20;
 
@@ -800,32 +807,32 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
                         {emergency.id.split('-')[0]}
                       </h4>
                     </div>
-                    <div className="flex flex-col text-[10px] font-mono opacity-60 uppercase mt-0.5">
-                      <span>{format(new Date(emergency.activatedAt), 'dd/MM/yyyy', { locale: es })}</span>
-                      <span className="font-bold text-blue-500">{format(new Date(emergency.activatedAt), 'HH:mm:ss', { locale: es })} hs</span>
+                    <div className="flex flex-col font-mono uppercase mt-1">
+                      <span className={`text-sm font-bold ${isDarkMode ? 'text-white/60' : 'text-slate-500'}`}>
+                        {format(new Date(emergency.activatedAt), 'dd/MM/yyyy', { locale: es })}
+                      </span>
+                      <span className={`text-xl font-black ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>
+                        {format(new Date(emergency.activatedAt), 'HH:mm:ss', { locale: es })} hs
+                      </span>
                     </div>
                   </div>
                 </div>
 
                 <button
                   onClick={handleCopy}
-                  className={`p-2.5 rounded-xl transition-all duration-200 flex items-center gap-2 group/copy ${
+                  className={`p-3 rounded-xl transition-all duration-200 flex items-center justify-center group/copy ${
                     isCopied 
                     ? 'bg-emerald-500/20 text-emerald-500 border-emerald-500/30' 
                     : `${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-600'} border`
                   }`}
+                  title="Copiar información"
                 >
                   {isCopied ? (
-                    <>
-                      <span className="text-[10px] font-black uppercase">¡Copiado!</span>
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>
-                    </>
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>
                   ) : (
-                    <>
-                      <svg className="w-4 h-4 transition-transform group-hover/copy:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-                      </svg>
-                    </>
+                    <svg className="w-5 h-5 transition-transform group-hover/copy:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                    </svg>
                   )}
                 </button>
               </div>
