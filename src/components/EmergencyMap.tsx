@@ -656,12 +656,14 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
     isDarkMode, 
     onManageEmergency, 
     mapRef, 
-    isTacticalMode 
+    isTacticalMode,
+    emergencies
   }: { 
     isDarkMode: boolean, 
     onManageEmergency?: (e: Emergency) => void, 
     mapRef: React.MutableRefObject<L.Map | null>,
-    isTacticalMode: boolean
+    isTacticalMode: boolean,
+    emergencies: Emergency[]
   }) => {
     const [emergency, setEmergency] = useState<Emergency | null>(null);
     const [position, setPosition] = useState<PopupPosition | null>(null);
@@ -706,6 +708,16 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
         window.removeEventListener('app:hide-hover-popup', handleHide);
       };
     }, []);
+
+    // Sincronizar con datos en vivo si la emergencia se actualiza en el store
+    useEffect(() => {
+      if (emergency) {
+        const liveEmergency = emergencies.find(e => e.id === emergency.id);
+        if (liveEmergency && liveEmergency.lastLocationUpdate !== emergency.lastLocationUpdate) {
+          setEmergency(liveEmergency);
+        }
+      }
+    }, [emergencies, emergency]);
 
     useEffect(() => {
       const map = mapRef.current;
@@ -995,7 +1007,7 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
             // cuando hay transiciones rápidas o solo un elemento.
             validEmergencies.map((emergency) => (
               <Marker
-                key={`${emergency.id}-${emergency.status}`}
+                key={`${emergency.id}-${emergency.status}-${emergency.lastLocationUpdate || emergency.timestamp}`}
                 position={[emergency.location.latitude, emergency.location.longitude]}
                 icon={createCustomIcon(emergency.status, true, emergency.id, emergency.needsReinforcements)}
                 eventHandlers={{
@@ -1080,7 +1092,7 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
             >
               {validEmergencies.map((emergency) => (
                 <Marker
-                  key={`${emergency.id}-${emergency.status}`}
+                  key={`${emergency.id}-${emergency.status}-${emergency.lastLocationUpdate || emergency.timestamp}`}
                   position={[emergency.location.latitude, emergency.location.longitude]}
                   icon={createCustomIcon(
                     emergency.status, 
@@ -1103,6 +1115,7 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
             onManageEmergency={onManageEmergency}
             mapRef={mapRef}
             isTacticalMode={isTacticalMode}
+            emergencies={emergencies}
           />
         </MapContainer>
       </div>
