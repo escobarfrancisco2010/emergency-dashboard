@@ -718,7 +718,7 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
           const point = map.latLngToContainerPoint([emergency.location.latitude, emergency.location.longitude]);
           const rect = container.getBoundingClientRect();
 
-          const popupHeight = 420;
+          const popupHeight = 380;
           const popupWidth = 320;
           const padding = 20;
 
@@ -784,9 +784,9 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
             <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
 
             {/* Contenido principal Desktop */}
-            <div className="p-5 min-w-[340px] relative z-10">
+            <div className="p-4 min-w-[340px] relative z-10">
               {/* Encabezado con ID y Botón de Copiar */}
-              <div className="flex items-start justify-between mb-4">
+              <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-500 shadow-lg ${
                     emergency.status === 'active' ? 'bg-red-500 shadow-red-500/40 animate-pulse' : 
@@ -807,14 +807,14 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
                         {emergency.id.split('-')[0]}
                       </h4>
                     </div>
-                    <div className="flex flex-col font-mono uppercase mt-1">
-                      <span className={`text-sm font-bold ${isDarkMode ? 'text-white/60' : 'text-slate-500'}`}>
-                        {format(new Date(emergency.activatedAt), 'dd/MM/yyyy', { locale: es })}
-                      </span>
-                      <span className={`text-xl font-black ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>
-                        {format(new Date(emergency.activatedAt), 'HH:mm:ss', { locale: es })} hs
-                      </span>
-                    </div>
+                      <div className="flex flex-col font-mono uppercase mt-0.5">
+                        <span className={`text-[10px] font-bold ${isDarkMode ? 'text-white/40' : 'text-slate-400'}`}>
+                          {format(new Date(emergency.activatedAt), 'dd/MM/yyyy', { locale: es })}
+                        </span>
+                        <span className={`text-lg font-black text-white`}>
+                          {format(new Date(emergency.activatedAt), 'HH:mm:ss', { locale: es })} hs
+                        </span>
+                      </div>
                   </div>
                 </div>
 
@@ -838,34 +838,34 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
               </div>
 
               {/* Información Técnica */}
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {(emergency.status === 'active' || emergency.status === 'attending') && (
-                  <div className={`p-4 rounded-2xl border ${
+                  <div className={`p-3 rounded-2xl border ${
                     isDarkMode ? 'bg-red-500/5 border-red-500/20' : 'bg-red-50 border-red-100'
                   } flex items-center justify-between relative overflow-hidden group/timer`}>
                     <div className="absolute inset-0 bg-gradient-to-r from-red-500/0 via-red-500/5 to-red-500/0 translate-x-[-100%] group-hover/timer:translate-x-[100%] transition-transform duration-1000"></div>
                     <div className="flex flex-col">
-                      <span className="text-[9px] font-black uppercase text-red-500/60 tracking-tighter">Tiempo Transcurrido</span>
-                      <span className="text-red-500 font-mono font-black text-2xl leading-none">
+                      <span className="text-[9px] font-black uppercase text-red-500/60 tracking-tighter">Tiempo</span>
+                      <span className="text-red-500 font-mono font-black text-xl leading-none">
                         <EmergencyTimer activatedAt={emergency.activatedAt} />
                       </span>
                     </div>
-                    <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center text-red-500">
-                      <svg className="w-6 h-6 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    <div className="w-8 h-8 rounded-full bg-red-500/10 flex items-center justify-center text-red-500">
+                      <svg className="w-5 h-5 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     </div>
                   </div>
                 )}
 
                 <div className={`grid grid-cols-2 gap-2`}>
-                  <div className={`p-3 rounded-2xl border ${isDarkMode ? 'bg-white/[0.03] border-white/5' : 'bg-slate-50 border-slate-200/60'}`}>
-                    <span className="block text-[8px] font-bold opacity-40 uppercase mb-1">Activación</span>
-                    <span className={`font-black text-[10px] uppercase truncate ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>
+                  <div className={`p-2 px-3 rounded-xl border ${isDarkMode ? 'bg-white/[0.03] border-white/5' : 'bg-slate-50 border-slate-200/60'}`}>
+                    <span className="block text-[8px] font-bold opacity-40 uppercase">Activación</span>
+                    <span className={`font-black text-[9px] uppercase truncate ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>
                       {emergency.triggerType}
                     </span>
                   </div>
-                  <div className={`p-3 rounded-2xl border ${isDarkMode ? 'bg-white/[0.03] border-white/5' : 'bg-slate-50 border-slate-200/60'}`}>
-                    <span className="block text-[8px] font-bold opacity-40 uppercase mb-1">Estado</span>
-                    <span className={`font-black text-[10px] uppercase truncate ${
+                  <div className={`p-2 px-3 rounded-xl border ${isDarkMode ? 'bg-white/[0.03] border-white/5' : 'bg-slate-50 border-slate-200/60'}`}>
+                    <span className="block text-[8px] font-bold opacity-40 uppercase">Estado</span>
+                    <span className={`font-black text-[9px] uppercase truncate ${
                       emergency.status === 'active' ? 'text-red-500' : 
                       emergency.status === 'attending' ? 'text-orange-500' : 
                       emergency.status === 'pending_confirmation' ? 'text-cyan-500' : 'text-emerald-500'
@@ -875,32 +875,34 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
                   </div>
                 </div>
 
-                <div className={`p-4 rounded-2xl border ${isDarkMode ? 'bg-white/[0.03] border-white/5' : 'bg-slate-50 border-slate-200/60'}`}>
-                  <div className="flex items-center gap-2 mb-2">
+                <div className={`p-3 rounded-xl border ${isDarkMode ? 'bg-white/[0.03] border-white/5' : 'bg-slate-50 border-slate-200/60'}`}>
+                  <div className="flex items-center gap-2">
                     <span className="p-1 rounded-lg bg-blue-500/10 text-blue-500">
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                     </span>
-                    <span className="text-[9px] font-black uppercase opacity-40">Ubicación Actual</span>
-                  </div>
-                  <p className={`font-bold text-xs leading-relaxed ${isDarkMode ? 'text-white/90' : 'text-slate-800'}`}>
-                    {typeof emergency.location.address === 'object' 
-                      ? (emergency.location.address.referencePoint || emergency.location.address.fullAddress || 'Calculando dirección...') 
-                      : (emergency.location.address || 'Ubicación Desconocida')}
-                  </p>
-                  <div className="flex items-center gap-3 mt-3 pt-3 border-t border-white/5 opacity-60 text-[9px] font-mono">
-                     <span className="flex items-center gap-1">🏙️ {typeof emergency.location.address === 'object' ? (emergency.location.address.city || 'Ciudad N/A') : 'Ciudad N/A'}</span>
-                     <span className="flex items-center gap-1">📍 {typeof emergency.location.address === 'object' ? (emergency.location.address.neighborhood || 'Barrio N/A') : 'Barrio N/A'}</span>
+                    <div className="flex-1 overflow-hidden">
+                      <p className={`font-bold text-xs truncate ${isDarkMode ? 'text-white/90' : 'text-slate-800'}`}>
+                        {typeof emergency.location.address === 'object' 
+                          ? (emergency.location.address.referencePoint || emergency.location.address.fullAddress || 'Calculando dirección...') 
+                          : (emergency.location.address || 'Ubicación Desconocida')}
+                      </p>
+                      <div className="flex items-center gap-2 opacity-50 text-[9px] font-mono mt-0.5">
+                         <span className="truncate">{typeof emergency.location.address === 'object' ? (emergency.location.address.city || 'Ciudad N/A') : 'Ciudad N/A'}</span>
+                         <span className="opacity-30">|</span>
+                         <span className="truncate">{typeof emergency.location.address === 'object' ? (emergency.location.address.neighborhood || 'Barrio N/A') : 'Barrio N/A'}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Botón de Acceso Principal */}
+              {/* Botón de Acceso Principal Compacto */}
               <button
                 onClick={() => {
                   setEmergency(null);
                   if (onManageEmergency) onManageEmergency(emergency);
                 }}
-                className={`mt-4 w-full group/btn relative overflow-hidden transition-all duration-300 rounded-2xl shadow-xl hover:shadow-blue-600/20 active:scale-95`}
+                className={`mt-3 w-full group/btn relative overflow-hidden transition-all duration-300 rounded-xl shadow-xl hover:shadow-blue-600/20 active:scale-95`}
               >
                 <div className={`absolute inset-0 bg-gradient-to-r from-blue-700 to-blue-500 transition-all duration-300 group-hover/btn:scale-110`}></div>
                 <div className="relative py-4 px-6 flex items-center justify-center gap-2">
