@@ -13,7 +13,8 @@ class EmergencyController {
       endDate: req.query.endDate,
       searchTerm: req.query.searchTerm,
       sortBy: req.query.sortBy,
-      sortOrder: req.query.sortOrder
+      sortOrder: req.query.sortOrder,
+      onlyWithLocation: req.query.onlyWithLocation
     };
 
     const emergencies = await emergencyService.getAllEmergencies(page, limit, filters);

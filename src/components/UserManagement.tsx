@@ -412,15 +412,14 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
         }`}>
         {/* Vista Desktop (Tabla) */}
         <div className="hidden lg:block overflow-x-auto custom-scrollbar">
-          <table className="w-full min-w-full table-fixed">
+          <table className="w-full border-collapse table-fixed">
             <thead className={`${isDarkMode ? 'bg-white/[0.02]' : 'bg-slate-50/50'}`}>
               <tr>
-                <th className={`w-1/3 text-left py-3 px-6 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Usuario</th>
-                <th className={`w-32 text-left py-3 px-6 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Rol</th>
-                <th className={`w-32 text-left py-3 px-6 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Estado</th>
-                <th className={`w-40 text-left py-3 px-6 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Acceso</th>
-                <th className={`w-36 text-left py-3 px-6 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Depto</th>
-                <th className={`w-40 text-right py-3 px-6 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Acciones</th>
+                <th className={`w-[35%] text-left py-3 px-4 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Usuario</th>
+                <th className={`w-[15%] text-left py-3 px-2 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Rol</th>
+                <th className={`w-[15%] text-left py-3 px-2 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Estado</th>
+                <th className={`w-[25%] text-left py-3 px-2 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Depto</th>
+                <th className={`w-[10%] text-right py-3 px-4 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Acciones</th>
               </tr>
             </thead>
             <tbody className={`divide-y ${isDarkMode ? 'divide-white/10' : 'divide-slate-100'}`}>
@@ -429,38 +428,50 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                   key={user.id}
                   className={`border-t transition-colors ${isDarkMode ? 'border-white/5 hover:bg-white/[0.02]' : 'border-slate-50 hover:bg-slate-50/50'}`}
                 >
-                  <td className="py-5 px-6">
-                    <div className="flex items-center space-x-4">
-                      <div className={`shrink-0 flex items-center justify-center w-9 h-9 rounded-full text-[11px] font-black border ${isDarkMode ? 'bg-white/5 border-white/10 text-white/50' : 'bg-slate-50 border-slate-200 text-slate-400 shadow-inner'}`}>
+                  <td className="py-5 px-4 overflow-hidden">
+                    <div className="flex items-center space-x-3 overflow-hidden">
+                      <div className={`shrink-0 flex items-center justify-center w-8 h-8 rounded-full text-[10px] font-black border ${isDarkMode ? 'bg-white/5 border-white/10 text-white/50' : 'bg-slate-50 border-slate-200 text-slate-400 shadow-inner'}`}>
                         {(user.firstName || '').charAt(0)}{(user.lastName || '').charAt(0) || (user.username || '').charAt(0).toUpperCase() || '?'}
                       </div>
-                      <div className="overflow-hidden">
-                        <div className={`font-black ${classes.textPrimary} text-[13px] leading-tight tracking-tight`}>
+                      <div className="overflow-hidden min-w-0 flex-1">
+                        <div 
+                          className={`font-black ${classes.textPrimary} text-[12px] leading-tight tracking-tight truncate`}
+                          title={`${user.firstName} ${user.lastName}`}
+                        >
                           {user.firstName} {user.lastName}
                         </div>
-                        <div className={`text-[10px] font-semibold ${classes.textSecondary} opacity-60 tracking-wide mt-0.5`}>
-                          {user.email}
+                        <div className="mt-0.5 space-y-0 overflow-hidden">
+                          <div 
+                            className={`text-[9.5px] font-semibold ${classes.textSecondary} opacity-60 tracking-wide truncate`}
+                            title={user.email}
+                          >
+                            {user.email}
+                          </div>
+                          {user.username && (
+                            <div className={`text-[9.5px] font-bold ${isDarkMode ? 'text-blue-400/80' : 'text-blue-600/80'} truncate`}>
+                              @{user.username}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td className="py-4 px-6">
-                    {getRoleBadge(user.role)}
+                  <td className="py-4 px-2 overflow-hidden">
+                    <div className="truncate">
+                      {getRoleBadge(user.role)}
+                    </div>
                   </td>
-                  <td className="py-4 px-6">
-                    {getStatusBadge(user.isActive)}
+                  <td className="py-4 px-2 overflow-hidden">
+                    <div className="truncate">
+                      {getStatusBadge(user.isActive)}
+                    </div>
                   </td>
-                  <td className="py-4 px-6">
-                    <span className={`text-[11px] ${classes.textSecondary}`}>
-                      {formatLastLogin(user.lastLogin)}
-                    </span>
-                  </td>
-                  <td className="py-4 px-6">
-                    <span className={`text-[11px] ${classes.textSecondary}`}>
+                  <td className="py-4 px-2 overflow-hidden">
+                    <span className={`text-[11px] ${classes.textSecondary} truncate block w-full`} title={user.department || ''}>
                       {user.department || '-'}
                     </span>
                   </td>
-                  <td className="py-4 px-6 text-right">
+                  <td className="py-4 px-4 text-right">
                     <div className="relative inline-block text-left action-menu-container">
                       <button
                         onClick={(e) => {

@@ -16,6 +16,7 @@ interface FilterOptions {
   searchTerm: string;
   sortBy: string;
   sortOrder: 'asc' | 'desc';
+  onlyWithLocation: boolean;
 }
 
 interface EmergencyStore {
@@ -68,6 +69,7 @@ export const useEmergencyStore = create<EmergencyStore>()((set: any, get: any) =
     searchTerm: '',
     sortBy: 'date',
     sortOrder: 'desc',
+    onlyWithLocation: false,
   },
   isLoading: false,
   focusedEmergencyId: null,
@@ -143,6 +145,7 @@ export const useEmergencyStore = create<EmergencyStore>()((set: any, get: any) =
         searchTerm: currentFilters.searchTerm,
         sortBy: currentFilters.sortBy,
         sortOrder: currentFilters.sortOrder,
+        onlyWithLocation: currentFilters.onlyWithLocation.toString(),
       });
 
       const token = localStorage.getItem('authToken');

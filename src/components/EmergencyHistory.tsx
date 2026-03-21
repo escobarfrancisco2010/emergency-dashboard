@@ -38,7 +38,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
   // Load emergencies when filters or page change
   useEffect(() => {
     fetchHistory();
-  }, [pagination.page, filters.status, filters.startDate, filters.endDate, filters.searchTerm, filters.sortBy, filters.sortOrder]);
+  }, [pagination.page, pagination.limit, filters.status, filters.startDate, filters.endDate, filters.searchTerm, filters.sortBy, filters.sortOrder, filters.onlyWithLocation]);
 
   const handleFilterChange = (key: string, value: string) => {
     setFilters({ [key]: value });
@@ -56,7 +56,8 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
       status: 'all',
       searchTerm: '',
       sortBy: 'date',
-      sortOrder: 'desc'
+      sortOrder: 'desc',
+      onlyWithLocation: false
     });
   };
 
@@ -277,6 +278,21 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                 } focus:outline-none focus:ring-4 focus:ring-blue-500/10 text-sm font-medium cursor-pointer`}
               />
             </div>
+
+            {/* Ubicación Válida */}
+            <div className="flex items-end pb-1 px-1">
+              <label 
+                className={`flex items-center space-x-3 cursor-pointer group p-2 rounded-2xl transition-all ${isDarkMode ? 'hover:bg-white/5' : 'hover:bg-slate-100'}`}
+                onClick={() => handleFilterChange('onlyWithLocation', (!filters.onlyWithLocation).toString())}
+              >
+                <div className={`w-10 h-5 rounded-full relative transition-colors duration-300 ${filters.onlyWithLocation ? 'bg-blue-500' : 'bg-slate-400/30'}`}>
+                  <div className={`absolute top-1 left-1 w-3 h-3 rounded-full bg-white transition-transform duration-300 ${filters.onlyWithLocation ? 'translate-x-5' : ''}`}></div>
+                </div>
+                <span className={`text-[10px] font-black uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'} group-hover:text-blue-500 transition-colors`}>
+                  Solo con ubicación
+                </span>
+              </label>
+            </div>
           </div>
 
           <div className="flex flex-col sm:flex-row justify-between items-center pt-6 border-t border-white/5 gap-4 relative z-10">
@@ -442,32 +458,78 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
 
         </div>
 
-        {/* Paginación */}
-        {pagination.totalPages > 1 && (
-          <div className="flex justify-center items-center space-x-4 mt-6">
-            <button
-              onClick={() => handlePageChange(Math.max(pagination.page - 1, 1))}
-              disabled={pagination.page === 1}
-              className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all ${isDarkMode
-                ? 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-white'
-                : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-                } disabled:opacity-20`}
-            >
-              Anterior
-            </button>
-            <span className={`text-xs font-bold ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
-              Página {pagination.page} de {pagination.totalPages}
-            </span>
-            <button
-              onClick={() => handlePageChange(Math.min(pagination.page + 1, pagination.totalPages))}
-              disabled={pagination.page === pagination.totalPages}
-              className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all ${isDarkMode
-                ? 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-white'
-                : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-                } disabled:opacity-20`}
-            >
-              Siguiente
-            </button>
+        {/* Paginación Avanzada */}
+        {pagination.totalItems > 0 && (
+          <div className={`p-6 border-t ${isDarkMode ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50/50'} flex flex-col md:flex-row items-center justify-between gap-4 mt-6 rounded-[2rem] border shadow-sm`}>
+            <div className={`flex items-center space-x-4 text-sm ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+              <div className="flex items-center space-x-2">
+                <span className="text-[10px] font-black uppercase tracking-widest">Mostrar:</span>
+                <select
+                  value={pagination.limit}
+                  onChange={(e) => setPagination({ limit: parseInt(e.target.value), page: 1 })}
+                  className={`px-2 py-1 rounded-lg backdrop-blur-md border transition-all duration-200 text-xs font-bold ${isDarkMode ? 'bg-white/5 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'} focus:outline-none`}
+                >
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+              </div>
+              <span className="text-[10px] font-bold">
+                Mostrando {((pagination.page - 1) * pagination.limit) + 1} - {Math.min(pagination.page * pagination.limit, pagination.totalItems)} de {pagination.totalItems}
+              </span>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={() => handlePageChange(pagination.page - 1)}
+                disabled={pagination.page === 1}
+                className={`p-2 rounded-xl border transition-all duration-200 ${pagination.page === 1
+                  ? 'opacity-30 cursor-not-allowed'
+                  : `hover:scale-105 active:scale-95 ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-white border-slate-200 hover:bg-slate-50'}`
+                  } ${isDarkMode ? 'text-white' : 'text-slate-900'}`}
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+              </button>
+
+              <div className="flex items-center space-x-1">
+                {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
+                  const totalPages = pagination.totalPages;
+                  let pageNum = pagination.page;
+                  
+                  if (totalPages <= 5) pageNum = i + 1;
+                  else if (pagination.page <= 3) pageNum = i + 1;
+                  else if (pagination.page >= totalPages - 2) pageNum = totalPages - 4 + i;
+                  else pageNum = pagination.page - 2 + i;
+
+                  if (pageNum < 1 || pageNum > totalPages) return null;
+
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => handlePageChange(pageNum)}
+                      className={`w-9 h-9 rounded-xl border transition-all duration-200 text-[11px] font-black ${pagination.page === pageNum
+                        ? 'bg-blue-500 border-blue-500 text-white shadow-lg shadow-blue-500/30'
+                        : `hover:scale-105 ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-white border-slate-200 hover:bg-slate-50'} ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`
+                        }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                onClick={() => handlePageChange(pagination.page + 1)}
+                disabled={pagination.page >= pagination.totalPages}
+                className={`p-2 rounded-xl border transition-all duration-200 ${pagination.page >= pagination.totalPages
+                  ? 'opacity-30 cursor-not-allowed'
+                  : `hover:scale-105 active:scale-95 ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-white border-slate-200 hover:bg-slate-50'}`
+                  } ${isDarkMode ? 'text-white' : 'text-slate-900'}`}
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+              </button>
+            </div>
           </div>
         )}
       </div>
