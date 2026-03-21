@@ -986,9 +986,13 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
 
           {/* Triángulo indicador mejorado */}
           <div
-            className={`absolute w-4 h-4 rotate-45 z-[-1] transition-all duration-300 border
+            className={`absolute w-3 h-3 rotate-45 z-[-1] transition-all duration-300
+              ${position.direction === 'up' ? 'border-r border-b' : ''}
+              ${position.direction === 'down' ? 'border-l border-t' : ''}
+              ${position.direction === 'left' ? 'border-r border-t' : ''}
+              ${position.direction === 'right' ? 'border-l border-b' : ''}
               ${isDarkMode 
-                ? 'bg-[#0f172a] border-white/10' 
+                ? 'bg-[#0f172a] border-white/20' 
                 : 'bg-white border-slate-200'
               } backdrop-blur-3xl`}
             style={{ 
