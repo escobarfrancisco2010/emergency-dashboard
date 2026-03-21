@@ -10414,3 +10414,56 @@
 {"level":"info","message":"💓 Reminder Pulse: Sending 3 alerts.","service":"emergency-api","timestamp":"2026-03-21 09:45:40"}
 {"level":"info","message":"💓 Reminder Pulse: Sending 3 alerts.","service":"emergency-api","timestamp":"2026-03-21 09:55:40"}
 {"level":"info","message":"💓 Reminder Pulse: Sending 3 alerts.","service":"emergency-api","timestamp":"2026-03-21 09:58:40"}
+{"level":"info","message":"💓 Reminder Pulse: Sending 3 alerts.","service":"emergency-api","timestamp":"2026-03-21 10:05:40"}
+{"level":"info","message":"💓 Reminder Pulse: Sending 3 alerts.","service":"emergency-api","timestamp":"2026-03-21 10:10:40"}
+{"level":"info","message":"💓 Reminder Pulse: Sending 3 alerts.","service":"emergency-api","timestamp":"2026-03-21 10:20:40"}
+{"level":"info","message":"💓 Reminder Pulse: Sending 3 alerts.","service":"emergency-api","timestamp":"2026-03-21 10:23:40"}
+{"level":"info","message":"🔥 Cargando credenciales de Firebase desde archivo local","service":"emergency-api","timestamp":"2026-03-21 10:24:28"}
+{"level":"info","message":"✅ Conectado a Firebase Firestore exitosamente","service":"emergency-api","timestamp":"2026-03-21 10:24:28"}
+{"level":"info","message":"🔌 New namespace created: /dashboard","service":"emergency-api","timestamp":"2026-03-21 10:24:29"}
+{"level":"info","message":"🔌 New namespace created: /mobile","service":"emergency-api","timestamp":"2026-03-21 10:24:29"}
+{"level":"info","message":"🚀 Finalizing backend initialization...","service":"emergency-api","timestamp":"2026-03-21 10:24:29"}
+{"level":"info","message":"💓 Reminder Service started","service":"emergency-api","timestamp":"2026-03-21 10:24:33"}
+{"level":"info","message":"🚨 Emergency Dashboard Server running on port 3001","service":"emergency-api","timestamp":"2026-03-21 10:24:33"}
+{"level":"info","message":"🌐 Environment: development","service":"emergency-api","timestamp":"2026-03-21 10:24:33"}
+{"level":"info","message":"💓 Reminder Pulse: Sending 1 alerts.","service":"emergency-api","timestamp":"2026-03-21 10:24:38"}
+{"level":"info","message":"🔥 Cargando credenciales de Firebase desde archivo local","service":"emergency-api","timestamp":"2026-03-21 10:24:37"}
+{"level":"info","message":"✅ Conectado a Firebase Firestore exitosamente","service":"emergency-api","timestamp":"2026-03-21 10:24:37"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:24:43"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:25:13"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:25:43"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:26:13"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:26:43"}
+{"level":"info","message":"🔥 Cargando credenciales de Firebase desde archivo local","service":"emergency-api","timestamp":"2026-03-21 10:26:56"}
+{"level":"info","message":"✅ Conectado a Firebase Firestore exitosamente","service":"emergency-api","timestamp":"2026-03-21 10:26:56"}
+{"level":"info","message":"🔌 New namespace created: /dashboard","service":"emergency-api","timestamp":"2026-03-21 10:26:56"}
+{"level":"info","message":"🔌 New namespace created: /mobile","service":"emergency-api","timestamp":"2026-03-21 10:26:56"}
+{"level":"info","message":"🚀 Finalizing backend initialization...","service":"emergency-api","timestamp":"2026-03-21 10:26:56"}
+{"level":"info","message":"💓 Reminder Service started","service":"emergency-api","timestamp":"2026-03-21 10:26:58"}
+{"level":"info","message":"🚨 Emergency Dashboard Server running on port 3001","service":"emergency-api","timestamp":"2026-03-21 10:26:58"}
+{"level":"info","message":"🌐 Environment: development","service":"emergency-api","timestamp":"2026-03-21 10:26:58"}
+{"level":"info","message":"💓 Reminder Pulse: Sending 1 alerts.","service":"emergency-api","timestamp":"2026-03-21 10:27:03"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:27:08"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:27:38"}
+{"level":"info","message":"🔥 Cargando credenciales de Firebase desde archivo local","service":"emergency-api","timestamp":"2026-03-21 10:27:55"}
+{"level":"info","message":"✅ Conectado a Firebase Firestore exitosamente","service":"emergency-api","timestamp":"2026-03-21 10:27:55"}
+{"level":"info","message":"🔌 New namespace created: /dashboard","service":"emergency-api","timestamp":"2026-03-21 10:27:55"}
+{"level":"info","message":"🔌 New namespace created: /mobile","service":"emergency-api","timestamp":"2026-03-21 10:27:55"}
+{"level":"info","message":"🚀 Finalizing backend initialization...","service":"emergency-api","timestamp":"2026-03-21 10:27:55"}
+{"level":"info","message":"💓 Reminder Service started","service":"emergency-api","timestamp":"2026-03-21 10:27:58"}
+{"level":"info","message":"🚨 Emergency Dashboard Server running on port 3001","service":"emergency-api","timestamp":"2026-03-21 10:27:58"}
+{"level":"info","message":"🌐 Environment: development","service":"emergency-api","timestamp":"2026-03-21 10:27:58"}
+{"level":"info","message":"💓 Reminder Pulse: Sending 1 alerts.","service":"emergency-api","timestamp":"2026-03-21 10:28:03"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:28:08"}
+{"level":"info","message":"POST /api/auth/login","service":"emergency-api","timestamp":"2026-03-21 10:28:14"}
+{"level":"info","message":"🔒 Verifying dashboard connection: 4YydLraqlb9oqKyiAAAB","service":"emergency-api","timestamp":"2026-03-21 10:28:17"}
+{"level":"info","message":"✅ Dashboard connection authorized: 4YydLraqlb9oqKyiAAAB (User: admin)","service":"emergency-api","timestamp":"2026-03-21 10:28:17"}
+{"level":"info","message":"🔌 New Dashboard connected: 4YydLraqlb9oqKyiAAAB","service":"emergency-api","timestamp":"2026-03-21 10:28:17"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-21 10:28:19"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:28:38"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:29:08"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:29:38"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:30:08"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:30:38"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:31:08"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:31:38"}

@@ -76,6 +76,7 @@ export interface Emergency {
   comments?: EmergencyComment[];
   needsReinforcements?: boolean;
   updatedAt?: string;
+  pendingAction?: 'resolve' | 'cancel';
 }
 
 export interface WebSocketMessage {

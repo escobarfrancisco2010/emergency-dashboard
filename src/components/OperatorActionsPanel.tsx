@@ -228,10 +228,34 @@ const OperatorActionsPanel: React.FC<OperatorActionsPanelProps> = ({
                 </button>
               </>
             ) : isPending ? (
-              <div className={`flex-1 text-center py-4 rounded-2xl border border-dashed ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
-                <p className={`text-[10px] font-black uppercase tracking-[0.3em] animate-pulse ${isDarkMode ? 'text-white/20' : 'text-slate-300'}`}>
-                  Esperando confirmación...
-                </p>
+              <div className="flex gap-4">
+                <button
+                  onClick={() => {
+                    const action = displayEmergency.pendingAction === 'cancel' ? 'emergency_force_cancel' : 'emergency_force_resolve';
+                    onAction?.(action, { emergencyId: displayEmergency.id, notes: notes.trim() || 'Cierre forzado' });
+                  }}
+                  className={`flex-1 px-6 py-4 rounded-2xl font-black uppercase tracking-[0.2em] transition-all active:scale-[0.98] text-[9px] border shadow-xl flex items-center justify-center gap-3
+                    ${isDarkMode 
+                      ? 'bg-amber-600/10 border-amber-500/30 text-amber-500 hover:bg-amber-600 hover:text-white' 
+                      : 'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100 shadow-amber-500/10'}`}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                  Forzar Cierre
+                </button>
+                <button
+                  onClick={() => onAction?.('emergency_reject_finalization', { emergencyId: displayEmergency.id })}
+                  className={`flex-1 px-6 py-4 rounded-2xl font-black uppercase tracking-[0.2em] transition-all active:scale-[0.98] text-[9px] border shadow-xl flex items-center justify-center gap-3
+                    ${isDarkMode 
+                      ? 'bg-blue-600/10 border-blue-500/30 text-blue-400 hover:bg-blue-600 hover:text-white' 
+                      : 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100 shadow-blue-500/10'}`}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M11 15l-3-3m0 0l3-3m-3 3h8M3 12a9 9 0 1118 0 9 9 0 0118 0z" />
+                  </svg>
+                  Re-atender
+                </button>
               </div>
             ) : null}
           </div>

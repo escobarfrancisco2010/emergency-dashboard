@@ -238,6 +238,80 @@ class SocketHandler {
           this.notifyMobile('dashboard_response', data);
           break;
         }
+
+        case 'emergency_force_resolve': {
+          const forceResolved = await emergencyService.resolveEmergency(data.emergencyId, data.notes || 'Cierre forzado por el operador.');
+          if (forceResolved) {
+            // Auditoría
+            await AuditModel.create({
+              userId: socket.user?.id || 'unknown',
+              username: socket.user?.username || 'Operador',
+              action: 'emergency_force_resolve',
+              resource: 'emergencies',
+              details: `Resolución forzada para emergencia ${data.emergencyId}`,
+              success: true,
+              ipAddress
+            });
+
+            this.notifyDashboard('emergency_resolved', { emergency: forceResolved });
+            this.notifyMobile('emergency_status_update', { 
+              emergencyId: data.emergencyId, 
+              status: 'resolved',
+              message: 'Su alerta ha sido finalizada por el centro de comando.'
+            });
+          }
+          break;
+        }
+
+        case 'emergency_force_cancel': {
+          const forceCancelled = await emergencyService.cancelEmergency(data.emergencyId, data.notes || 'Anulación forzada por el operador.');
+          if (forceCancelled) {
+             // Auditoría
+             await AuditModel.create({
+              userId: socket.user?.id || 'unknown',
+              username: socket.user?.username || 'Operador',
+              action: 'emergency_force_cancel',
+              resource: 'emergencies',
+              details: `Anulación forzada para emergencia ${data.emergencyId}`,
+              success: true,
+              ipAddress
+            });
+
+            this.notifyDashboard('emergency_cancelled', { emergency: forceCancelled });
+            this.notifyMobile('emergency_status_update', { 
+              emergencyId: data.emergencyId, 
+              status: 'cancelled',
+              message: 'Su alerta ha sido anulada por el centro de comando.'
+            });
+          }
+          break;
+        }
+
+        case 'emergency_reject_finalization': {
+          const rejectedReq = await emergencyService.rejectFinalization(data.emergencyId, 'Cancelado por el operador (Re-atención)');
+          if (rejectedReq) {
+             // Auditoría
+             await AuditModel.create({
+              userId: socket.user?.id || 'unknown',
+              username: socket.user?.username || 'Operador',
+              action: 'emergency_cancel_closure_request',
+              resource: 'emergencies',
+              details: `Solicitud de cierre cancelada por operador para ${data.emergencyId}`,
+              success: true,
+              ipAddress
+            });
+
+            this.notifyDashboard('comment_added', { emergency: rejectedReq });
+            this.notifyDashboard('emergency_attended', { emergency: rejectedReq });
+            
+            this.notifyMobile('emergency_status_update', { 
+              emergencyId: data.emergencyId, 
+              status: 'attending',
+              message: 'El operador ha cancelado la solicitud de cierre. La alerta continúa activa.'
+            });
+          }
+          break;
+        }
       }
     } catch (error) {
       logger.error('❌ Error procesando mensaje dashboard:', error);

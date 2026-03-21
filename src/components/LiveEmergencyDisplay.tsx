@@ -438,17 +438,23 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
       const actionLabels: Record<string, string> = { 
         'attend': 'Atendiendo', 
         'resolve': 'Resuelto', 
-        'resolve_pending': 'Cierre Solicitado', // Nuevo label
+        'resolve_pending': 'Cierre Solicitado',
         'cancel': 'Cancelado', 
-        'dashboard_response': 'Mensaje Enviado' 
+        'dashboard_response': 'Mensaje Enviado',
+        'emergency_force_resolve': 'Cierre Forzado',
+        'emergency_force_cancel': 'Anulación Forzada',
+        'emergency_reject_finalization': 'Re-atención Iniciada'
       };
       
       const statusLabels: Record<string, string> = { 
         'attend': 'EN PROCESO', 
         'resolve': 'FINALIZADO', 
-        'resolve_pending': 'ESPERANDO USUARIO', // Nuevo label
+        'resolve_pending': 'ESPERANDO USUARIO',
         'cancel': 'ANULADO', 
-        'dashboard_response': data.status || 'INFORMADO' 
+        'dashboard_response': data.status || 'INFORMADO',
+        'emergency_force_resolve': 'FINALIZADO (FORZADO)',
+        'emergency_force_cancel': 'ANULADO (FORZADO)',
+        'emergency_reject_finalization': 'RE-ATENDIENDO'
       };
       
       const types: Record<string, 'success' | 'attending' | 'error' | 'info' | 'resolved' | 'cancelled'> = { 
@@ -456,7 +462,10 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
         'resolve': 'success', 
         'resolve_pending': 'info', 
         'cancel': 'info', 
-        'dashboard_response': 'success' 
+        'dashboard_response': 'success',
+        'emergency_force_resolve': 'success',
+        'emergency_force_cancel': 'info',
+        'emergency_reject_finalization': 'attending'
       };
 
       const emergencyObj = emergencies.find((e: Emergency) => e.id === data.emergencyId);
