@@ -141,6 +141,16 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
     return format(date, 'dd/MM/yyyy', { locale: es });
   };
 
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && (!auditStats || newPage <= Math.ceil(auditStats.total / filters.limit))) {
+      setFilters(prev => ({ ...prev, page: newPage }));
+    }
+  };
+
+  const handleLimitChange = (newLimit: number) => {
+    setFilters(prev => ({ ...prev, limit: newLimit, page: 1 }));
+  };
+
   const clearFilters = () => {
     setFilters({
       userId: '',
@@ -291,7 +301,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
             </label>
             <select
               value={filters.userId}
-              onChange={(e) => setFilters(prev => ({ ...prev, userId: e.target.value }))}
+              onChange={(e) => setFilters(prev => ({ ...prev, userId: e.target.value, page: 1 }))}
               className={`w-full px-3 py-2 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10 focus:bg-white/10' : 'bg-white/60 border-slate-200 text-slate-900 hover:bg-white/80'} focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
             >
               <option value="">Todos</option>
@@ -309,7 +319,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
             </label>
             <select
               value={filters.action}
-              onChange={(e) => setFilters(prev => ({ ...prev, action: e.target.value }))}
+              onChange={(e) => setFilters(prev => ({ ...prev, action: e.target.value, page: 1 }))}
               className={`w-full px-3 py-2 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10 focus:bg-white/10' : 'bg-white/60 border-slate-200 text-slate-900 hover:bg-white/80'} focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
             >
               <option value="">Todas</option>
@@ -327,7 +337,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
             </label>
             <select
               value={filters.resource}
-              onChange={(e) => setFilters(prev => ({ ...prev, resource: e.target.value }))}
+              onChange={(e) => setFilters(prev => ({ ...prev, resource: e.target.value, page: 1 }))}
               className={`w-full px-3 py-2 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10 focus:bg-white/10' : 'bg-white/60 border-slate-200 text-slate-900 hover:bg-white/80'} focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
             >
               <option value="">Todos</option>
@@ -345,7 +355,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
             </label>
             <select
               value={filters.success}
-              onChange={(e) => setFilters(prev => ({ ...prev, success: e.target.value }))}
+              onChange={(e) => setFilters(prev => ({ ...prev, success: e.target.value, page: 1 }))}
               className={`w-full px-3 py-2 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10 focus:bg-white/10' : 'bg-white/60 border-slate-200 text-slate-900 hover:bg-white/80'} focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
             >
               <option value="all">Todos</option>
@@ -361,7 +371,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
             <input
               type="date"
               value={filters.dateFrom}
-              onChange={(e) => setFilters(prev => ({ ...prev, dateFrom: e.target.value }))}
+              onChange={(e) => setFilters(prev => ({ ...prev, dateFrom: e.target.value, page: 1 }))}
               className={`w-full px-3 py-2 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10' : 'bg-white/60 border-slate-200 text-slate-900 hover:bg-white/80'} focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
             />
           </div>
@@ -373,7 +383,7 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
             <input
               type="date"
               value={filters.dateTo}
-              onChange={(e) => setFilters(prev => ({ ...prev, dateTo: e.target.value }))}
+              onChange={(e) => setFilters(prev => ({ ...prev, dateTo: e.target.value, page: 1 }))}
               className={`w-full px-3 py-2 rounded-xl backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white hover:bg-white/10' : 'bg-white/60 border-slate-200 text-slate-900 hover:bg-white/80'} focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
             />
           </div>
@@ -487,6 +497,80 @@ const AuditLogs: React.FC<AuditLogsProps> = ({ onBack }) => {
             </div>
           )}
         </div>
+
+        {/* Paginación */}
+        {auditStats && auditStats.total > 0 && !isLoading && (
+          <div className={`p-6 border-t ${isDarkMode ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50/50'} flex flex-col md:flex-row items-center justify-between gap-4`}>
+            <div className={`flex items-center space-x-4 text-sm ${classes.textSecondary}`}>
+              <div className="flex items-center space-x-2">
+                <span>Mostrar:</span>
+                <select
+                  value={filters.limit}
+                  onChange={(e) => handleLimitChange(parseInt(e.target.value))}
+                  className={`px-2 py-1 rounded-lg backdrop-blur-md border transition-all duration-200 ${isDarkMode ? 'bg-white/5 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'} focus:outline-none`}
+                >
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+              </div>
+              <span>
+                Mostrando {((filters.page - 1) * filters.limit) + 1} - {Math.min(filters.page * filters.limit, auditStats.total)} de {auditStats.total}
+              </span>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={() => handlePageChange(filters.page - 1)}
+                disabled={filters.page === 1}
+                className={`p-2 rounded-xl border transition-all duration-200 ${filters.page === 1
+                  ? 'opacity-30 cursor-not-allowed'
+                  : `hover:scale-105 active:scale-95 ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-white border-slate-200 hover:bg-slate-50'}`
+                  } ${classes.textPrimary}`}
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+              </button>
+
+              <div className="flex items-center space-x-1">
+                {[...Array(Math.min(5, Math.ceil(auditStats.total / filters.limit)))].map((_, i) => {
+                  const totalPages = Math.ceil(auditStats.total / filters.limit);
+                  let pageNum = filters.page;
+                  
+                  // Lógica simple para mostrar páginas cercanas
+                  if (filters.page <= 3) pageNum = i + 1;
+                  else if (filters.page >= totalPages - 2) pageNum = totalPages - 4 + i;
+                  else pageNum = filters.page - 2 + i;
+
+                  if (pageNum < 1 || pageNum > totalPages) return null;
+
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => handlePageChange(pageNum)}
+                      className={`w-10 h-10 rounded-xl border transition-all duration-200 font-medium ${filters.page === pageNum
+                        ? 'bg-blue-500 border-blue-500 text-white shadow-lg shadow-blue-500/30'
+                        : `hover:scale-105 ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-white border-slate-200 hover:bg-slate-50'} ${classes.textPrimary}`
+                        }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                onClick={() => handlePageChange(filters.page + 1)}
+                disabled={filters.page >= Math.ceil(auditStats.total / filters.limit)}
+                className={`p-2 rounded-xl border transition-all duration-200 ${filters.page >= Math.ceil(auditStats.total / filters.limit)
+                  ? 'opacity-30 cursor-not-allowed'
+                  : `hover:scale-105 active:scale-95 ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-white border-slate-200 hover:bg-slate-50'}`
+                  } ${classes.textPrimary}`}
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
