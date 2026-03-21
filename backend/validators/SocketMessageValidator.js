@@ -94,6 +94,25 @@ const socketMessageSchema = z.discriminatedUnion('type', [
     text: z.string(),
     operator: z.string().optional(),
     timestamp: z.string().optional(),
+  }).passthrough(),
+
+  // Acciones forzadas y rechazos desde el dashboard
+  z.object({
+    type: z.literal('emergency_force_resolve'),
+    emergencyId: z.string(),
+    notes: z.string().optional(),
+  }).passthrough(),
+
+  z.object({
+    type: z.literal('emergency_force_cancel'),
+    emergencyId: z.string(),
+    notes: z.string().optional(),
+  }).passthrough(),
+
+  z.object({
+    type: z.literal('emergency_reject_finalization'),
+    emergencyId: z.string(),
+    notes: z.string().optional(),
   }).passthrough()
 ]);
 
