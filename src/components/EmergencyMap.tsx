@@ -660,9 +660,11 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
   interface PopupPosition {
     x: number;
     y: number;
-    isFlipped: boolean;
+    direction: 'up' | 'down' | 'left' | 'right';
     translateX: string;
+    translateY: string;
     arrowLeft: string;
+    arrowTop: string;
   }
 
   const HoverPopupManager = ({ 
@@ -743,43 +745,76 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
           const point = map.latLngToContainerPoint([emergency.location.latitude, emergency.location.longitude]);
           const rect = container.getBoundingClientRect();
 
-          const popupHeight = 380;
+          const popupHeight = 400; // Un poco más alto para seguridad
           const popupWidth = 320;
           const padding = 20;
-          // El área derecha puede estar ocupada por paneles laterales en el dashboard
           const safeRightMargin = rect.width < 1200 ? 50 : 250; 
-          const safeLeftMargin = 80; // Ancho del mini sidebar izquierdo
+          const safeLeftMargin = 80;
 
-          let isUp = true;
-          // Si el punto está muy arriba (menos de 420px de la parte superior del contenedor), forzamos flip hacia abajo
-          if (point.y < 420) isUp = false;
-          // Si al bajar se sale por abajo, volvemos a subir (prioridad visibilidad contenido principal)
-          if (!isUp && (point.y + popupHeight + padding) > rect.height) isUp = true;
+          const viewportY = rect.top + point.y;
+          const viewportX = rect.left + point.x;
 
+          let direction: 'up' | 'down' | 'left' | 'right' = 'up';
           let translateX = '-50%';
+          let translateY = 'calc(-100% - 25px)';
           let arrowLeft = '50%';
+          let arrowTop = '100%';
 
-          // Ajuste horizontal dinámico
-          if (point.x < (popupWidth / 2) + safeLeftMargin) {
-            // Demasiado a la izquierda
-            const shiftPercent = Math.max(5, ((point.x - safeLeftMargin) / popupWidth) * 100);
-            translateX = `-${Math.min(40, shiftPercent)}%`;
-            arrowLeft = `${Math.min(40, shiftPercent)}%`;
-          } else if (point.x > rect.width - (popupWidth / 2) - safeRightMargin) {
-            // Demasiado a la derecha
-            const overlap = point.x - (rect.width - safeRightMargin - (popupWidth / 2));
-            const shiftPercent = 50 + ((overlap / popupWidth) * 100);
-            translateX = `-${Math.min(95, shiftPercent)}%`;
-            arrowLeft = `${Math.min(95, shiftPercent)}%`;
+          // 1. Prioridad Vertical: Intentar Arriba
+          const fitsUp = viewportY > popupHeight + padding;
+          const fitsDown = (viewportY + popupHeight + padding) < window.innerHeight;
+
+          if (!fitsUp && fitsDown) {
+            direction = 'down';
+            translateY = '25px';
+            arrowTop = '-8px';
+          } else if (!fitsUp && !fitsDown) {
+            // No cabe ni arriba ni abajo -> Intentar Lados
+            const fitsRight = (viewportX + popupWidth + padding) < (window.innerWidth - safeRightMargin);
+            const fitsLeft = (viewportX - popupWidth - padding) > safeLeftMargin;
+
+            if (fitsRight) {
+              direction = 'right';
+              translateX = '25px';
+              translateY = '-50%';
+              arrowLeft = '-8px';
+              arrowTop = '50%';
+            } else if (fitsLeft) {
+              direction = 'left';
+              translateX = 'calc(-100% - 25px)';
+              translateY = '-50%';
+              arrowLeft = '100%';
+              arrowTop = '50%';
+            } else {
+              // Si no cabe en ningún lado (pantalla muy pequeña), forzar abajo con scroll interno si fuera necesario
+              direction = 'down';
+              translateY = '25px';
+              arrowTop = '-8px';
+            }
+          }
+
+          // Ajuste horizontal solo para up/down
+          if (direction === 'up' || direction === 'down') {
+            if (point.x < (popupWidth / 2) + safeLeftMargin) {
+              const shiftPercent = Math.max(5, ((point.x - safeLeftMargin) / popupWidth) * 100);
+              translateX = `-${Math.min(40, shiftPercent)}%`;
+              arrowLeft = `${Math.min(40, shiftPercent)}%`;
+            } else if (point.x > rect.width - (popupWidth / 2) - safeRightMargin) {
+              const overlap = point.x - (rect.width - safeRightMargin - (popupWidth / 2));
+              const shiftPercent = 50 + ((overlap / popupWidth) * 100);
+              translateX = `-${Math.min(95, shiftPercent)}%`;
+              arrowLeft = `${Math.min(95, shiftPercent)}%`;
+            }
           }
 
           setPosition({
-            // AL SER FIXED: No debemos sumar window.scrollX/Y, ya que rect es relativo al viewport
-            x: rect.left + point.x,
-            y: rect.top + point.y,
-            isFlipped: !isUp,
+            x: viewportX,
+            y: viewportY,
+            direction,
             translateX,
-            arrowLeft
+            translateY,
+            arrowLeft,
+            arrowTop
           });
         } catch (e) {
           console.debug('Error updating popup position:', e);
@@ -801,7 +836,7 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
         style={{
           left: position.x,
           top: position.y,
-          transform: position.isFlipped ? `translate(${position.translateX}, 25px)` : `translate(${position.translateX}, calc(-100% - 25px))`
+          transform: `translate(${position.translateX}, ${position.translateY})`
         }}
         onMouseEnter={() => {
           if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
@@ -951,13 +986,16 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
 
           {/* Triángulo indicador mejorado */}
           <div
-            className={`absolute w-5 h-5 transform -translate-x-1/2 rotate-45 z-[-1] transition-all duration-300
-              ${position.isFlipped ? '-top-2.5 border-t border-l' : '-bottom-2.5 border-b border-r'} 
+            className={`absolute w-4 h-4 rotate-45 z-[-1] transition-all duration-300 border
               ${isDarkMode 
-                ? 'bg-[#0f172a]/60 border-white/10 shadow-2xl' 
-                : 'bg-white/70 border-white shadow-xl'
+                ? 'bg-[#0f172a] border-white/10' 
+                : 'bg-white border-slate-200'
               } backdrop-blur-3xl`}
-            style={{ left: position.arrowLeft }}
+            style={{ 
+              left: position.arrowLeft, 
+              top: position.arrowTop,
+              transform: 'translate(-50%, -50%)'
+            }}
           ></div>
         </div>
       </div>,
