@@ -10467,3 +10467,15 @@
 {"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:30:38"}
 {"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:31:08"}
 {"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:31:38"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:32:08"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:32:38"}
+{"level":"info","message":"💓 Reminder Pulse: Sending 1 alerts.","service":"emergency-api","timestamp":"2026-03-21 10:33:03"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-21 10:33:04"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-21 10:33:04"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:33:08"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-21 10:33:26"}
+{"level":"info","message":"🔒 Verifying dashboard connection: TUH8IhjyoFlnDy19AAAH","service":"emergency-api","timestamp":"2026-03-21 10:33:26"}
+{"level":"info","message":"✅ Dashboard connection authorized: TUH8IhjyoFlnDy19AAAH (User: admin)","service":"emergency-api","timestamp":"2026-03-21 10:33:26"}
+{"level":"info","message":"🔌 New Dashboard connected: TUH8IhjyoFlnDy19AAAH","service":"emergency-api","timestamp":"2026-03-21 10:33:26"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-21 10:33:28"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-21 10:33:38"}

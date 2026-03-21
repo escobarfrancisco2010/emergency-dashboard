@@ -191,7 +191,7 @@ const OperatorActionsPanel: React.FC<OperatorActionsPanelProps> = ({
           </div>
 
           {/* Botones de Acción (Footer) */}
-          <div className={`flex gap-4 overflow-hidden transition-all duration-500 ${(isActive || (isAttending && (isFocused || notes.trim()))) ? `max-h-24 pt-6 border-t ${isDarkMode ? 'border-white/5' : 'border-slate-100'} opacity-100` : 'max-h-0 pt-0 border-t-0 opacity-0'}`}>
+          <div className={`flex gap-4 overflow-hidden transition-all duration-500 ${(isActive || isPending || (isAttending && (isFocused || notes.trim()))) ? `max-h-24 pt-6 border-t ${isDarkMode ? 'border-white/5' : 'border-slate-100'} opacity-100` : 'max-h-0 pt-0 border-t-0 opacity-0'}`}>
             {isActive ? (
               <button
                 onClick={() => onAction?.('attend', { emergencyId: displayEmergency.id, notes: 'Gestión iniciada' })}
