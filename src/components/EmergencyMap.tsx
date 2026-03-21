@@ -812,7 +812,7 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
                           {format(new Date(emergency.activatedAt), 'dd/MM/yyyy', { locale: es })}
                         </span>
                         <span className={`text-lg font-black text-white`}>
-                          {format(new Date(emergency.activatedAt), 'HH:mm:ss', { locale: es })} hs
+                          {format(new Date(emergency.activatedAt), 'HH:mm:ss', { locale: es })}
                         </span>
                       </div>
                   </div>
