@@ -6,6 +6,8 @@ import { Emergency } from '../types';
 import { useTheme } from '../contexts/ThemeContext';
 import { getThemeClasses } from '../utils/themeUtils';
 import MarkerClusterGroup from 'react-leaflet-cluster';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 // Fix para los iconos de Leaflet en React
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -656,7 +658,28 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
   }) => {
     const [emergency, setEmergency] = useState<Emergency | null>(null);
     const [position, setPosition] = useState<PopupPosition | null>(null);
+    const [isCopied, setIsCopied] = useState(false);
     const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+    const handleCopy = (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!emergency) return;
+
+      const address = typeof emergency.location.address === 'object'
+        ? (emergency.location.address.fullAddress || emergency.location.address.referencePoint || 'N/A')
+        : (emergency.location.address || 'N/A');
+
+      const text = `🚨 EMERGENCIA: ${emergency.id.split('-')[0].toUpperCase()}
+Estado: ${emergency.status.toUpperCase()}
+Activación: ${emergency.triggerType.toUpperCase()}
+Fecha: ${format(new Date(emergency.activatedAt), 'dd/MM/yyyy HH:mm:ss', { locale: es })}
+Ubicación: ${address}
+Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.location.longitude}`;
+
+      navigator.clipboard.writeText(text);
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
+    };
 
     useEffect(() => {
       const handleShow = (e: any) => {
@@ -745,101 +768,150 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
         }}
       >
         <div className="relative group">
-          <div className={`rounded-full sm:rounded-2xl ${isDarkMode ? 'bg-slate-900 border-white/10' : 'bg-white border-slate-200'} backdrop-blur-2xl border shadow-2xl relative overflow-hidden shadow-black/20`}>
-            {/* Ghost Glass Overlay Pattern */}
-            <div className={`absolute inset-0 opacity-[0.05] pointer-events-none technical-mesh ${isDarkMode ? '' : 'invert'}`}></div>
+          <div className={`rounded-3xl ${isDarkMode 
+            ? 'bg-slate-900/60 border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)]' 
+            : 'bg-white/70 border-white shadow-[0_20px_50px_rgba(0,0,0,0.1)]'
+          } backdrop-blur-3xl border shadow-2xl relative overflow-hidden ring-1 ${isDarkMode ? 'ring-white/5' : 'ring-black/5'}`}>
+            
+            {/* Brillo Superior */}
+            <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
 
-            <div className="flex md:hidden items-center gap-2.5 p-1.5 px-3 min-w-[220px] relative z-10">
-              <div className={`flex items-center justify-center w-5 h-5 rounded-full ${emergency.status === 'active' ? 'bg-red-500 animate-pulse' : 'bg-blue-500'} text-white text-[10px]`}>🚨</div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-red-500 font-mono font-black text-xs leading-none">
-                  <EmergencyTimer activatedAt={emergency.activatedAt} />
-                </span>
-              </div>
-              <div className="flex-1"></div>
-              <button
-                onClick={() => {
-                  setEmergency(null);
-                  if (onManageEmergency) onManageEmergency(emergency);
-                }}
-                className="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest transition-all active:scale-95"
-              >
-                GO
-              </button>
-            </div>
-
-            <div className="hidden md:block p-4 min-w-[320px] relative z-10">
-              <div className="absolute top-0 left-4 right-4 h-[1px] bg-gradient-to-r from-transparent via-blue-500/20 to-transparent"></div>
-              <div className={`flex items-start justify-between mb-3 border-b pb-3 ${isDarkMode ? 'border-white/10' : 'border-slate-100'}`}>
+            {/* Contenido principal Desktop */}
+            <div className="p-5 min-w-[340px] relative z-10">
+              {/* Encabezado con ID y Botón de Copiar */}
+              <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-xl ${emergency.status === 'active' ? 'bg-red-500' : (emergency.status === 'pending_confirmation' ? 'bg-cyan-500' : 'bg-blue-500')} text-white`}>
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-500 shadow-lg ${
+                    emergency.status === 'active' ? 'bg-red-500 shadow-red-500/40 animate-pulse' : 
+                    emergency.status === 'pending_confirmation' ? 'bg-cyan-500 shadow-cyan-500/40' : 
+                    'bg-blue-500 shadow-blue-500/40'
+                  } text-white`}>
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                        <div className={`w-2 h-2 rounded-full ${emergency.status === 'active' ? 'bg-red-500 shadow-[0_0_5px_rgba(239,68,68,0.8)]' :
-                        emergency.status === 'attending' ? 'bg-orange-500' :
-                          emergency.status === 'pending_confirmation' ? 'bg-cyan-500 shadow-[0_0_5px_rgba(6,182,212,0.8)]' :
-                            emergency.status === 'resolved' ? 'bg-emerald-500' : 'bg-gray-400'
-                        }`}></div>
-                      <h4 className={`font-black text-xs uppercase tracking-[0.2em] font-mono ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                        {emergency.id.split('-')[0].toUpperCase()}
+                      <div className={`w-2 h-2 rounded-full ${
+                        emergency.status === 'active' ? 'bg-red-500' : 
+                        emergency.status === 'pending_confirmation' ? 'bg-cyan-500' : 'bg-emerald-500'
+                      }`}></div>
+                      <h4 className={`font-black text-sm uppercase tracking-wider font-mono ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                        {emergency.id.split('-')[0]}
                       </h4>
                     </div>
-                    <p className="text-[10px] mt-0.5 font-mono opacity-50 uppercase">{new Date(emergency.activatedAt).toLocaleTimeString()}</p>
+                    <div className="flex flex-col text-[10px] font-mono opacity-60 uppercase mt-0.5">
+                      <span>{format(new Date(emergency.activatedAt), 'dd/MM/yyyy', { locale: es })}</span>
+                      <span className="font-bold text-blue-500">{format(new Date(emergency.activatedAt), 'HH:mm:ss', { locale: es })} hs</span>
+                    </div>
                   </div>
                 </div>
+
+                <button
+                  onClick={handleCopy}
+                  className={`p-2.5 rounded-xl transition-all duration-200 flex items-center gap-2 group/copy ${
+                    isCopied 
+                    ? 'bg-emerald-500/20 text-emerald-500 border-emerald-500/30' 
+                    : `${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-600'} border`
+                  }`}
+                >
+                  {isCopied ? (
+                    <>
+                      <span className="text-[10px] font-black uppercase">¡Copiado!</span>
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-4 h-4 transition-transform group-hover/copy:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                      </svg>
+                    </>
+                  )}
+                </button>
               </div>
 
-              {(emergency.status === 'active' || emergency.status === 'attending') && (
-                <div className={`mb-3 px-3 py-2 ${isDarkMode ? 'bg-red-500/10 border-red-500/20' : 'bg-red-50 border-red-100'} border rounded-xl flex items-center justify-between`}>
-                  <span className="text-[9px] font-black uppercase text-red-500">LIFE_TIME</span>
-                  <span className="text-red-500 font-mono font-black text-lg">
-                    <EmergencyTimer activatedAt={emergency.activatedAt} />
-                  </span>
-                </div>
-              )}
+              {/* Información Técnica */}
+              <div className="space-y-3">
+                {(emergency.status === 'active' || emergency.status === 'attending') && (
+                  <div className={`p-4 rounded-2xl border ${
+                    isDarkMode ? 'bg-red-500/5 border-red-500/20' : 'bg-red-50 border-red-100'
+                  } flex items-center justify-between relative overflow-hidden group/timer`}>
+                    <div className="absolute inset-0 bg-gradient-to-r from-red-500/0 via-red-500/5 to-red-500/0 translate-x-[-100%] group-hover/timer:translate-x-[100%] transition-transform duration-1000"></div>
+                    <div className="flex flex-col">
+                      <span className="text-[9px] font-black uppercase text-red-500/60 tracking-tighter">Tiempo Transcurrido</span>
+                      <span className="text-red-500 font-mono font-black text-2xl leading-none">
+                        <EmergencyTimer activatedAt={emergency.activatedAt} />
+                      </span>
+                    </div>
+                    <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center text-red-500">
+                      <svg className="w-6 h-6 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    </div>
+                  </div>
+                )}
 
-              <div className={`space-y-2 mb-3 text-[11px] p-3 rounded-xl border ${isDarkMode ? 'bg-black/30 border-white/5' : 'bg-slate-50 border-slate-100'}`}>
-                <div className="flex items-center justify-between">
-                  <span className="uppercase font-black opacity-40 font-mono">TRIGGER</span>
-                  <span className={`font-black ${isDarkMode ? 'text-blue-400' : 'text-blue-600'} uppercase bg-blue-500/10 px-2 py-0.5 rounded`}>
-                    {emergency.triggerType.toUpperCase()}
-                  </span>
+                <div className={`grid grid-cols-2 gap-2`}>
+                  <div className={`p-3 rounded-2xl border ${isDarkMode ? 'bg-white/[0.03] border-white/5' : 'bg-slate-50 border-slate-200/60'}`}>
+                    <span className="block text-[8px] font-bold opacity-40 uppercase mb-1">Activación</span>
+                    <span className={`font-black text-[10px] uppercase truncate ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>
+                      {emergency.triggerType}
+                    </span>
+                  </div>
+                  <div className={`p-3 rounded-2xl border ${isDarkMode ? 'bg-white/[0.03] border-white/5' : 'bg-slate-50 border-slate-200/60'}`}>
+                    <span className="block text-[8px] font-bold opacity-40 uppercase mb-1">Estado</span>
+                    <span className={`font-black text-[10px] uppercase truncate ${
+                      emergency.status === 'active' ? 'text-red-500' : 
+                      emergency.status === 'attending' ? 'text-orange-500' : 
+                      emergency.status === 'pending_confirmation' ? 'text-cyan-500' : 'text-emerald-500'
+                    }`}>
+                      {emergency.status}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex flex-col gap-1 pt-1 border-t border-white/5">
-                  <span className="uppercase font-black opacity-40 font-mono text-[9px]">Ubicación</span>
-                  <div className={`font-bold truncate ${isDarkMode ? 'text-white/80' : 'text-slate-700'}`}>
+
+                <div className={`p-4 rounded-2xl border ${isDarkMode ? 'bg-white/[0.03] border-white/5' : 'bg-slate-50 border-slate-200/60'}`}>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="p-1 rounded-lg bg-blue-500/10 text-blue-500">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    </span>
+                    <span className="text-[9px] font-black uppercase opacity-40">Ubicación Actual</span>
+                  </div>
+                  <p className={`font-bold text-xs leading-relaxed ${isDarkMode ? 'text-white/90' : 'text-slate-800'}`}>
                     {typeof emergency.location.address === 'object' 
-                      ? (emergency.location.address.referencePoint || emergency.location.address.fullAddress || 'Identificando...') 
+                      ? (emergency.location.address.referencePoint || emergency.location.address.fullAddress || 'Calculando dirección...') 
                       : (emergency.location.address || 'Ubicación Desconocida')}
-                  </div>
-                  <div className="flex items-center gap-2 opacity-60 text-[10px]">
-                     <span className="truncate">🏙️ {typeof emergency.location.address === 'object' ? (emergency.location.address.city || 'Ciudad N/A') : 'Ciudad N/A'}</span>
-                     <span className="truncate">📍 {typeof emergency.location.address === 'object' ? (emergency.location.address.neighborhood || 'Barrio N/A') : 'Barrio N/A'}</span>
+                  </p>
+                  <div className="flex items-center gap-3 mt-3 pt-3 border-t border-white/5 opacity-60 text-[9px] font-mono">
+                     <span className="flex items-center gap-1">🏙️ {typeof emergency.location.address === 'object' ? (emergency.location.address.city || 'Ciudad N/A') : 'Ciudad N/A'}</span>
+                     <span className="flex items-center gap-1">📍 {typeof emergency.location.address === 'object' ? (emergency.location.address.neighborhood || 'Barrio N/A') : 'Barrio N/A'}</span>
                   </div>
                 </div>
               </div>
 
+              {/* Botón de Acceso Principal */}
               <button
                 onClick={() => {
                   setEmergency(null);
                   if (onManageEmergency) onManageEmergency(emergency);
                 }}
-                className="w-full bg-blue-600 hover:bg-blue-500 text-white px-3 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all shadow-lg"
+                className={`mt-4 w-full group/btn relative overflow-hidden transition-all duration-300 rounded-2xl shadow-xl hover:shadow-blue-600/20 active:scale-95`}
               >
-                ACCESS_CONSOLE
+                <div className={`absolute inset-0 bg-gradient-to-r from-blue-700 to-blue-500 transition-all duration-300 group-hover/btn:scale-110`}></div>
+                <div className="relative py-4 px-6 flex items-center justify-center gap-2">
+                  <span className="text-white text-[11px] font-black uppercase tracking-[0.25em]">Acceder a Consola</span>
+                  <svg className="w-4 h-4 text-white transition-transform duration-300 group-hover/btn:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                </div>
               </button>
             </div>
           </div>
 
-          {/* Triángulo indicador - AHORA FUERA DE overflow-hidden */}
+          {/* Triángulo indicador mejorado */}
           <div
-            className={`absolute w-4 h-4 transform -translate-x-1/2 rotate-45 z-[-1] 
-              ${position.isFlipped ? '-top-2 border-t border-l' : '-bottom-2 border-b border-r'} 
-              ${isDarkMode ? 'bg-[#0f172a] border-white/20 shadow-xl' : 'bg-white border-slate-200 shadow-lg'}`}
+            className={`absolute w-5 h-5 transform -translate-x-1/2 rotate-45 z-[-1] transition-all duration-300
+              ${position.isFlipped ? '-top-2.5 border-t border-l' : '-bottom-2.5 border-b border-r'} 
+              ${isDarkMode 
+                ? 'bg-[#0f172a]/60 border-white/10 shadow-2xl' 
+                : 'bg-white/70 border-white shadow-xl'
+              } backdrop-blur-3xl`}
             style={{ left: position.arrowLeft }}
           ></div>
         </div>
