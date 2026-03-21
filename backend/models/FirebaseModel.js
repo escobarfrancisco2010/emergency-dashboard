@@ -204,6 +204,15 @@ class FirebaseModel {
 
       snapshot.forEach(doc => {
         const data = doc.data();
+        
+        // Solo contar si tiene una ubicación válida con coordenadas
+        // Esto previene discrepancias con el mapa que también filtra por coordenadas
+        const hasValidLocation = data.location && 
+                                typeof data.location.latitude === 'number' && 
+                                typeof data.location.longitude === 'number';
+        
+        if (!hasValidLocation) return;
+        
         stats.total++;
         if (stats[data.status] !== undefined) {
           stats[data.status]++;

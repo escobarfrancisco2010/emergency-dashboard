@@ -807,7 +807,7 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
             }
           }
 
-          setPosition({
+          const newPosition: PopupPosition = {
             x: viewportX,
             y: viewportY,
             direction,
@@ -815,7 +815,9 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
             translateY,
             arrowLeft,
             arrowTop
-          });
+          };
+
+          setPosition(newPosition);
         } catch (e) {
           console.debug('Error updating popup position:', e);
         }
@@ -984,23 +986,29 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
             </div>
           </div>
 
-          {/* Triángulo indicador mejorado */}
-          <div
-            className={`absolute w-3 h-3 rotate-45 z-[-1] transition-all duration-300
-              ${position.direction === 'up' ? 'border-r border-b' : ''}
-              ${position.direction === 'down' ? 'border-l border-t' : ''}
-              ${position.direction === 'left' ? 'border-r border-t' : ''}
-              ${position.direction === 'right' ? 'border-l border-b' : ''}
-              ${isDarkMode 
-                ? 'bg-[#0f172a] border-white/20' 
-                : 'bg-white border-slate-200'
-              } backdrop-blur-3xl`}
+          {/* Triángulo indicador SVG (Smart-Arrow) */}
+          <svg 
+            width="16" height="16" 
+            viewBox="0 0 16 16" 
+            className="absolute z-[-1] transition-all duration-300"
             style={{ 
               left: position.arrowLeft, 
               top: position.arrowTop,
               transform: 'translate(-50%, -50%)'
             }}
-          ></div>
+          >
+            <path 
+              d={
+                position.direction === 'up' ? "M0,0 L16,0 L8,16 Z" :    // Puntos Abajo
+                position.direction === 'down' ? "M0,16 L16,16 L8,0 Z" : // Puntos Arriba
+                position.direction === 'left' ? "M0,0 L0,16 L16,8 Z" :  // Puntos Derecha
+                "M16,0 L16,16 L0,8 Z"                                   // Puntos Izquierda (direction === 'right')
+              }
+              fill={isDarkMode ? '#0f172a' : 'white'}
+              stroke={isDarkMode ? 'rgba(255,255,255,0.2)' : '#cbd5e1'}
+              strokeWidth="1.5"
+            />
+          </svg>
         </div>
       </div>,
       document.body
