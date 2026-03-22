@@ -103,9 +103,17 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
         setError(null);
       } else {
         // Manejar error de índice o cualquier otro error de API
-        const errorMsg = data.indexLink 
-          ? `FirestoreIndexLink:${data.indexLink}` 
-          : (data.error || 'Error al obtener logs');
+        const errorData = data.error;
+        let errorMsg = 'Error al obtener logs';
+        
+        if (data.indexLink) {
+          errorMsg = `FirestoreIndexLink:${data.indexLink}`;
+        } else if (typeof errorData === 'string') {
+          errorMsg = errorData;
+        } else if (errorData && typeof errorData === 'object') {
+          errorMsg = errorData.message || JSON.stringify(errorData);
+        }
+        
         setError(errorMsg);
       }
     } catch (error) {
@@ -183,7 +191,17 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.error || 'Credenciales inválidas');
+        const errorData = data.error;
+        let errorMsg = 'Credenciales inválidas';
+        
+        if (typeof errorData === 'string') {
+          errorMsg = errorData;
+        } else if (errorData && typeof errorData === 'object') {
+          // Extraer mensaje si es un objeto de error de Firestore/Quota
+          errorMsg = errorData.message || errorData.details || JSON.stringify(errorData);
+        }
+        
+        setError(errorMsg);
         return false;
       }
 
