@@ -75,6 +75,29 @@ function createTables() {
     )
   `;
 
+  const createSettingsTable = `
+    CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )
+  `;
+
+  const createAuditLogsTable = `
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id TEXT PRIMARY KEY,
+      userId TEXT,
+      username TEXT,
+      action TEXT NOT NULL,
+      resource TEXT NOT NULL,
+      details TEXT,
+      success INTEGER DEFAULT 1,
+      ipAddress TEXT,
+      timestamp TEXT DEFAULT CURRENT_TIMESTAMP,
+      serverTimestamp TEXT DEFAULT CURRENT_TIMESTAMP
+    )
+  `;
+
   db.serialize(() => {
     db.run(createEmergenciesTable, (err) => {
       if (err) console.error('❌ Error creando tabla emergencias:', err.message);
@@ -100,6 +123,16 @@ function createTables() {
         console.log('✅ Tabla admins verificada');
         ensureDefaultAdmin();
       }
+    });
+
+    db.run(createSettingsTable, (err) => {
+      if (err) console.error('❌ Error creando tabla settings:', err.message);
+      else console.log('✅ Tabla settings verificada');
+    });
+
+    db.run(createAuditLogsTable, (err) => {
+      if (err) console.error('❌ Error creando tabla audit_logs:', err.message);
+      else console.log('✅ Tabla audit_logs verificada');
     });
   });
 }

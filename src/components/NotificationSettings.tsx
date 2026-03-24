@@ -3,6 +3,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { getThemeColors, getThemeClasses } from '../utils/themeUtils';
 import { notificationService } from '../services/NotificationService';
 import { useNotifications } from '../contexts/NotificationContext';
+import { settingsService } from '../services/settingsService';
 
 const NotificationSettings: React.FC = () => {
   const { isDarkMode } = useTheme();
@@ -14,6 +15,8 @@ const NotificationSettings: React.FC = () => {
   const [isVisualEnabled, setIsVisualEnabled] = useState(true);
   const [isNotificationEnabled, setIsNotificationEnabled] = useState(true);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [bypassFirebase, setBypassFirebase] = useState(false);
+  const [isLoadingSettings, setIsLoadingSettings] = useState(true);
 
   useEffect(() => {
     // Cargar configuración guardada
@@ -24,6 +27,21 @@ const NotificationSettings: React.FC = () => {
     if (savedSound !== null) setIsSoundEnabled(savedSound === 'true');
     if (savedVisual !== null) setIsVisualEnabled(savedVisual === 'true');
     if (savedNotification !== null) setIsNotificationEnabled(savedNotification === 'true');
+    
+    // Cargar configuraciones del backend
+    const loadSettings = async () => {
+      try {
+        const dbSettings = await settingsService.getSetting('bypass_firebase');
+        if (dbSettings && dbSettings.data && dbSettings.data.bypass_firebase !== undefined) {
+          setBypassFirebase(Boolean(dbSettings.data.bypass_firebase));
+        }
+      } catch (error) {
+        console.error('Error fetching backend settings', error);
+      } finally {
+        setIsLoadingSettings(false);
+      }
+    };
+    loadSettings();
   }, []);
 
   const handleSoundToggle = () => {
@@ -45,6 +63,30 @@ const NotificationSettings: React.FC = () => {
     setIsNotificationEnabled(newValue);
     notificationService.setNotificationEnabled(newValue);
     localStorage.setItem('notification-browser-enabled', newValue.toString());
+  };
+
+  const handleBypassToggle = async () => {
+    const newValue = !bypassFirebase;
+    setBypassFirebase(newValue);
+    try {
+      await settingsService.updateSetting('bypass_firebase', newValue);
+      addToast({
+        type: 'info',
+        title: newValue ? 'Bypass de Firebase Activado' : 'Bypass de Firebase Desactivado',
+        message: newValue ? 'El dashboard usará datos locales (SQLite) para historial y analíticas.' : 'El dashboard volverá a consultar los datos desde Firebase.',
+        emergency: undefined as any
+      });
+      // Opcional: recargar la página para que surta efecto completamente en todos los componentes
+      setTimeout(() => window.location.reload(), 1500);
+    } catch (error) {
+      setBypassFirebase(!newValue);
+      addToast({
+        type: 'info',
+        title: 'Error de Configuración',
+        message: 'No se pudo guardar la preferencia de Bypass de Firebase.',
+        emergency: undefined as any
+      });
+    }
   };
 
   const testNotification = async () => {
@@ -144,6 +186,29 @@ const NotificationSettings: React.FC = () => {
                 }`}
               />
             </button>
+          </div>
+
+          {/* Bypass Firebase */}
+          <div className={`pt-4 border-t ${classes.borderPrimary}`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className={`font-medium ${classes.textPrimary}`}>Independiente de Firebase</div>
+                <div className={`text-sm ${classes.textSecondary}`}>Usar solo base de datos local (SQLite)</div>
+              </div>
+              <button
+                onClick={handleBypassToggle}
+                disabled={isLoadingSettings}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                  bypassFirebase ? 'bg-red-500' : (isDarkMode ? 'bg-gray-600' : 'bg-gray-300')
+                } ${isLoadingSettings ? 'opacity-50 cursor-not-allowed' : ''}`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    bypassFirebase ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
           </div>
 
           {/* Botón de Prueba */}

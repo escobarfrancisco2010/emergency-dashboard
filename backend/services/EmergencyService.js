@@ -1,7 +1,8 @@
 const FirebaseModel = require('../models/FirebaseModel');
+const EmergencyModel = require('../models/EmergencyModel');
+const SettingsModel = require('../models/SettingsModel');
 const logger = require('./LoggerService');
 const config = require('../config/app-config');
-// Emergencies are now managed primarily through Firebase Firestore
 
 class EmergencyService {
   constructor() {
@@ -15,13 +16,22 @@ class EmergencyService {
 
   async loadActiveEmergenciesFromDB() {
     try {
-      const emergencies = await FirebaseModel.getActiveEmergencies();
+      const bypassFirebase = await SettingsModel.get('bypass_firebase');
+      let emergencies;
+      if (bypassFirebase) {
+        emergencies = await EmergencyModel.getActiveEmergencies();
+        logger.info(`✅ Loaded ${emergencies.length} active emergencies from SQLite (Bypass mode)`);
+      } else {
+        emergencies = await FirebaseModel.getActiveEmergencies();
+        logger.info(`✅ Loaded ${emergencies.length} active emergencies from Firebase`);
+      }
+      
       this.activeEmergencies.clear();
       emergencies.forEach(emergency => {
         this.activeEmergencies.set(emergency.id, emergency);
       });
     } catch (error) {
-      logger.error('❌ Error loading active emergencies from Firestore:', error);
+      logger.error('❌ Error loading active emergencies from DB:', error);
     }
   }
 
@@ -49,7 +59,15 @@ class EmergencyService {
       originalTimestamp: data.originalTimestamp
     };
 
-    await FirebaseModel.saveEmergency(emergency);
+    const bypassFirebase = await SettingsModel.get('bypass_firebase');
+    if (bypassFirebase) {
+      await EmergencyModel.saveEmergency(emergency);
+      logger.info(`✅ Emergency saved to SQLite (Bypass mode): ${emergencyId}`);
+    } else {
+      await FirebaseModel.saveEmergency(emergency);
+      // Opcional: también guardarlo en SQLite local como backup
+      await EmergencyModel.saveEmergency(emergency);
+    }
     
     this.activeEmergencies.set(emergencyId, emergency);
     return emergency;

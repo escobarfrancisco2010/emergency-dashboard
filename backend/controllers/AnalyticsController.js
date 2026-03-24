@@ -22,15 +22,32 @@ class AnalyticsController {
     const cutoffString = cutoffDate.toISOString();
 
     try {
-      // Obtener emergencias desde Firestore filtradas por fecha
-      const snapshot = await db.collection('emergencies')
-        .where('activatedAt', '>=', cutoffString)
-        .get();
-
+      const SettingsModel = require('../models/SettingsModel');
+      const bypassFirebase = await SettingsModel.get('bypass_firebase');
+      
       const emergencies = [];
-      snapshot.forEach(doc => {
-        emergencies.push({ id: doc.id, ...doc.data() });
-      });
+
+      if (bypassFirebase) {
+        const sqliteDb = require('../../database');
+        const EmergencyModel = require('../models/EmergencyModel');
+        const rows = await new Promise((resolve, reject) => {
+          sqliteDb.all(
+            "SELECT * FROM emergencies WHERE activated_at >= ? ORDER BY activated_at DESC", 
+            [cutoffString], 
+            (err, rows) => err ? reject(err) : resolve(rows)
+          );
+        });
+        rows.forEach(row => emergencies.push(EmergencyModel.parse(row)));
+      } else {
+        // Obtener emergencias desde Firestore filtradas por fecha
+        const snapshot = await db.collection('emergencies')
+          .where('activatedAt', '>=', cutoffString)
+          .get();
+
+        snapshot.forEach(doc => {
+          emergencies.push({ id: doc.id, ...doc.data() });
+        });
+      }
 
       // 1. Estadísticas Generales
       const totalEmergencies = emergencies.length;

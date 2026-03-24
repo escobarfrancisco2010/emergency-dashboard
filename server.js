@@ -15,6 +15,7 @@ const authRoutes = require('./backend/routes/AuthRoutes');
 const userRoutes = require('./backend/routes/UserRoutes');
 const analyticsRoutes = require('./backend/routes/AnalyticsRoutes');
 const auditRoutes = require('./backend/routes/AuditRoutes');
+const settingsRoutes = require('./backend/routes/SettingsRoutes');
 const { verifyToken } = require('./backend/middleware/authMiddleware');
 const globalErrorHandler = require('./backend/middleware/errorMiddleware');
 const AppError = require('./backend/utils/AppError');
@@ -70,6 +71,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/audit', auditRoutes);
+app.use('/api/settings', settingsRoutes);
 app.use('/api/emergencies', verifyToken, emergencyRoutes);
 
 app.use(express.static(path.join(__dirname, 'build')));
