@@ -6,12 +6,13 @@ class SettingsModel {
    * Obtiene el valor de una configuración por su clave
    */
   static get(key) {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       const sql = 'SELECT value FROM settings WHERE key = ?';
       db.get(sql, [key], (err, row) => {
         if (err) {
-          logger.error(`❌ Error al obtener configuración (${key}):`, err);
-          reject(err);
+          // Si la tabla no existe o hay error, no bloqueamos el sistema
+          logger.warn(`⚠️ No se pudo obtener la configuración ${key} (es posible que la tabla no exista aún):`, err.message);
+          resolve(null);
         } else {
           try {
             resolve(row ? JSON.parse(row.value) : null);

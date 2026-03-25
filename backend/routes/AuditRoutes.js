@@ -34,15 +34,6 @@ router.get('/', verifyToken, isAdminOrSupervisor, async (req, res) => {
     });
   } catch (error) {
     logger.error('❌ Error en GET /api/audit:', error);
-    
-    if (error.code === 'INDEX_REQUIRED') {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Se requiere crear un índice en Firebase para usar estos filtros combinados.',
-        indexLink: error.indexLink
-      });
-    }
-
     res.status(500).json({ success: false, error: 'Error al obtener logs de auditoría' });
   }
 });

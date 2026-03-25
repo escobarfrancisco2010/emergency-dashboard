@@ -127,13 +127,28 @@ function createTables() {
 
     db.run(createSettingsTable, (err) => {
       if (err) console.error('❌ Error creando tabla settings:', err.message);
-      else console.log('✅ Tabla settings verificada');
+      else {
+        console.log('✅ Tabla settings verificada');
+        ensureDefaultSettings();
+      }
     });
 
     db.run(createAuditLogsTable, (err) => {
       if (err) console.error('❌ Error creando tabla audit_logs:', err.message);
       else console.log('✅ Tabla audit_logs verificada');
     });
+  });
+}
+
+function ensureDefaultSettings() {
+  db.get("SELECT * FROM settings WHERE key = 'bypass_firebase'", [], (err, row) => {
+    if (err) return;
+    if (!row) {
+      db.run("INSERT INTO settings (key, value) VALUES ('bypass_firebase', '1')", (err) => {
+        if (err) console.error('❌ Error creando configuración por defecto:', err.message);
+        else console.log('⚙️ Configuración bypass_firebase inicializada en true');
+      });
+    }
   });
 }
 

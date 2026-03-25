@@ -93,6 +93,10 @@ class EmergencyModel {
     });
   }
 
+  static getActiveEmergencies() {
+    return this.getActive();
+  }
+
   static getAll(page = 1, limit = 10) {
     return new Promise((resolve, reject) => {
       const offset = (page - 1) * limit;

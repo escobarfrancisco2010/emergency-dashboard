@@ -1,4 +1,3 @@
-const { db, admin } = require('../config/firebase-config');
 const sqliteDb = require('../../database');
 const logger = require('../services/LoggerService');
 const SettingsModel = require('./SettingsModel');
@@ -20,7 +19,7 @@ class AuditModel {
 
       return new Promise((resolve, reject) => {
         const sql = `
-          INSERT INTO audit_logs (id, user_id, username, action, resource, details, success, ip_address, timestamp)
+          INSERT INTO audit_logs (id, userId, username, action, resource, details, success, ipAddress, timestamp)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         `;
         const params = [
@@ -65,7 +64,7 @@ class AuditModel {
         const params = [];
 
         if (filters.userId) {
-          sql += ' AND user_id = ?';
+          sql += ' AND userId = ?';
           params.push(filters.userId);
         }
         if (filters.action) {
@@ -100,13 +99,13 @@ class AuditModel {
           } else {
             resolve(rows.map(row => ({
               id: row.id,
-              userId: row.user_id,
+              userId: row.userId,
               username: row.username,
               action: row.action,
               resource: row.resource,
               details: row.details,
               success: !!row.success,
-              ipAddress: row.ip_address,
+              ipAddress: row.ipAddress,
               timestamp: row.timestamp
             })));
           }
