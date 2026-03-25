@@ -107,7 +107,22 @@ const AppContent: React.FC = () => {
           </div>
 
           {/* Right Header Controls */}
-          <div className="flex items-center space-x-3 sm:space-x-4">
+          <div className="flex items-center space-x-2 sm:space-x-4">
+            {/* Identificación de Usuario en Header */}
+            <div className={`flex items-center gap-1.5 sm:gap-2 px-1.5 py-0.5 sm:px-3 sm:py-1.5 rounded-xl border transition-all duration-300 ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
+              <div className={`w-5 h-5 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-[9px] sm:text-xs font-bold shadow-sm shrink-0 ${isDarkMode ? 'bg-blue-500/20 text-blue-400' : 'bg-blue-600 text-white'}`}>
+                {currentUser?.firstName?.charAt(0) || 'U'}
+              </div>
+              <div className="flex flex-col leading-none min-w-0">
+                <span className={`text-[8px] sm:text-[10px] font-black uppercase tracking-wider truncate max-w-[40px] sm:max-w-[100px] ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+                  {currentUser?.firstName}
+                </span>
+                <span className="text-[6px] sm:text-[8px] text-blue-500 font-bold uppercase tracking-tighter opacity-80">
+                  Online
+                </span>
+              </div>
+            </div>
+
             <NotificationBell />
 
             <div className="w-px h-6 bg-slate-500/20"></div>

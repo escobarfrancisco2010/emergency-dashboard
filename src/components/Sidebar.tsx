@@ -172,6 +172,89 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
                         </button>
                     )}
                 </div>
+ 
+                {/* Perfil de Usuario (Movido a la parte superior para mejor visibilidad en Mobile) */}
+                <div className={`border-b shrink-0 p-3 relative group
+                    ${isDarkMode ? 'border-white/5' : 'border-slate-200/50'}
+                `}>
+                    {/* User Profile Button */}
+                    <button className="w-full flex items-center p-2 rounded-xl transition-all duration-200 hover:bg-slate-500/10 group/profile">
+                        <div className={`w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center transition-transform duration-300 group-hover/profile:scale-110 shadow-sm ${isDarkMode ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-900'}`}>
+                            <svg className="w-4 h-4 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                        </div>
+                        <div className={`ml-3 text-left overflow-hidden transition-all duration-300 ${isCollapsed ? 'w-0 opacity-0 hidden' : 'block w-full opacity-100'}`}>
+                            <div className={`text-sm font-semibold truncate ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                                {currentUser?.firstName} {currentUser?.lastName}
+                            </div>
+                            <div className="text-[10px] text-blue-500 font-medium uppercase tracking-wider truncate">
+                                Mi Perfil
+                            </div>
+                        </div>
+                    </button>
+ 
+                    {/* Hover Tooltip/Popup */}
+                    <div className={`
+                        absolute top-2 left-[10px] right-[10px] w-[calc(100%-20px)] p-4 rounded-2xl shadow-2xl border z-[999999]
+                        transition-all duration-300 opacity-0 invisible group-hover:opacity-100 group-hover:visible animate-fade-in
+                        ${isDarkMode ? 'bg-slate-950 border-white/10 shadow-black' : 'bg-white border-slate-200 shadow-slate-200/60'}
+                        ${isCollapsed ? 'lg:left-[72px] lg:top-0 lg:ml-0 lg:w-[240px]' : ''}
+                    `}>
+                        {/* User Info */}
+                        <div className="flex items-center gap-3 mb-5 border-b pb-4 border-white/5">
+                            <div className={`w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center shadow-sm ${isDarkMode ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-900'}`}>
+                                <svg className="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
+                            </div>
+                            <div className="overflow-hidden">
+                                <div className={`text-sm font-black truncate tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                                    {currentUser?.firstName} {currentUser?.lastName}
+                                </div>
+                                <div className="text-[10px] text-blue-500 font-black uppercase tracking-[0.2em] truncate mt-0.5 opacity-80">
+                                    {currentUser?.role}
+                                </div>
+                            </div>
+                        </div>
+ 
+                        {/* Connection Status - Compact */}
+                        <div className="mb-5 px-1">
+                            <ConnectionStatus />
+                        </div>
+ 
+                        {/* User Actions */}
+                        <div className="space-y-2">
+                            <button
+                                onClick={() => {
+                                    setShowPasswordModal(true);
+                                    setError(null);
+                                    setSuccess(false);
+                                    setPasswords({ current: '', next: '', confirm: '' });
+                                }}
+                                className={`w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl transition-all border ${isDarkMode
+                                        ? 'bg-white/5 border-white/5 hover:bg-white/10 text-slate-300'
+                                        : 'bg-slate-50 border-slate-100 hover:bg-slate-100 text-slate-700'
+                                    } group/btn active:scale-95`}
+                            >
+                                <svg className="w-3.5 h-3.5 opacity-50 group-hover/btn:rotate-12 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                </svg>
+                                <span className="font-black text-[9px] uppercase tracking-[0.2em]">Seguridad</span>
+                            </button>
+ 
+                            <button
+                                onClick={logout}
+                                className="w-full flex items-center justify-center space-x-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 px-4 py-2.5 rounded-xl transition-all border border-red-500/20 active:scale-95"
+                            >
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                </svg>
+                                <span className="font-black text-[9px] uppercase tracking-[0.2em]">Cerrar Sesión</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
 
                 {/* Navigation Items */}
                 <div className="flex-1 overflow-y-auto py-4 space-y-1 px-3 custom-scrollbar">
@@ -222,88 +305,6 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
                     })}
                 </div>
 
-                {/* Footer Sidebar (User / Connection) */}
-                <div className={`mt-auto border-t shrink-0 p-3 relative group
-                    ${isDarkMode ? 'border-white/5' : 'border-slate-200/50'}
-                `}>
-                    {/* User Profile Button */}
-                    <button className="w-full flex items-center p-2 rounded-xl transition-all duration-200 hover:bg-slate-500/10 group/profile">
-                        <div className={`w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center transition-transform duration-300 group-hover/profile:scale-110 shadow-sm ${isDarkMode ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-900'}`}>
-                            <svg className="w-4 h-4 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                            </svg>
-                        </div>
-                        <div className={`ml-3 text-left overflow-hidden transition-all duration-300 ${isCollapsed ? 'w-0 opacity-0 hidden' : 'block w-full opacity-100'}`}>
-                            <div className={`text-sm font-semibold truncate ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                                {currentUser?.firstName} {currentUser?.lastName}
-                            </div>
-                            <div className="text-[10px] text-blue-500 font-medium uppercase tracking-wider truncate">
-                                Mi Perfil
-                            </div>
-                        </div>
-                    </button>
-
-                    {/* Desktop/Mobile Hover Tooltip/Popup */}
-                    <div className={`
-                        absolute bottom-full left-0 right-0 mb-2 w-full p-4 rounded-2xl shadow-2xl border z-[999999]
-                        transition-all duration-300 opacity-0 invisible group-hover:opacity-100 group-hover:visible animate-fade-in
-                        ${isDarkMode ? 'bg-slate-950 border-white/10 shadow-black' : 'bg-white border-slate-200 shadow-slate-200/60'}
-                        ${isCollapsed ? 'lg:left-[72px] lg:mb-0 lg:ml-0 lg:-bottom-2 lg:w-[240px]' : ''}
-                    `}>
-                        {/* User Info */}
-                        <div className="flex items-center gap-3 mb-5 border-b pb-4 border-white/5">
-                            <div className={`w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center shadow-sm ${isDarkMode ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-900'}`}>
-                                <svg className="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                </svg>
-                            </div>
-                            <div className="overflow-hidden">
-                                <div className={`text-sm font-black truncate tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                                    {currentUser?.firstName} {currentUser?.lastName}
-                                </div>
-                                <div className="text-[10px] text-blue-500 font-black uppercase tracking-[0.2em] truncate mt-0.5 opacity-80">
-                                    {currentUser?.role}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Connection Status - Compact */}
-                        <div className="mb-5 px-1">
-                            <ConnectionStatus />
-                        </div>
-
-                        {/* User Actions */}
-                        <div className="space-y-2">
-                            <button
-                                onClick={() => {
-                                    setShowPasswordModal(true);
-                                    setError(null);
-                                    setSuccess(false);
-                                    setPasswords({ current: '', next: '', confirm: '' });
-                                }}
-                                className={`w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl transition-all border ${isDarkMode
-                                        ? 'bg-white/5 border-white/5 hover:bg-white/10 text-slate-300'
-                                        : 'bg-slate-50 border-slate-100 hover:bg-slate-100 text-slate-700'
-                                    } group/btn active:scale-95`}
-                            >
-                                <svg className="w-3.5 h-3.5 opacity-50 group-hover/btn:rotate-12 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                </svg>
-                                <span className="font-black text-[9px] uppercase tracking-[0.2em]">Seguridad</span>
-                            </button>
-
-                            <button
-                                onClick={logout}
-                                className="w-full flex items-center justify-center space-x-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 px-4 py-2.5 rounded-xl transition-all border border-red-500/20 active:scale-95"
-                            >
-                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                                </svg>
-                                <span className="font-black text-[9px] uppercase tracking-[0.2em]">Cerrar Sesión</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
             </aside>
 
             {/* Modal de Cambio de Contraseña Personal */}
