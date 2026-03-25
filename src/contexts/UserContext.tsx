@@ -6,18 +6,22 @@ import { isAuthError, handleGlobalLogout, getAuthHeaders } from '../utils/apiUti
 interface UserContextType {
   currentUser: User | null;
   userSession: UserSession | null;
-  users: User[];
+  users: User[];         // Admins
+  appUsers: User[];      // Usuarios de la App
   auditLogs: AuditLog[];
-  
-  // Funciones de autenticación
-  login: (username: string, password: string) => Promise<boolean>;
-  logout: () => void;
   
   // Funciones de gestión de usuarios
   createUser: (userData: Omit<User, 'id' | 'createdAt' | 'updatedAt'>) => Promise<User>;
   updateUser: (userId: string, userData: Partial<User>) => Promise<User>;
   deleteUser: (userId: string) => Promise<boolean>;
   toggleUserStatus: (userId: string) => Promise<User>;
+  
+  // App Users
+  fetchAppUsers: () => Promise<void>;
+  updateAppUser: (userId: string, data: Partial<User>) => Promise<User | undefined>;
+  deleteAppUser: (userId: string, force?: boolean) => Promise<{ success: boolean; code?: string; count?: number } | undefined>;
+  toggleAppUserStatus: (userId: string) => Promise<void>;
+
   changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
   resetUserPassword: (userId: string, newPassword: string) => Promise<boolean>;
   
@@ -33,6 +37,8 @@ interface UserContextType {
   // Estados de carga
   isLoading: boolean;
   error: string | null;
+  login: (username: string, password: string) => Promise<boolean>;
+  logout: () => void;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -74,10 +80,17 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [userSession, setUserSession] = useState<UserSession | null>(null);
   const [users, setUsers] = useState<User[]>([]);
+  const [appUsers, setAppUsers] = useState<User[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [auditStats, setAuditStats] = useState<{ total: number; today: number; failed: number; success: number } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Placeholder for addNotification, assuming it's part of a notification system
+  const addNotification = (message: string, type: 'success' | 'error' | 'info') => {
+    console.log(`Notification (${type}): ${message}`);
+    // In a real app, this would dispatch to a notification context or similar
+  };
 
   const fetchAuditLogs = useCallback(async (filters: any = {}) => {
     setIsLoading(true);
@@ -421,10 +434,88 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     return requiredPermission ? hasPermissionCheck(requiredPermission) : false;
   };
 
+  const fetchAppUsers = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const response = await fetch('/api/users/app-users', {
+        headers: getAuthHeaders()
+      });
+      const data = await response.json();
+      if (data.success) {
+        setAppUsers(data.data);
+      }
+    } catch (e) {
+      console.error('Error fetching app users:', e);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const updateAppUser = async (userId: string, userData: Partial<User>): Promise<User> => {
+    setIsLoading(true);
+    try {
+      const response = await fetch(`/api/users/app-users/${userId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        },
+        body: JSON.stringify(userData)
+      });
+      const data = await response.json();
+      if (!data.success) throw new Error(data.error || 'Error updating app user');
+      const updated = data.data;
+      setAppUsers(prev => prev.map(u => u.id === userId ? { ...u, ...updated } : u));
+      return updated;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const deleteAppUser = async (userId: string, force: boolean = false): Promise<{ success: boolean; code?: string; count?: number } | undefined> => {
+    setIsLoading(true);
+    try {
+      const response = await fetch(`/api/users/app-users/${userId}${force ? '?force=true' : ''}`, {
+        method: 'DELETE',
+        headers: { 
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+          'Accept': 'application/json'
+        }
+      });
+      
+      const data = await response.json();
+      
+      if (response.status === 409 && data.code === 'HAS_EMERGENCIES') {
+        return { 
+          success: false, 
+          code: 'HAS_EMERGENCIES', 
+          count: data.count 
+        };
+      }
+
+      if (!data.success) throw new Error(data.error || 'Error deleting app user');
+      
+      setAppUsers(prev => prev.filter(u => u.id !== userId));
+      return { success: true };
+    } catch (e) {
+      console.error('Error deleting app user:', e);
+      return { success: false };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const toggleAppUserStatus = async (userId: string): Promise<void> => {
+    const user = appUsers.find(u => u.id === userId);
+    if (!user) throw new Error('User not found');
+    await updateAppUser(userId, { isActive: !user.isActive });
+  };
+
   const value: UserContextType = {
     currentUser,
     userSession,
     users,
+    appUsers,
     auditLogs,
     auditStats,
     login,
@@ -433,6 +524,10 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     updateUser,
     deleteUser,
     toggleUserStatus,
+    fetchAppUsers,
+    updateAppUser,
+    deleteAppUser,
+    toggleAppUserStatus,
     hasPermission: hasPermissionCheck,
     canAccess,
     logAction,

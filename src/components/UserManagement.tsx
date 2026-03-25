@@ -25,20 +25,28 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
   const classes = getThemeClasses(isDarkMode);
   const {
     users,
+    appUsers,
     currentUser,
     createUser,
     updateUser,
     deleteUser,
     toggleUserStatus,
+    fetchAppUsers,
+    updateAppUser,
+    deleteAppUser,
+    toggleAppUserStatus,
     changePassword,
     resetUserPassword,
     hasPermission,
     isLoading
   } = useUser();
 
+  const [activeTab, setActiveTab] = useState<'admins' | 'app'>('admins');
+
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [showUserModal, setShowUserModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
+  const [deleteWarning, setDeleteWarning] = useState<{ userId: string; count: number } | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<UserRole | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
@@ -84,13 +92,21 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
     };
   }, []);
 
+  useEffect(() => {
+    if (activeTab === 'app' && appUsers.length === 0) {
+      fetchAppUsers();
+    }
+  }, [activeTab, appUsers.length, fetchAppUsers]);
+
   // Verificar permisos
   const canCreateUsers = hasPermission('users.create');
   const canEditUsers = hasPermission('users.edit');
   const canDeleteUsers = hasPermission('users.delete');
 
-  // Filtrar usuarios
-  const filteredUsers = users.filter(user => {
+  // Filtrar usuarios según pestaña activa
+  const currentUsersList = activeTab === 'admins' ? users : appUsers;
+
+  const filteredUsers = currentUsersList.filter(user => {
     const matchesSearch =
       (user.firstName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (user.lastName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -184,29 +200,44 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
 
     try {
       if (selectedUser) {
-        // Actualizar usuario existente
-        await updateUser(selectedUser.id, {
-          username: formData.username,
-          email: formData.email,
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          role: formData.role,
-          phone: formData.phone || undefined,
-          department: formData.department || undefined,
-          isActive: formData.isActive
-        });
+        // Actualizar usuario existente según el tipo
+        if (activeTab === 'admins') {
+          await updateUser(selectedUser.id, {
+            username: formData.username,
+            email: formData.email,
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            role: formData.role,
+            phone: formData.phone || undefined,
+            department: formData.department || undefined,
+            isActive: formData.isActive
+          });
+        } else {
+          await updateAppUser(selectedUser.id, {
+            email: formData.email,
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            phone: formData.phone || undefined,
+            department: formData.department || undefined,
+            isActive: formData.isActive
+          });
+        }
       } else {
-        // Crear nuevo usuario
-        await createUser({
-          username: formData.username,
-          email: formData.email,
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          role: formData.role,
-          phone: formData.phone || undefined,
-          department: formData.department || undefined,
-          isActive: formData.isActive
-        });
+        // Crear nuevo usuario (solo disponible para admins en este panel por ahora)
+        if (activeTab === 'admins') {
+          await createUser({
+            username: formData.username,
+            email: formData.email,
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            role: formData.role,
+            phone: formData.phone || undefined,
+            department: formData.department || undefined,
+            isActive: formData.isActive
+          });
+        } else {
+          console.warn('Creación de usuarios de la App no disponible desde este panel');
+        }
       }
 
       setShowUserModal(false);
@@ -215,10 +246,21 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
     }
   };
 
-  const handleDeleteUser = async (userId: string) => {
+  const handleDeleteUser = async (userId: string, force: boolean = false) => {
     try {
-      await deleteUser(userId);
-      setShowDeleteConfirm(null);
+      if (activeTab === 'admins') {
+        await deleteUser(userId);
+        setShowDeleteConfirm(null);
+        setDeleteWarning(null);
+      } else {
+        const result = await deleteAppUser(userId, force);
+        if (result?.code === 'HAS_EMERGENCIES') {
+          setDeleteWarning({ userId, count: result.count || 0 });
+          return;
+        }
+        setShowDeleteConfirm(null);
+        setDeleteWarning(null);
+      }
     } catch (error) {
       console.error('Error al eliminar usuario:', error);
     }
@@ -226,7 +268,11 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
 
   const handleToggleStatus = async (userId: string) => {
     try {
-      await toggleUserStatus(userId);
+      if (activeTab === 'admins') {
+        await toggleUserStatus(userId);
+      } else {
+        await toggleAppUserStatus(userId);
+      }
     } catch (error) {
       console.error('Error al cambiar estado:', error);
     }
@@ -310,13 +356,33 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
         </div>
       </div>
 
+      {/* Tabs */}
+      <div className="flex items-center space-x-2 p-1 rounded-2xl bg-slate-900/10 dark:bg-white/5 border border-slate-200 dark:border-white/10 w-fit">
+        <button
+          onClick={() => setActiveTab('admins')}
+          className={`px-6 py-2.5 rounded-xl text-xs font-black tracking-widest transition-all duration-300 ${activeTab === 'admins' 
+            ? 'bg-white dark:bg-white text-slate-900 shadow-xl' 
+            : 'text-slate-500 hover:text-slate-700 dark:hover:text-white'}`}
+        >
+          USUARIOS DASHBOARD
+        </button>
+        <button
+          onClick={() => setActiveTab('app')}
+          className={`px-6 py-2.5 rounded-xl text-xs font-black tracking-widest transition-all duration-300 ${activeTab === 'app' 
+            ? 'bg-white dark:bg-white text-slate-900 shadow-xl' 
+            : 'text-slate-500 hover:text-slate-700 dark:hover:text-white'}`}
+        >
+          USUARIOS APP
+        </button>
+      </div>
+
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-8">
         {[
-          { label: 'Total', value: users.length, color: 'blue' },
-          { label: 'Activos', value: users.filter(u => u.isActive).length, color: 'green' },
-          { label: 'Admins', value: users.filter(u => u.role === 'admin').length, color: 'red' },
+          { label: activeTab === 'admins' ? 'Usuarios Dashboard' : 'Usuarios App', value: currentUsersList.length, color: 'blue' },
+          { label: 'Activos', value: currentUsersList.filter(u => u.isActive).length, color: 'green' },
+          { label: activeTab === 'admins' ? 'Staff' : 'App Users', value: activeTab === 'admins' ? users.length : appUsers.length, color: 'red' },
           {
-            label: 'Hoy', value: users.filter(u => {
+            label: 'Hoy', value: currentUsersList.filter(u => {
               if (!u.lastLogin) return false;
               const lastLogin = new Date(u.lastLogin);
               const today = new Date();
@@ -415,10 +481,16 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
           <table className="w-full border-collapse table-fixed">
             <thead className={`${isDarkMode ? 'bg-white/[0.02]' : 'bg-slate-50/50'}`}>
               <tr>
-                <th className={`w-[35%] text-left py-3 px-4 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Usuario</th>
-                <th className={`w-[15%] text-left py-3 px-2 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Rol</th>
+                <th className={`w-[30%] text-left py-3 px-4 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Usuario</th>
+                {activeTab === 'admins' ? (
+                  <th className={`w-[15%] text-left py-3 px-2 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Rol</th>
+                ) : (
+                  <th className={`w-[15%] text-left py-3 px-2 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>DNI</th>
+                )}
                 <th className={`w-[15%] text-left py-3 px-2 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Estado</th>
-                <th className={`w-[25%] text-left py-3 px-2 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Depto</th>
+                <th className={`w-[20%] text-left py-3 px-2 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>
+                  {activeTab === 'admins' ? 'Depto' : 'Registrado'}
+                </th>
                 <th className={`w-[10%] text-right py-3 px-4 ${classes.textPrimary} font-bold text-[10px] uppercase tracking-wider`}>Acciones</th>
               </tr>
             </thead>
@@ -458,7 +530,11 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                   </td>
                   <td className="py-4 px-2 overflow-hidden">
                     <div className="truncate">
-                      {getRoleBadge(user.role)}
+                      {activeTab === 'admins' ? getRoleBadge(user.role) : (
+                        <span className={`text-[11px] font-bold ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                          {user.dni || 'N/A'}
+                        </span>
+                      )}
                     </div>
                   </td>
                   <td className="py-4 px-2 overflow-hidden">
@@ -467,8 +543,8 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                     </div>
                   </td>
                   <td className="py-4 px-2 overflow-hidden">
-                    <span className={`text-[11px] ${classes.textSecondary} truncate block w-full`} title={user.department || ''}>
-                      {user.department || '-'}
+                    <span className={`text-[11px] ${classes.textSecondary} truncate block w-full`} title={activeTab === 'admins' ? (user.department || '') : (user.createdAt || '')}>
+                      {activeTab === 'admins' ? (user.department || '-') : (user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '-')}
                     </span>
                   </td>
                   <td className="py-4 px-4 text-right">
@@ -630,9 +706,21 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
 
                   <div className="space-y-2 mb-5">
                     <div className="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-white/5">
-                      <span className="text-[10px] font-black opacity-30 uppercase tracking-widest">Departamento</span>
-                      <span className={`text-[11px] font-bold ${classes.textPrimary}`}>{user.department || 'General'}</span>
+                      <span className="text-[10px] font-black opacity-30 uppercase tracking-widest">
+                        {activeTab === 'admins' ? 'Departamento' : 'DNI'}
+                      </span>
+                      <span className={`text-[11px] font-bold ${classes.textPrimary}`}>
+                        {activeTab === 'admins' ? (user.department || 'General') : (user.dni || 'N/A')}
+                      </span>
                     </div>
+                    {activeTab === 'app' && user.createdAt && (
+                      <div className="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-white/5">
+                        <span className="text-[10px] font-black opacity-30 uppercase tracking-widest">Registrado</span>
+                        <span className={`text-[11px] font-bold ${classes.textPrimary}`}>
+                          {new Date(user.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-white/5">
                       <span className="text-[10px] font-black opacity-30 uppercase tracking-widest">Estado</span>
                       {getStatusBadge(user.isActive)}
@@ -718,6 +806,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
                         {canDeleteUsers && user.id !== currentUser?.id && (
                           <button
                             onClick={() => {
+                              console.log(`[FE] Mobile Modal Delete Click for ${user.id}`);
                               setShowDeleteConfirm(user.id);
                               setOpenActionMenuId(null);
                               setMenuAnchorRect(null);
@@ -955,32 +1044,34 @@ const UserManagement: React.FC<UserManagementProps> = ({ onBack }) => {
       {/* Modal de confirmación de eliminación */}
       {showDeleteConfirm && ReactDOM.createPortal(
         <div className="fixed inset-0 z-[1060] flex items-center justify-center p-4" style={{ top: 0 }}>
-          <div className={`backdrop-blur-3xl rounded-3xl p-8 w-full max-w-md shadow-2xl border animate-fade-in ${isDarkMode ? 'bg-slate-900/90 border-white/10' : 'bg-white/90 border-slate-200'}`}>
-            <div className="text-center">
-              <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6 ${isDarkMode ? 'bg-red-500/20 text-red-500' : 'bg-red-50 text-red-600'}`}>
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
-              </div>
-              <h2 className={`text-xl font-bold ${classes.textPrimary} mb-2`}>
-                Confirmar Eliminación
-              </h2>
-              <p className={`text-sm ${classes.textSecondary} mb-8 leading-relaxed`}>
-                ¿Estás seguro de que deseas eliminar este usuario? Esta acción no se puede deshacer.
-              </p>
-              <div className="flex items-center justify-center space-x-4">
-                <button
-                  onClick={() => setShowDeleteConfirm(null)}
-                  className={`px-6 py-2 rounded-xl backdrop-blur-md transition-all duration-300 ${isDarkMode ? 'bg-white/5 border border-white/10 hover:bg-white/10' : 'bg-slate-100 hover:bg-slate-200'} ${classes.textPrimary}`}
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={() => handleDeleteUser(showDeleteConfirm)}
-                  disabled={isLoading}
-                  className="px-6 py-2 bg-gradient-to-r from-red-500 to-rose-600 text-white rounded-xl hover:scale-105 shadow-lg shadow-red-500/20 transition-all duration-300 disabled:opacity-50"
-                >
-                  {isLoading ? 'Eliminando...' : 'Eliminar'}
-                </button>
-              </div>
+          <div className={`backdrop-blur-2xl rounded-3xl p-8 border max-w-sm w-full mx-4 shadow-2xl ${isDarkMode ? 'bg-slate-900/90 border-white/10' : 'bg-white border-slate-200'}`}>
+            <div className="w-16 h-16 rounded-2xl bg-red-500/10 flex items-center justify-center mb-6 mx-auto">
+              <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+            </div>
+            <h3 className={`text-xl font-black ${classes.textPrimary} text-center mb-2 tracking-tight uppercase`}>
+              {deleteWarning ? '¡ADVERTENCIA DE SEGURIDAD!' : '¿ELIMINAR USUARIO?'}
+            </h3>
+            <p className={`text-sm ${classes.textSecondary} text-center mb-8 font-medium leading-relaxed`}>
+              {deleteWarning 
+                ? `Este usuario tiene ${deleteWarning.count} emergencias registradas en el historial. Eliminar este usuario podría afectar la integridad de los reportes históricos.` 
+                : 'Esta acción no se puede deshacer. El usuario perderá el acceso al sistema de forma permanente.'}
+            </p>
+            <div className="flex space-x-3">
+              <button
+                onClick={() => {
+                  setShowDeleteConfirm(null);
+                  setDeleteWarning(null);
+                }}
+                className={`flex-1 px-6 py-4 rounded-2xl font-black text-xs tracking-widest transition-all ${isDarkMode ? 'bg-white/5 text-white hover:bg-white/10' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+              >
+                CANCELAR
+              </button>
+              <button
+                onClick={() => handleDeleteUser(showDeleteConfirm!, !!deleteWarning)}
+                className="flex-1 px-6 py-4 bg-red-500 text-white rounded-2xl font-black text-xs tracking-widest shadow-xl shadow-red-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+              >
+                {deleteWarning ? 'CONFIRMAR BORRADO' : 'ELIMINAR AHORA'}
+              </button>
             </div>
           </div>
         </div>,

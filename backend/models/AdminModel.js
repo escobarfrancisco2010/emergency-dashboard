@@ -58,7 +58,9 @@ class AdminModel {
     try {
       const updateData = { ...data, updatedAt: firebaseAdmin.firestore.FieldValue.serverTimestamp() };
       await db.collection('admins').doc(id).update(updateData);
-      return { id, ...updateData };
+      
+      // Retornar el documento completo actualizado para evitar pérdida de datos en el frontend
+      return await this.findById(id);
     } catch (error) {
       logger.error(`❌ Error al actualizar admin (${id}) en Firestore:`, error);
       throw error;

@@ -30,6 +30,7 @@ export interface User {
   updatedAt: string;
   phone?: string;
   department?: string;
+  dni?: string;
 }
 
 export interface UserSession {

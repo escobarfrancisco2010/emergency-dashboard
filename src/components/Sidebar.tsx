@@ -121,7 +121,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
                 className={`fixed lg:sticky top-0 left-0 h-screen z-[1100] flex flex-col transition-all duration-300 ease-in-out border-r shrink-0 backdrop-blur-3xl
           ${isDarkMode ? 'bg-white/[0.01] border-white/5 shadow-black/20' : 'bg-white/40 border-slate-200/50 shadow-slate-200/40'}
           ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-          ${isCollapsed ? 'w-20 lg:w-20' : 'w-20 lg:w-64'}
+          ${isCollapsed ? 'w-20' : 'w-72 lg:w-64'}
           shadow-2xl lg:shadow-none
         `}
             >
@@ -204,7 +204,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
                                     {item.icon}
                                 </span>
 
-                                <span className={`font-medium whitespace-nowrap overflow-hidden transition-all duration-300 ${isCollapsed ? 'w-0 opacity-0 hidden lg:block lg:w-0' : 'hidden lg:block w-auto opacity-100'
+                                <span className={`font-medium whitespace-nowrap overflow-hidden transition-all duration-300 ${isCollapsed ? 'w-0 opacity-0 hidden' : 'block w-auto opacity-100'
                                     }`}>
                                     {item.label}
                                 </span>
@@ -233,7 +233,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                             </svg>
                         </div>
-                        <div className={`ml-3 text-left overflow-hidden transition-all duration-300 hidden lg:block ${isCollapsed ? 'w-0 opacity-0' : 'w-full opacity-100'}`}>
+                        <div className={`ml-3 text-left overflow-hidden transition-all duration-300 ${isCollapsed ? 'w-0 opacity-0 hidden' : 'block w-full opacity-100'}`}>
                             <div className={`text-sm font-semibold truncate ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
                                 {currentUser?.firstName} {currentUser?.lastName}
                             </div>

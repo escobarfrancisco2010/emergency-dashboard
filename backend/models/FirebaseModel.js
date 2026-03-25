@@ -1,4 +1,4 @@
-const { db, admin } = require('../config/firebase-config');
+const { db, authDb, admin } = require('../config/firebase-config');
 const logger = require('../services/LoggerService');
 const config = require('../config/app-config');
 
@@ -419,6 +419,35 @@ class FirebaseModel {
     } catch (error) {
       logger.error(`❌ Error al obtener admin ${username} de Firestore:`, error);
       throw error;
+    }
+  }
+
+  /**
+   * Cuenta cuántas emergencias tiene un usuario por su ID
+   */
+  static async countByUserId(userId, dni = null) {
+    try {
+      const emergenciesRef = authDb.collection(config.collections.emergencies);
+      
+      const queries = [
+        emergenciesRef.where('userProfile.id', '==', userId).get()
+      ];
+
+      if (dni) {
+        queries.push(emergenciesRef.where('userProfile.dni', '==', dni).get());
+      }
+
+    const snapshots = await Promise.all(queries);
+    
+    const uniqueIds = new Set();
+    snapshots.forEach((snapshot) => {
+      snapshot.forEach(doc => uniqueIds.add(doc.id));
+    });
+
+    return uniqueIds.size;
+    } catch (error) {
+      logger.error(`❌ Error al contar emergencias para usuario ${userId}/${dni} en Firestore (Mandatory):`, error);
+      return 0; // Fallback seguro
     }
   }
 }

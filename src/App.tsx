@@ -12,7 +12,9 @@ import { ToastContainer } from './components/Toast';
 import './App.css';
 
 const PowerOff = ({ isDarkMode }: { isDarkMode: boolean }) => (
-  <span className={`${isDarkMode ? 'text-white' : 'text-red-600'} text-xl transition-colors`}>⏻</span>
+  <svg className={`w-5 h-5 ${isDarkMode ? 'text-red-400' : 'text-red-600'} transition-colors`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+  </svg>
 );
 const Moon = () => <span className="text-xl">🌙</span>;
 const Sun = () => <span className="text-xl">☀️</span>;

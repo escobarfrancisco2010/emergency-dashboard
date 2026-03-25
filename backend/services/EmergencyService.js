@@ -65,7 +65,6 @@ class EmergencyService {
       logger.info(`✅ Emergency saved to SQLite (Bypass mode): ${emergencyId}`);
     } else {
       await FirebaseModel.saveEmergency(emergency);
-      // Opcional: también guardarlo en SQLite local como backup
       await EmergencyModel.saveEmergency(emergency);
     }
     
@@ -77,7 +76,6 @@ class EmergencyService {
     const emergency = this.activeEmergencies.get(emergencyId);
     if (!emergency) return null;
 
-    // Enrich location on update
     emergency.location = await this.enrichLocationData(location);
     emergency.lastLocationUpdate = new Date().toISOString();
 
@@ -86,24 +84,18 @@ class EmergencyService {
       await EmergencyModel.update(emergency);
     } else {
       await FirebaseModel.saveEmergency(emergency);
-      // Opcional: backup local
       await EmergencyModel.update(emergency);
     }
     
     return emergency;
   }
 
-  /**
-   * Enriches location data with specific fields: referencePoint, city, neighborhood.
-   * Extracts data from fullAddress or uses reverse geocoding if structured fields are missing.
-   */
   async enrichLocationData(location) {
     if (!location) return {};
     
     const enrichedLocation = { ...location };
     if (!enrichedLocation.address) enrichedLocation.address = {};
 
-    // If address is just a string, convert to object
     if (typeof enrichedLocation.address === 'string') {
       const fullAddress = enrichedLocation.address;
       enrichedLocation.address = { fullAddress };
@@ -111,35 +103,21 @@ class EmergencyService {
 
     const addr = enrichedLocation.address;
 
-    // 1. Try reverse geocoding if lat/lon are present and fields are missing
     if (location.latitude && location.longitude && (!addr.city || !addr.neighborhood)) {
       try {
         const geoData = await this.reverseGeocode(location.latitude, location.longitude);
         if (geoData && geoData.address) {
           const gAddr = geoData.address;
-          
-          // Suburb usually maps to barrio, city/town to city
           if (!addr.city) addr.city = gAddr.city || gAddr.town || gAddr.village || gAddr.municipality || 'Desconocida';
           if (!addr.neighborhood) addr.neighborhood = gAddr.suburb || gAddr.neighbourhood || gAddr.quarter || 'N/A';
           if (!addr.street) addr.street = gAddr.road || gAddr.pedestrian || gAddr.highway || '';
           if (!addr.fullAddress) addr.fullAddress = geoData.display_name;
         }
       } catch (error) {
-        logger.error('❌ Reverse geocoding failed, falling back to heuristics:', error);
+        logger.error('❌ Reverse geocoding failed:', error);
       }
     }
 
-    // 2. Fallback heuristic extraction from fullAddress if still missing
-    if (addr.fullAddress && (!addr.city || !addr.neighborhood || !addr.street)) {
-      const parts = addr.fullAddress.split(',').map(p => p.trim());
-      if (parts.length >= 3) {
-        if (!addr.street) addr.street = parts[0];
-        if (!addr.neighborhood) addr.neighborhood = parts[1];
-        if (!addr.city) addr.city = parts[parts.length - 2];
-      }
-    }
-
-    // 3. Final fallback for referencePoint (prioritize street name as requested)
     if (!addr.referencePoint) {
       if (addr.street) {
         addr.referencePoint = addr.street;
@@ -148,50 +126,33 @@ class EmergencyService {
         }
       } else if (addr.fullAddress) {
         addr.referencePoint = addr.fullAddress.split(',')[0];
-      } else {
-        addr.referencePoint = "Ubicación en proceso de identificación...";
       }
     }
 
     return enrichedLocation;
   }
 
-  /**
-   * Performs reverse geocoding using Nominatim (OpenStreetMap).
-   */
   async reverseGeocode(lat, lon) {
     try {
       const url = `${config.geo.nominatimUrl}?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`;
       const response = await fetch(url, {
-        headers: {
-          'User-Agent': config.geo.userAgent
-        }
+        headers: { 'User-Agent': config.geo.userAgent }
       });
-      
       if (!response.ok) return null;
       return await response.json();
     } catch (error) {
-      logger.error('❌ Error in reverseGeocode:', error);
       return null;
     }
   }
  
-  /**
-   * Asegura que una emergencia esté disponible en memoria, buscándola en Firestore si es necesario.
-   */
   async _ensureEmergency(emergencyId) {
     let emergency = this.activeEmergencies.get(emergencyId);
-    
     if (!emergency) {
-      // Intentar recuperar de Firestore si no está en la caché de memoria
       emergency = await FirebaseModel.getById(emergencyId);
-      
       if (emergency && config.emergency.validStatuses.slice(0, 3).includes(emergency.status)) {
-        logger.info(`✅ Recovered emergency ${emergencyId} from Firestore and added to memory map.`);
         this.activeEmergencies.set(emergencyId, emergency);
       }
     }
-    
     return emergency;
   }
  
@@ -218,20 +179,13 @@ class EmergencyService {
     return emergency;
   }
 
-  /**
-   * Cierra automáticamente una emergencia por falta de respuesta del usuario.
-   */
   async autoResolve(emergencyId) {
     const emergency = await this._ensureEmergency(emergencyId);
     if (!emergency) return null;
 
-    // Determinar si debemos cancelar o resolver basado en la acción pendiente
     const isCancelAction = emergency.pendingAction === 'cancel';
     const finalStatus = isCancelAction ? 'cancelled' : 'resolved';
-    const actionLabel = isCancelAction ? 'ANULACIÓN' : 'RESOLUCIÓN';
-
-    logger.info(`🕒 Auto-finalizando emergencia ${emergencyId} (${finalStatus}) por tiempo de espera agotado.`);
-
+    
     emergency.status = finalStatus;
     const now = new Date().toISOString();
     
@@ -243,19 +197,19 @@ class EmergencyService {
 
     if (isCancelAction) {
       emergency.cancelledAt = now;
-      emergency.cancellationReason = 'CIERRE AUTOMÁTICO: Sin respuesta del usuario a la solicitud de anulación.';
+      emergency.cancellationReason = 'CIERRE AUTOMÁTICO: Sin respuesta del usuario.';
       updateData.cancelledAt = now;
       updateData.cancellationReason = emergency.cancellationReason;
     } else {
       emergency.resolvedAt = now;
-      emergency.resolutionNotes = 'CIERRE AUTOMÁTICO: Sin respuesta del usuario a la solicitud de finalización.';
+      emergency.resolutionNotes = 'CIERRE AUTOMÁTICO: Sin respuesta del usuario.';
       updateData.resolvedAt = now;
       updateData.resolutionNotes = emergency.resolutionNotes;
     }
 
     if (!emergency.comments) emergency.comments = [];
     emergency.comments.push({
-      text: `🏁 CIERRE AUTOMÁTICO POR TIEMPO DE ESPERA AGOTADO (${actionLabel}).`,
+      text: `🏁 CIERRE AUTOMÁTICO POR TIEMPO DE ESPERA AGOTADO.`,
       operator: 'Sistema',
       timestamp: now
     });
@@ -282,7 +236,6 @@ class EmergencyService {
     emergency.cancelledAt = now;
     emergency.cancellationReason = notes || '';
 
-    // PERSISTENCIA: Guardar cambio en Firestore para que el Dashboard vea la sincronización
     const bypassFirebase = await SettingsModel.get('bypass_firebase');
     if (bypassFirebase) {
       await EmergencyModel.update(emergency);
@@ -302,17 +255,14 @@ class EmergencyService {
     const emergency = await this._ensureEmergency(emergencyId);
     if (!emergency) return null;
     
-    const opName = operator || 'Sistema';
-
     emergency.status = 'pending_confirmation';
-    emergency.pendingAction = action; // 'resolve' o 'cancel'
+    emergency.pendingAction = action;
     emergency.updatedAt = new Date().toISOString();
     
-    // Registrar en cronología
     if (!emergency.comments) emergency.comments = [];
     emergency.comments.push({
-      text: `⏳ SOLICITUD DE CIERRE ENVIADA (${action === 'resolve' ? 'RESOLVER' : 'ANULAR'}).\nEsperando confirmación del usuario.\n${notes ? `Notas: ${notes}` : ''}`,
-      operator: opName,
+      text: `⏳ SOLICITUD DE CIERRE ENVIADA (${action === 'resolve' ? 'RESOLVER' : 'ANULAR'}).`,
+      operator: operator || 'Sistema',
       timestamp: new Date().toISOString()
     });
 
@@ -335,15 +285,12 @@ class EmergencyService {
     const emergency = await this._ensureEmergency(emergencyId);
     if (!emergency) return null;
 
-    // Revertimos el estado a 'attending' ya que la solicitud de cierre fue denegada
     emergency.status = 'attending';
-    emergency.updatedAt = new Date().toISOString();
     delete emergency.pendingAction;
 
-    // Registrar el rechazo en la cronología
     if (!emergency.comments) emergency.comments = [];
     emergency.comments.push({
-      text: `🛑 EL USUARIO RECHAZÓ LA FINALIZACIÓN.\nMotivo: ${reason || 'Sin especificar'}`,
+      text: `🛑 EL USUARIO RECHAZÓ LA FINALIZACIÓN.`,
       operator: 'Usuario',
       timestamp: new Date().toISOString()
     });
@@ -353,7 +300,6 @@ class EmergencyService {
       await EmergencyModel.update(emergency);
     } else {
       await FirebaseModel.updateStatus(emergencyId, 'attending', {
-        updatedAt: emergency.updatedAt,
         comments: emergency.comments
       });
       await EmergencyModel.update(emergency);
@@ -420,7 +366,7 @@ class EmergencyService {
     emergency.needsReinforcements = true;
     if (!emergency.comments) emergency.comments = [];
     const newComment = {
-      text: `🚨 REFUERZOS: ${message || 'Solicitud de refuerzos desde dispositivo.'}`,
+      text: `🚨 REFUERZOS: ${message || 'Solicitud de refuerzos.'}`,
       operator: source || 'Sistema',
       timestamp: new Date().toISOString()
     };
@@ -482,6 +428,30 @@ class EmergencyService {
       FirebaseModel.getGeneralStats(days)
     ]);
     return { trends, responseTimes, locations, triggerTypes, generalStats };
+  }
+
+  /**
+   * Cuenta emergencias de un usuario en ambos sistemas (SQLite y Firebase)
+   */
+  async countUserEmergencies(userId) {
+    try {
+      const UserModel = require('../models/UserModel');
+      const user = await UserModel.findById(userId);
+      const dni = user?.dni || user?.profile?.dni || user?.userProfile?.dni || null;
+
+      // Consultar ambos en paralelo para mayor velocidad
+      const [sqliteCount, firebaseCount] = await Promise.all([
+        EmergencyModel.countByUserId(userId, dni).catch(() => 0),
+        FirebaseModel.countByUserId(userId, dni).catch(() => 0)
+      ]);
+      
+      const total = sqliteCount + firebaseCount;
+      // Sumar ambos para seguridad total
+      return total;
+    } catch (error) {
+      logger.error(`❌ Error in countUserEmergencies for ${userId}:`, error);
+      return 0;
+    }
   }
 }
 

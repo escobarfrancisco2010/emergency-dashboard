@@ -1,4 +1,5 @@
 const db = require('../../database');
+const logger = require('../services/LoggerService');
 
 class EmergencyModel {
   static create(emergency) {
@@ -163,6 +164,41 @@ class EmergencyModel {
           resolved: row.resolved || 0,
           cancelled: row.cancelled || 0
         });
+      });
+    });
+  }
+
+  static countByUserId(userId, dni = null) {
+    return new Promise((resolve, reject) => {
+      let conditions = ["json_extract(user_profile, '$.id') = ?"];
+      let params = [userId];
+
+      if (dni) {
+        conditions.push("json_extract(user_profile, '$.dni') = ?");
+        params.push(dni);
+      }
+
+      const sql = `
+        SELECT COUNT(*) as count 
+        FROM emergencies 
+        WHERE ${conditions.join(' OR ')}
+      `;
+      
+      db.get(sql, params, (err, row) => {
+        if (err) {
+          logger.error(`❌ SQLite count error for ${userId}/${dni}:`, err);
+          // Fallback LIKE search
+          const fallbackSql = `SELECT COUNT(*) as count FROM emergencies WHERE user_profile LIKE '%' || ? || '%' ${dni ? "OR user_profile LIKE '%' || ? || '%'" : ""}`;
+          const fallbackParams = dni ? [userId, dni] : [userId];
+          db.get(fallbackSql, fallbackParams, (err2, row2) => {
+            if (err2) resolve(0);
+            else {
+              resolve(row2.count || 0);
+            }
+          });
+        } else {
+          resolve(row.count || 0);
+        }
       });
     });
   }

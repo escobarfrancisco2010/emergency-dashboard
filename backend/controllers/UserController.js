@@ -1,8 +1,11 @@
 const AdminModel = require('../models/AdminModel');
+const UserModel = require('../models/UserModel');
 const AuditModel = require('../models/AuditModel');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/AppError');
+const logger = require('../services/LoggerService');
 const bcrypt = require('bcryptjs');
+const EmergencyService = require('../services/EmergencyService');
 
 class UserController {
   static getAllUsers = catchAsync(async (req, res, next) => {
@@ -199,6 +202,104 @@ class UserController {
     res.json({
       success: true,
       message: 'Contraseña reseteada exitosamente'
+    });
+  });
+  /**
+   * Obtener todos los usuarios de la App (Colección 'users')
+   */
+  static getAllAppUsers = catchAsync(async (req, res, next) => {
+    const users = await UserModel.getAll();
+    
+    // Normalizar para que el frontend no tenga problemas si faltan campos
+    const normalizedUsers = users.map(u => {
+      // Manejar fechas de Firestore (Timestamps)
+      // Buscar en múltiples campos comunes de registro
+      let registro = u.createdAt || u.registrationDate || u.profile?.createdAt || 
+                    u.userProfile?.createdAt || u.metadata?.createdAt || 
+                    u.created_at || u.timestamp || null;
+
+      if (registro && typeof registro.toDate === 'function') {
+        registro = registro.toDate().toISOString();
+      } else if (registro && registro._seconds) {
+        // Formato alternativo de Timestamp serializado
+        registro = new Date(registro._seconds * 1000).toISOString();
+      } else if (registro && typeof registro === 'string' && !isNaN(Date.parse(registro))) {
+        // Ya es un string de fecha válido
+        registro = new Date(registro).toISOString();
+      }
+
+      return {
+        ...u,
+        firstName: u.firstName || u.profile?.firstName || u.userProfile?.firstName || u.fullName?.split(' ')[0] || u.userProfile?.fullName?.split(' ')[0] || 'Usuario',
+        lastName: u.lastName || u.profile?.lastName || u.userProfile?.lastName || u.fullName?.split(' ').slice(1).join(' ') || u.userProfile?.fullName?.split(' ').slice(1).join(' ') || '',
+        email: u.email || u.userProfile?.email || u.profile?.email || '',
+        dni: u.dni || u.profile?.dni || u.userProfile?.dni || u.profile?.documentNumber || 'N/A',
+        createdAt: registro,
+        isActive: u.isActive !== undefined ? u.isActive : true,
+        role: 'app_user'
+      };
+    });
+
+    res.json({
+      success: true,
+      results: normalizedUsers.length,
+      data: normalizedUsers
+    });
+  });
+
+  /**
+   * Actualizar usuario de la App
+   */
+  static updateAppUser = catchAsync(async (req, res, next) => {
+    const { id } = req.params;
+    const data = req.body;
+    const ipAddress = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+
+    const updatedUser = await UserModel.update(id, data);
+
+    await AuditModel.create({
+      userId: req.user.id,
+      username: req.user.username,
+      action: 'app_user_updated',
+      resource: 'users_app',
+      details: `Usuario de app actualizado: ${id}`,
+      success: true,
+      ipAddress
+    });
+
+    res.json({
+      success: true,
+      data: updatedUser
+    });
+  });
+
+  /**
+   * Eliminar usuario de la App
+   */
+  static deleteAppUser = catchAsync(async (req, res, next) => {
+    const { id } = req.params;
+    const { force } = req.query;
+
+    logger.info(`🚮 [DELETE ATTEMPT] Request to delete app user ${id} (force=${force})`);
+
+    // Verificar si tiene emergencias relacionadas (seguridad dual: SQLite + Firebase)
+    const emergencyService = require('../services/EmergencyService');
+    const emergencyCount = await emergencyService.countUserEmergencies(id);
+    
+    if (emergencyCount > 0 && force !== 'true') {
+      return res.status(409).json({
+        success: false,
+        code: 'HAS_EMERGENCIES',
+        message: `El usuario tiene ${emergencyCount} emergencias relacionadas en el historial (Local/Firebase).`,
+        count: emergencyCount
+      });
+    }
+
+    await UserModel.delete(id);
+    
+    res.json({
+      success: true,
+      message: 'Usuario de App eliminado exitosamente'
     });
   });
 }
