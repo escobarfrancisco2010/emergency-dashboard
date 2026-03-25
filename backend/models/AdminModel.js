@@ -1,4 +1,4 @@
-const { db, admin: firebaseAdmin } = require('../config/firebase-config');
+const { authDb: db, firebaseAdmin } = require('../config/firebase-config');
 const logger = require('../services/LoggerService');
 
 class AdminModel {

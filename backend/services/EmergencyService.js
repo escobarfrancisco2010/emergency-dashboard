@@ -81,7 +81,14 @@ class EmergencyService {
     emergency.location = await this.enrichLocationData(location);
     emergency.lastLocationUpdate = new Date().toISOString();
 
-    await FirebaseModel.saveEmergency(emergency);
+    const bypassFirebase = await SettingsModel.get('bypass_firebase');
+    if (bypassFirebase) {
+      await EmergencyModel.update(emergency);
+    } else {
+      await FirebaseModel.saveEmergency(emergency);
+      // Opcional: backup local
+      await EmergencyModel.update(emergency);
+    }
     
     return emergency;
   }
@@ -196,10 +203,16 @@ class EmergencyService {
     emergency.resolvedAt = new Date().toISOString();
     emergency.resolutionNotes = notes || '';
 
-    await FirebaseModel.updateStatus(emergencyId, 'resolved', {
-      resolvedAt: emergency.resolvedAt,
-      resolutionNotes: emergency.resolutionNotes
-    });
+    const bypassFirebase = await SettingsModel.get('bypass_firebase');
+    if (bypassFirebase) {
+      await EmergencyModel.update(emergency);
+    } else {
+      await FirebaseModel.updateStatus(emergencyId, 'resolved', {
+        resolvedAt: emergency.resolvedAt,
+        resolutionNotes: emergency.resolutionNotes
+      });
+      await EmergencyModel.update(emergency);
+    }
     
     this.activeEmergencies.delete(emergencyId);
     return emergency;
@@ -248,7 +261,13 @@ class EmergencyService {
     });
     updateData.comments = emergency.comments;
 
-    await FirebaseModel.updateStatus(emergencyId, finalStatus, updateData);
+    const bypassFirebase = await SettingsModel.get('bypass_firebase');
+    if (bypassFirebase) {
+      await EmergencyModel.update(emergency);
+    } else {
+      await FirebaseModel.updateStatus(emergencyId, finalStatus, updateData);
+      await EmergencyModel.update(emergency);
+    }
     
     this.activeEmergencies.delete(emergencyId);
     return emergency;
@@ -264,10 +283,16 @@ class EmergencyService {
     emergency.cancellationReason = notes || '';
 
     // PERSISTENCIA: Guardar cambio en Firestore para que el Dashboard vea la sincronización
-    await FirebaseModel.updateStatus(emergencyId, 'cancelled', {
-      cancelledAt: emergency.cancelledAt,
-      cancellationReason: emergency.cancellationReason
-    });
+    const bypassFirebase = await SettingsModel.get('bypass_firebase');
+    if (bypassFirebase) {
+      await EmergencyModel.update(emergency);
+    } else {
+      await FirebaseModel.updateStatus(emergencyId, 'cancelled', {
+        cancelledAt: emergency.cancelledAt,
+        cancellationReason: emergency.cancellationReason
+      });
+      await EmergencyModel.update(emergency);
+    }
 
     this.activeEmergencies.delete(emergencyId);
     return emergency;
@@ -291,11 +316,17 @@ class EmergencyService {
       timestamp: new Date().toISOString()
     });
 
-    await FirebaseModel.updateStatus(emergencyId, 'pending_confirmation', {
-      pendingAction: action,
-      updatedAt: emergency.updatedAt,
-      comments: emergency.comments
-    });
+    const bypassFirebase = await SettingsModel.get('bypass_firebase');
+    if (bypassFirebase) {
+      await EmergencyModel.update(emergency);
+    } else {
+      await FirebaseModel.updateStatus(emergencyId, 'pending_confirmation', {
+        pendingAction: action,
+        updatedAt: emergency.updatedAt,
+        comments: emergency.comments
+      });
+      await EmergencyModel.update(emergency);
+    }
     
     return emergency;
   }
@@ -317,10 +348,16 @@ class EmergencyService {
       timestamp: new Date().toISOString()
     });
 
-    await FirebaseModel.updateStatus(emergencyId, 'attending', {
-      updatedAt: emergency.updatedAt,
-      comments: emergency.comments
-    });
+    const bypassFirebase = await SettingsModel.get('bypass_firebase');
+    if (bypassFirebase) {
+      await EmergencyModel.update(emergency);
+    } else {
+      await FirebaseModel.updateStatus(emergencyId, 'attending', {
+        updatedAt: emergency.updatedAt,
+        comments: emergency.comments
+      });
+      await EmergencyModel.update(emergency);
+    }
 
     return emergency;
   }
@@ -334,11 +371,17 @@ class EmergencyService {
     emergency.attendanceNotes = notes || '';
     emergency.assignedOperator = operator || '';
 
-    await FirebaseModel.updateStatus(emergencyId, 'attending', {
-      attendingAt: emergency.attendingAt,
-      attendanceNotes: emergency.attendanceNotes,
-      assignedOperator: emergency.assignedOperator
-    });
+    const bypassFirebase = await SettingsModel.get('bypass_firebase');
+    if (bypassFirebase) {
+      await EmergencyModel.update(emergency);
+    } else {
+      await FirebaseModel.updateStatus(emergencyId, 'attending', {
+        attendingAt: emergency.attendingAt,
+        attendanceNotes: emergency.attendanceNotes,
+        assignedOperator: emergency.assignedOperator
+      });
+      await EmergencyModel.update(emergency);
+    }
     
     return emergency;
   }
@@ -351,14 +394,11 @@ class EmergencyService {
     emergency.assignmentNotes = notes || '';
     emergency.assignedAt = new Date().toISOString();
 
-    await FirebaseModel.saveEmergency(emergency);
-    
-    return emergency;
+    return this._saveToDB(emergency);
   }
 
   async addComment(emergencyId, operator, text) {
     const emergency = await this._ensureEmergency(emergencyId);
- 
     if (!emergency) return null;
 
     if (!emergency.comments) emergency.comments = [];
@@ -369,19 +409,15 @@ class EmergencyService {
     };
     emergency.comments.push(newComment);
 
-    await FirebaseModel.saveEmergency(emergency);
-    
+    await this._saveToDB(emergency);
     return { emergency, newComment };
   }
 
   async requestReinforcements(emergencyId, source, message) {
     const emergency = await this._ensureEmergency(emergencyId);
- 
     if (!emergency) return null;
 
     emergency.needsReinforcements = true;
-    
-    // También añadir como comentario para la cronología
     if (!emergency.comments) emergency.comments = [];
     const newComment = {
       text: `🚨 REFUERZOS: ${message || 'Solicitud de refuerzos desde dispositivo.'}`,
@@ -390,9 +426,19 @@ class EmergencyService {
     };
     emergency.comments.push(newComment);
 
-    await FirebaseModel.saveEmergency(emergency);
-    
+    await this._saveToDB(emergency);
     return { emergency, newComment };
+  }
+
+  async _saveToDB(emergency) {
+    const bypassFirebase = await SettingsModel.get('bypass_firebase');
+    if (bypassFirebase) {
+      await EmergencyModel.update(emergency);
+    } else {
+      await FirebaseModel.saveEmergency(emergency);
+      await EmergencyModel.update(emergency);
+    }
+    return emergency;
   }
 
   getActiveEmergencies() {
@@ -400,14 +446,34 @@ class EmergencyService {
   }
 
   async getAllEmergencies(page = 1, limit = 10, filters = {}) {
+    const bypassFirebase = await SettingsModel.get('bypass_firebase');
+    if (bypassFirebase) {
+      return await EmergencyModel.getAll(page, limit, filters);
+    }
     return await FirebaseModel.getAll(page, limit, filters);
   }
 
   async getStats() {
+    const bypassFirebase = await SettingsModel.get('bypass_firebase');
+    if (bypassFirebase) {
+      return await EmergencyModel.getStats();
+    }
     return await FirebaseModel.getStats();
   }
 
   async getAnalytics(days = 30) {
+    const bypassFirebase = await SettingsModel.get('bypass_firebase');
+    if (bypassFirebase) {
+      const [trends, responseTimes, locations, triggerTypes, generalStats] = await Promise.all([
+        EmergencyModel.getTrends(days),
+        EmergencyModel.getResponseTimes(7),
+        EmergencyModel.getLocationStats(days),
+        EmergencyModel.getTriggerTypeStats(days),
+        EmergencyModel.getGeneralStats(days)
+      ]);
+      return { trends, responseTimes, locations, triggerTypes, generalStats };
+    }
+
     const [trends, responseTimes, locations, triggerTypes, generalStats] = await Promise.all([
       FirebaseModel.getTrends(days),
       FirebaseModel.getResponseTimes(7),

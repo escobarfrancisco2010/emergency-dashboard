@@ -4,96 +4,106 @@ const logger = require('../services/LoggerService');
 // Flag paramétrico para habilitar/deshabilitar Firebase
 const FIREBASE_ENABLED = process.env.FIREBASE_ENABLED !== 'false';
 
-if (!FIREBASE_ENABLED) {
-  logger.warn('⚠️ [MODO OFFLINE] Firebase está desactivado paramétricamente. Usando Mocks.');
-  
-  // Mock robusto para evitar crashes por encadenamiento de métodos (Fluent API)
-  const mockFirestoreChain = {
-    doc: () => mockFirestoreChain,
-    collection: () => mockFirestoreChain,
-    where: () => mockFirestoreChain,
-    orderBy: () => mockFirestoreChain,
-    limit: () => mockFirestoreChain,
-    offset: () => mockFirestoreChain,
-    count: () => ({
-      get: async () => ({
-        data: () => ({ count: 0 })
-      })
-    }),
-    get: async () => ({ 
-      exists: false, 
-      empty: true, 
-      docs: [], 
-      data: () => ({}),
-      size: 0,
-      forEach: (cb) => {}
-    }),
-    set: async () => ({ success: true }),
-    update: async () => ({ success: true }),
-    add: async () => ({ id: 'mock-id' }),
-    delete: async () => ({ success: true }),
-    onSnapshot: (cb) => { 
-      // Simular un snapshot vacío inicial
-      cb({ docs: [], empty: true, size: 0 });
-      return () => {}; // Unsubscribe function
-    }
-  };
+// Intentar inicializar la instancia real de Firebase (siempre se intenta para Auth)
+let realAdmin = null;
+let realDb = null;
+let serviceAccount = null;
 
-  const mockDb = {
-    ...mockFirestoreChain,
-    settings: () => {},
-    batch: () => ({
-      set: () => {},
-      update: () => {},
-      delete: () => {},
-      commit: async () => {}
-    })
-  };
-
-  const mockAdmin = {
-    messaging: () => ({
-      send: async () => 'mock-fcm-response'
-    }),
-    credential: {
-      cert: () => ({})
-    },
-    initializeApp: () => {},
-    firestore: {
-      FieldValue: {
-        serverTimestamp: () => 'mock-timestamp',
-        arrayUnion: () => [],
-        arrayRemove: () => [],
-        increment: (val) => val,
-      }
-    }
-  };
-
-  module.exports = { admin: mockAdmin, db: mockDb };
-} else {
-  let serviceAccount;
-  try {
-    if (process.env.FIREBASE_SERVICE_ACCOUNT) {
-      serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-      logger.info('🔥 Cargando credenciales de Firebase desde FIREBASE_SERVICE_ACCOUNT');
-    } else {
+try {
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+    logger.info('🔥 Credenciales de Firebase detectadas en FIREBASE_SERVICE_ACCOUNT');
+  } else {
+    try {
       serviceAccount = require('../../firebase-service-account.json');
-      logger.info('🔥 Cargando credenciales de Firebase desde archivo local');
+      logger.info('🔥 Credenciales de Firebase detectadas en archivo local');
+    } catch (e) {
+      logger.warn('⚠️ No se encontraron credenciales de Firebase (archivo local ausente)');
     }
+  }
 
+  if (serviceAccount) {
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccount)
     });
-    
-    const db = admin.firestore();
-    db.settings({ 
+    realAdmin = admin;
+    realDb = admin.firestore();
+    realDb.settings({ 
       ignoreUndefinedProperties: true,
       timestampsInSnapshots: true
     });
-    logger.info('✅ Conectado a Firebase Firestore exitosamente');
-    
-    module.exports = { admin, db };
-  } catch (error) {
-    logger.error('❌ Error al inicializar Firebase Admin (Modo Online):', error.message);
-    process.exit(1);
+    logger.info('✅ Firebase Admin inicializado correctamente para Autenticación');
   }
+} catch (error) {
+  logger.error('❌ Fallo al inicializar Firebase Admin:', error.message);
 }
+
+// Mocks para cuando Firebase está desactivado para funciones generales
+const mockFirestoreChain = {
+  doc: () => mockFirestoreChain,
+  collection: () => mockFirestoreChain,
+  where: () => mockFirestoreChain,
+  orderBy: () => mockFirestoreChain,
+  limit: () => mockFirestoreChain,
+  offset: () => mockFirestoreChain,
+  count: () => ({
+    get: async () => ({
+      data: () => ({ count: 0 })
+    })
+  }),
+  get: async () => ({ 
+    exists: false, 
+    empty: true, 
+    docs: [], 
+    data: () => ({}),
+    size: 0,
+    forEach: (cb) => {}
+  }),
+  set: async () => ({ success: true }),
+  update: async () => ({ success: true }),
+  add: async () => ({ id: 'mock-id' }),
+  delete: async () => ({ success: true }),
+  onSnapshot: (cb) => { 
+    cb({ docs: [], empty: true, size: 0 });
+    return () => {};
+  }
+};
+
+const mockDb = {
+  ...mockFirestoreChain,
+  settings: () => {},
+  batch: () => ({
+    set: () => {},
+    update: () => {},
+    delete: () => {},
+    commit: async () => {}
+  })
+};
+
+const mockAdmin = {
+  messaging: () => ({
+    send: async () => 'mock-fcm-response'
+  }),
+  credential: {
+    cert: () => ({})
+  },
+  initializeApp: () => {},
+  firestore: {
+    FieldValue: {
+      serverTimestamp: () => new Date(),
+      arrayUnion: () => [],
+      arrayRemove: () => [],
+      increment: (val) => val,
+    }
+  }
+};
+
+// Exportar según el flag FIREBASE_ENABLED (pero siempre proveer la instancia real para Auth)
+const configToExport = {
+  admin: FIREBASE_ENABLED ? (realAdmin || mockAdmin) : mockAdmin,
+  db: FIREBASE_ENABLED ? (realDb || mockDb) : mockDb,
+  authDb: realDb || mockDb, // Esta SIEMPRE intentará ser la real
+  firebaseAdmin: realAdmin || mockAdmin // Referencia al admin real para FieldValues en Auth
+};
+
+module.exports = configToExport;
