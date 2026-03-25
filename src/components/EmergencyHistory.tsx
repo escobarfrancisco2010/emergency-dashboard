@@ -360,7 +360,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
                       {/* Columna 1: ID */}
                       <div className="md:col-span-2 mb-2 md:mb-0">
                         <div className={`font-mono text-xs font-bold ${classes.textPrimary} bg-blue-500/5 px-2 py-0.5 rounded border ${isDarkMode ? 'border-white/5' : 'border-blue-100'} inline-block`}>
-                          #{emergency.id.includes('_') ? emergency.id.split('_')[1] : emergency.id.substring(0, 8)}
+                          #{emergency.id.includes('_') ? emergency.id.split('_').slice(1).join('_') : emergency.id.substring(0, 8)}
                         </div>
                       </div>
 

@@ -412,7 +412,7 @@ class SocketHandler {
               notification: {
                 type: 'warning',
                 title: 'Cierre Rechazado',
-                message: `El usuario ha rechazado la solicitud de cierre para la emergencia ${data.emergencyId.split('_')[1] || data.emergencyId}. Motivo: ${data.reason || 'Sin especificar'}.`,
+                message: `El usuario ha rechazado la solicitud de cierre para la emergencia ${data.emergencyId.includes('_') ? data.emergencyId.split('_').slice(1).join('_') : data.emergencyId}. Motivo: ${data.reason || 'Sin especificar'}.`,
                 emergency: rejected,
                 severity: 'warning'
               }

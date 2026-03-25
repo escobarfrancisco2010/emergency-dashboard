@@ -97,7 +97,7 @@ const OperatorActionsPanel: React.FC<OperatorActionsPanelProps> = ({
 
           <div className="flex flex-col shrink-0 min-w-[120px]">
             <h2 className={`text-[11px] font-black uppercase tracking-[0.2em] flex items-center gap-2 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-              <span className="opacity-20">#</span>{displayEmergency.id.split('_')[1] || displayEmergency.id.substring(0, 6)}
+              <span className="opacity-20">#</span>{displayEmergency.id.split('_').slice(1).join('_') || displayEmergency.id.substring(0, 6)}
             </h2>
             <span className={`text-[8px] font-black tracking-[0.3em] uppercase mt-1 ${isActive ? 'text-red-500' : isAttending ? 'text-emerald-500' : 'text-blue-500'}`}>
               {isPending ? 'ESPERANDO SELECCIÓN' : isResolved ? 'INCIDENTE CERRADO' : isAttending ? 'GESTIÓN TÁCTICA' : 'ALERTA DE EMERGENCIA'}

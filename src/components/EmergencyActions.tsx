@@ -111,7 +111,7 @@ const EmergencyActions: React.FC<EmergencyActionsProps> = ({
         <div className="space-y-4">
           {/* Información de la Emergencia */}
           <div className={`${classes.bgSecondary} p-3 rounded border ${classes.borderPrimary}`}>
-            <div className={`text-sm ${classes.textSecondary}`}>Emergencia #{emergency.id.split('_')[1]}</div>
+            <div className={`text-sm ${classes.textSecondary}`}>Emergencia #{emergency.id.split('_').slice(1).join('_')}</div>
             <div className={`font-semibold ${classes.textPrimary}`}>{emergency.triggerType}</div>
             <div className={`text-xs ${classes.textTertiary}`}>
               Activada: {new Date(emergency.activatedAt).toLocaleString('es-ES')}

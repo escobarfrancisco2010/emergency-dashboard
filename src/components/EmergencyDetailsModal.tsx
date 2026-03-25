@@ -280,10 +280,10 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                 <h1 className={`text-xl md:text-2xl font-black tracking-widest flex items-center gap-3 ${classes.textPrimary}`}>
                   <div className="flex items-center gap-2 group/id">
                     <span className="opacity-20 font-black">#</span>
-                    <span>{emergency.id.split('_')[1]}</span>
+                    <span>{emergency.id.split('_').slice(1).join('_')}</span>
                     <button
                       onClick={() => {
-                        const id = `#${emergency.id.split('_')[1]}`;
+                        const id = `#${emergency.id.split('_').slice(1).join('_')}`;
                         navigator.clipboard.writeText(id);
                       }}
                       className="p-1.5 rounded-md hover:bg-white/10 transition-all opacity-0 group-hover/id:opacity-100"

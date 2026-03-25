@@ -104,7 +104,7 @@ const TacticalOverlay = React.memo(({ emergency, isDarkMode, isMapInteracting, i
 
   const fullContent = `
 DETALLE DE EMERGENCIA
-ID: #${emergency.id.split('_')[1] || emergency.id}
+ID: #${emergency.id.split('_').slice(1).join('_') || emergency.id}
 CIUDAD: ${emergency.location?.address?.city || 'Asunción'}
 REF. EXACTA: ${emergency.location?.address?.referencePoint || emergency.location?.address?.full || 'N/A'}
 BARRIO/ZONA: ${emergency.location?.address?.neighborhood || emergency.userProfile?.neighborhood || 'N/A'}
@@ -263,7 +263,7 @@ const LiveFeedPanel = React.memo(({
                   </span>
                   <div className="flex items-center space-x-2 min-w-0 truncate">
                     <h4 className={`font-bold text-sm shrink-0 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                      #{emergency.id.split('_')[1] || emergency.id.substring(0, 6)}
+                      #{emergency.id.split('_').slice(1).join('_') || emergency.id.substring(0, 6)}
                     </h4>
                     <span className={`${isDarkMode ? 'text-slate-600' : 'text-slate-300'}`}>|</span>
                     <p className={`text-xs truncate ${isDarkMode ? 'text-slate-300' : 'text-slate-500'}`}>
@@ -472,7 +472,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
       addToast({
         type: types[action] || 'info',
-        title: `#${data.emergencyId.split('_')[1] || data.emergencyId.substring(0, 6)}`,
+        title: `#${data.emergencyId.split('_').slice(1).join('_') || data.emergencyId.substring(0, 6)}`,
         message: `ACCIÓN: ${actionLabels[action] || action.toUpperCase()} | ESTADO: ${statusLabels[action] || 'ACTUALIZADO'}`,
         emergency: emergencyObj
       });

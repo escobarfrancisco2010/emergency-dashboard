@@ -51,7 +51,7 @@ class ReminderService {
               id: `reminder_${emergency.id}`,
               type: diffMs > 300000 ? 'error' : 'emergency',
               title: diffMs > 300000 ? '🚨 SLA EXCEDIDO' : 'RECORDATORIO',
-              message: `Alerta #${emergency.id.split('_')[1] || emergency.id.substring(0, 6)} sin atención hace ${durationStr}.`,
+              message: `Alerta #${emergency.id.includes('_') ? emergency.id.split('_').slice(1).join('_') : emergency.id.substring(0, 6)} sin atención hace ${durationStr}.`,
               emergency: emergency,
               timestamp: now.toISOString()
             }
