@@ -108,17 +108,48 @@ const AppContent: React.FC = () => {
 
           {/* Right Header Controls */}
           <div className="flex items-center space-x-2 sm:space-x-4">
-            {/* Identificación de Usuario en Header */}
-            <div className={`flex items-center gap-1.5 sm:gap-2 px-1.5 py-0.5 sm:px-3 sm:py-1.5 rounded-xl border transition-all duration-300 ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
-              <div className={`w-5 h-5 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-[9px] sm:text-xs font-bold shadow-sm shrink-0 ${isDarkMode ? 'bg-blue-500/20 text-blue-400' : 'bg-blue-600 text-white'}`}>
-                {currentUser?.firstName?.charAt(0) || 'U'}
+            {/* Badge Premium del Operador */}
+            <div className={`
+              group relative flex items-center gap-2 sm:gap-2.5
+              px-2 py-1 sm:px-3 sm:py-1.5
+              rounded-xl sm:rounded-2xl border
+              backdrop-blur-md
+              transition-all duration-300
+              hover:scale-[1.02] active:scale-[0.98] cursor-default
+              shadow-lg
+              ${isDarkMode
+                ? 'bg-white/[0.04] border-white/[0.08] hover:bg-white/[0.07] hover:border-white/[0.15] shadow-black/20'
+                : 'bg-white/60 border-slate-200/80 hover:bg-white/90 hover:border-blue-200 shadow-slate-200/60'}
+            `}>
+              {/* Glow de fondo animado */}
+              <div className={`absolute inset-0 rounded-xl sm:rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none ${isDarkMode ? 'bg-blue-500/5' : 'bg-blue-50/80'}`} />
+
+              {/* Avatar con gradiente */}
+              <div className="relative shrink-0">
+                <div className={`
+                  w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl
+                  flex items-center justify-center
+                  text-[9px] sm:text-xs font-black text-white
+                  shadow-md
+                  ${isDarkMode
+                    ? 'bg-gradient-to-br from-blue-500 to-violet-600 shadow-blue-500/30'
+                    : 'bg-gradient-to-br from-blue-600 to-indigo-700 shadow-blue-600/30'}
+                `}>
+                  {currentUser?.firstName?.charAt(0)?.toUpperCase() || 'O'}
+                </div>
+                {/* Indicador "Online" animado */}
+                <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 sm:w-2.5 sm:h-2.5 bg-emerald-400 rounded-full border-2 border-[#0f172a] shadow-sm">
+                  <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-60" />
+                </span>
               </div>
-              <div className="flex flex-col leading-none min-w-0">
-                <span className={`text-[8px] sm:text-[10px] font-black uppercase tracking-wider truncate max-w-[40px] sm:max-w-[100px] ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+
+              {/* Info del operador */}
+              <div className="flex flex-col leading-none min-w-0 relative z-10">
+                <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.12em] truncate max-w-[45px] sm:max-w-[90px] ${isDarkMode ? 'text-white/90' : 'text-slate-800'}`}>
                   {currentUser?.firstName}
                 </span>
-                <span className="text-[6px] sm:text-[8px] text-blue-500 font-bold uppercase tracking-tighter opacity-80">
-                  Online
+                <span className={`text-[7px] sm:text-[8px] font-semibold uppercase tracking-wider truncate mt-0.5 ${isDarkMode ? 'text-blue-400/80' : 'text-blue-600/80'}`}>
+                  {currentUser?.role || 'Operador'}
                 </span>
               </div>
             </div>
