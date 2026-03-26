@@ -13013,3 +13013,26 @@
 {"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 03:57:37"}
 {"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 03:58:07"}
 {"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 03:58:37"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 03:59:08"}
+{"level":"info","message":"💓 Reminder Pulse: Sending 3 alerts.","service":"emergency-api","timestamp":"2026-03-26 03:59:32"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 03:59:38"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 04:00:08"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 04:00:38"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 04:01:08"}
+{"level":"info","message":"GET /api/settings/bypass_firebase","service":"emergency-api","timestamp":"2026-03-26 04:01:30"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 04:01:38"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 04:02:08"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 04:02:38"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 04:03:08"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 04:03:38"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 04:04:08"}
+{"level":"info","message":"PUT /api/settings/bypass_firebase","service":"emergency-api","timestamp":"2026-03-26 04:04:15"}
+{"level":"info","message":"⚙️ Configuración actualizada: bypass_firebase = false","service":"emergency-api","timestamp":"2026-03-26 04:04:16"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-26 04:04:18"}
+{"level":"info","message":"🔒 Verifying dashboard connection: Vi4REdlvXXr8D21uAABI","service":"emergency-api","timestamp":"2026-03-26 04:04:19"}
+{"level":"info","message":"✅ Dashboard connection authorized: Vi4REdlvXXr8D21uAABI (User: admin)","service":"emergency-api","timestamp":"2026-03-26 04:04:19"}
+{"level":"info","message":"🔌 New Dashboard connected: Vi4REdlvXXr8D21uAABI","service":"emergency-api","timestamp":"2026-03-26 04:04:19"}
+{"level":"info","message":"GET /api/settings/bypass_firebase","service":"emergency-api","timestamp":"2026-03-26 04:04:19"}
+{"level":"info","message":"GET /api/settings/bypass_firebase","service":"emergency-api","timestamp":"2026-03-26 04:04:19"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-26 04:04:20"}
+{"level":"info","message":"⏰ Checking Timeouts for 1 pending emergencies...","service":"emergency-api","timestamp":"2026-03-26 04:04:38"}
