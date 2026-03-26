@@ -30,6 +30,8 @@ interface NotificationContextType {
     setIsDetailsCollapsed: (collapsed: boolean) => void;
     isSoundEnabled: boolean;
     setIsSoundEnabled: (enabled: boolean) => void;
+    isHistoryOpen: boolean;
+    setIsHistoryOpen: (open: boolean) => void;
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
@@ -46,6 +48,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     });
     const [focusedEmergencyId, setFocusedEmergencyIdState] = useState<string | null>(null);
     const [focusTrigger, setFocusTrigger] = useState(0);
+    const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
     // Cola para gestionar el flujo de notificaciones y evitar saturación
     const [toastQueue, setToastQueue] = useState<ToastNotification[]>([]);
@@ -209,7 +212,9 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             isDetailsCollapsed,
             setIsDetailsCollapsed,
             isSoundEnabled,
-            setIsSoundEnabled
+            setIsSoundEnabled,
+            isHistoryOpen,
+            setIsHistoryOpen
         }}>
             {children}
         </NotificationContext.Provider>

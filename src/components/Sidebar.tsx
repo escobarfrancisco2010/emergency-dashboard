@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useUser } from '../contexts/UserContext';
 import { useTheme } from '../contexts/ThemeContext';
+import { useEmergencyStore } from '../stores/useEmergencyStore';
 import ConnectionStatus from './ConnectionStatus';
 
 export type SidebarItem = 'live' | 'map' | 'analytics' | 'history' | 'users' | 'audit';
@@ -18,6 +19,10 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [showPasswordModal, setShowPasswordModal] = useState(false);
     const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' });
+    
+    // Import global state
+    const isTacticalFeedExpanded = useEmergencyStore(state => state.isTacticalFeedExpanded);
+    const setIsTacticalFeedExpanded = useEmergencyStore(state => state.setIsTacticalFeedExpanded);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState(false);
 
@@ -303,6 +308,56 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate, isOpen, setI
                             </button>
                         );
                     })}
+
+                    {/* Separador y Tactical Feed */}
+                    {hasPermission('dashboard.view') && (
+                        <div className="pt-2 mt-2 border-t border-slate-200/50 dark:border-white/5">
+                            <button
+                                onClick={() => {
+                                    setIsTacticalFeedExpanded(!isTacticalFeedExpanded);
+                                    if (currentView !== 'live') onNavigate('live');
+                                    if (window.innerWidth < 1024) setIsOpen(false);
+                                }}
+                                className={`
+                                    w-full flex items-center p-3 rounded-xl transition-all duration-200 group relative overflow-hidden
+                                    ${isTacticalFeedExpanded && currentView === 'live'
+                                        ? (isDarkMode
+                                            ? 'bg-blue-500/20 text-blue-400 shadow-[0_0_20px_rgba(59,130,246,0.2)] ring-1 ring-blue-500/50'
+                                            : 'bg-blue-600 text-white shadow-lg shadow-blue-500/30')
+                                        : isDarkMode
+                                            ? 'text-slate-400 hover:bg-white/5 hover:text-white'
+                                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                                    }
+                                `}
+                                title={isCollapsed ? 'Tactical Feed' : undefined}
+                            >
+                                <span className={`text-xl flex-shrink-0 flex items-center justify-center transition-transform duration-300 group-hover:scale-110 ${isCollapsed ? 'w-full' : 'w-6 mr-3'} ${isTacticalFeedExpanded && currentView === 'live' ? '' : (isDarkMode ? 'group-hover:text-blue-400' : 'group-hover:text-blue-600')}`}>
+                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 6h16M4 12h16M4 18h7" />
+                                    </svg>
+                                </span>
+
+                                <span className={`font-black uppercase tracking-wider text-[11px] whitespace-nowrap overflow-hidden transition-all duration-300 ${isCollapsed ? 'w-0 opacity-0 hidden' : 'block w-auto opacity-100'}`}>
+                                    Tactical Feed
+                                </span>
+
+                                {isCollapsed && (
+                                    <div className={`hidden lg:group-hover:block absolute left-full ml-4 px-4 py-2 text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-xl shadow-2xl border whitespace-nowrap z-[999999] animate-fade-in
+                                        ${isDarkMode ? 'bg-slate-900/98 border-white/10 shadow-black' : 'bg-slate-900 border-slate-800 shadow-slate-900/40'}
+                                    `}>
+                                        Tactical Feed
+                                    </div>
+                                )}
+                                
+                                {/* Indicador animado pulsante si está activo */}
+                                {(isTacticalFeedExpanded && currentView === 'live') && (
+                                    <span className={`absolute right-3 w-2 h-2 rounded-full hidden lg:block ${isCollapsed ? 'hidden' : ''} ${isDarkMode ? 'bg-blue-400' : 'bg-white'}`}>
+                                        <span className="absolute inset-0 rounded-full bg-inherit animate-ping opacity-75"></span>
+                                    </span>
+                                )}
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {/* Footer Sidebar (User / Connection) - Solo visible en Desktop */}

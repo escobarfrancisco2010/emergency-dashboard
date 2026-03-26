@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import { UserProvider, useUser } from './contexts/UserContext';
 import Sidebar, { SidebarItem } from './components/Sidebar';
@@ -7,22 +7,143 @@ import UserManagement from './components/UserManagement';
 import AuditLogs from './components/AuditLogs';
 import NotificationBell from './components/NotificationBell';
 import Login from './components/Login';
+import NotFound from './components/NotFound';
 import { NotificationProvider, useNotifications } from './contexts/NotificationContext';
 import { ToastContainer } from './components/Toast';
 import './App.css';
 
-const PowerOff = ({ isDarkMode }: { isDarkMode: boolean }) => (
-  <svg className={`w-5 h-5 ${isDarkMode ? 'text-red-400' : 'text-red-600'} transition-colors`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+const PowerOff = () => (
+  <svg className="w-5 h-5 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
   </svg>
 );
-const Moon = () => <span className="text-xl">🌙</span>;
-const Sun = () => <span className="text-xl">☀️</span>;
+const Moon = () => (
+  <svg className="w-5 h-5 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+  </svg>
+);
+const Sun = () => (
+  <svg className="w-5 h-5 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.364 17.364l-.707.707M6.364 6.364l.707.707m12.728 12.728l.707.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
+  </svg>
+);
 const MenuIcon = () => (
   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
   </svg>
 );
+
+const UserHeaderMenu: React.FC<{
+  currentUser: any;
+  isDarkMode: boolean;
+  toggleTheme: () => void;
+  onLogout: () => void;
+}> = ({ currentUser, isDarkMode, toggleTheme, onLogout }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const { unreadCount, setIsHistoryOpen } = useNotifications();
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const initials = currentUser?.firstName?.charAt(0)?.toUpperCase() || 'O';
+
+  return (
+    <div className="relative" ref={menuRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className={`relative group flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full border transition-all duration-300 active:scale-95 ${
+          isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10 shadow-black/20' : 'bg-white border-slate-200 hover:bg-slate-50 shadow-sm'
+        }`}
+      >
+        <span className={`text-xs sm:text-sm font-black tracking-tighter ${isDarkMode ? 'text-white' : 'text-slate-800'}`}>
+          {initials}
+        </span>
+        
+        {/* Notification Badge */}
+        {unreadCount > 0 && (
+          <span className="absolute -top-1 -right-1 flex h-4 w-4 sm:h-5 sm:w-5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+            <span className={`relative inline-flex rounded-full h-4 w-4 sm:h-5 sm:w-5 bg-red-500 text-[8px] sm:text-[9px] items-center justify-center font-black text-white ${isDarkMode ? 'border-2 border-[#020617]' : 'border-none'}`}>
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          </span>
+        )}
+
+        {/* Online Indicator */}
+        <span className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm ${isDarkMode ? 'border-2 border-[#020617]' : 'border-none'}`}></span>
+      </button>
+
+      {/* Dropdown Menu */}
+      {isOpen && (
+        <div className={`absolute right-0 mt-3 w-64 p-3 rounded-2xl border backdrop-blur-xl shadow-2xl z-[2000] animate-in fade-in zoom-in duration-200 ${
+          isDarkMode ? 'bg-[#020617]/98 border-white/10' : 'bg-white/95 border-slate-200'
+        }`}>
+          {/* User Info */}
+          <div className="flex items-center space-x-3 p-2 mb-2 border-b border-inherit">
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black ${isDarkMode ? 'bg-white/5 text-white' : 'bg-slate-100 text-slate-800'}`}>
+              {initials}
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className={`text-xs font-black uppercase tracking-widest truncate ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                {currentUser?.firstName} {currentUser?.lastName}
+              </span>
+              <span className="text-[10px] font-bold opacity-40 uppercase tracking-tighter truncate">
+                {currentUser?.role || 'Operador'}
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <button
+              onClick={() => {
+                setIsHistoryOpen(true);
+                setIsOpen(false);
+              }}
+              className={`w-full flex items-center justify-between p-2.5 rounded-xl transition-all ${isDarkMode ? 'hover:bg-white/5 text-slate-300' : 'hover:bg-slate-50 text-slate-600'}`}
+            >
+              <div className="flex items-center space-x-3">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
+                <span className="text-[11px] font-black uppercase tracking-widest">Notificaciones</span>
+              </div>
+              {unreadCount > 0 && <span className="bg-red-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-full">{unreadCount}</span>}
+            </button>
+
+            <button
+              onClick={toggleTheme}
+              className={`w-full flex items-center justify-between p-2.5 rounded-xl transition-all ${isDarkMode ? 'hover:bg-white/5 text-slate-300' : 'hover:bg-slate-50 text-slate-600'}`}
+            >
+              <div className="flex items-center space-x-3">
+                {isDarkMode ? 
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg> :
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+                }
+                <span className="text-[11px] font-black uppercase tracking-widest">{isDarkMode ? 'Modo Claro' : 'Modo Oscuro'}</span>
+              </div>
+            </button>
+
+            <div className="h-px bg-inherit my-1 opacity-20" />
+
+            <button
+              onClick={onLogout}
+              className={`w-full flex items-center space-x-3 p-2.5 rounded-xl transition-all text-red-500 ${isDarkMode ? 'hover:bg-red-500/10' : 'hover:bg-red-50'}`}
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+              <span className="text-[11px] font-black uppercase tracking-widest">Cerrar Sesión</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const AppContent: React.FC = () => {
   const { isDarkMode, toggleTheme } = useTheme();
@@ -39,6 +160,14 @@ const AppContent: React.FC = () => {
       setCurrentView('live');
     }
   }, [focusedEmergencyId]);
+
+  const handleLogout = React.useCallback(async () => {
+    try {
+      await logout();
+    } catch (err) {
+      console.error('Error logging out:', err);
+    }
+  }, [logout]);
 
   if (!currentUser) {
     return <Login />;
@@ -58,7 +187,7 @@ const AppContent: React.FC = () => {
         // Let EmergencyDashboard handle the specific sub-views
         return <EmergencyDashboard viewMode={currentView} setViewMode={(v) => setCurrentView(v as SidebarItem)} />;
       default:
-        return <EmergencyDashboard viewMode="live" setViewMode={(v) => setCurrentView(v as SidebarItem)} />;
+        return <NotFound onReturn={() => setCurrentView('live')} />;
     }
   };
 
@@ -100,7 +229,9 @@ const AppContent: React.FC = () => {
 
             {/* Title / Breadcrumb (Desktop) */}
             <div className="hidden sm:block">
-              <h1 className="text-xl font-bold bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
+              <h1 className={`text-lg font-black uppercase tracking-[0.3em] transition-colors ${
+                isDarkMode ? 'text-white/90' : 'text-slate-900'
+              }`}>
                 Command Center
               </h1>
             </div>
@@ -108,75 +239,18 @@ const AppContent: React.FC = () => {
 
           {/* Right Header Controls */}
           <div className="flex items-center space-x-2 sm:space-x-4">
-            {/* Badge Premium del Operador */}
-            <div className={`
-              group relative flex items-center gap-2 sm:gap-2.5
-              px-2 py-1 sm:px-3 sm:py-1.5
-              rounded-xl sm:rounded-2xl border
-              backdrop-blur-md
-              transition-all duration-300
-              hover:scale-[1.02] active:scale-[0.98] cursor-default
-              shadow-lg
-              ${isDarkMode
-                ? 'bg-white/[0.04] border-white/[0.08] hover:bg-white/[0.07] hover:border-white/[0.15] shadow-black/20'
-                : 'bg-white/60 border-slate-200/80 hover:bg-white/90 hover:border-blue-200 shadow-slate-200/60'}
-            `}>
-              {/* Glow de fondo animado */}
-              <div className={`absolute inset-0 rounded-xl sm:rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none ${isDarkMode ? 'bg-blue-500/5' : 'bg-blue-50/80'}`} />
-
-              {/* Avatar con gradiente */}
-              <div className="relative shrink-0">
-                <div className={`
-                  w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl
-                  flex items-center justify-center
-                  text-[9px] sm:text-xs font-black text-white
-                  shadow-md
-                  ${isDarkMode
-                    ? 'bg-gradient-to-br from-blue-500 to-violet-600 shadow-blue-500/30'
-                    : 'bg-gradient-to-br from-blue-600 to-indigo-700 shadow-blue-600/30'}
-                `}>
-                  {currentUser?.firstName?.charAt(0)?.toUpperCase() || 'O'}
-                </div>
-                {/* Indicador "Online" animado */}
-                <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 sm:w-2.5 sm:h-2.5 bg-emerald-400 rounded-full border-2 border-[#0f172a] shadow-sm">
-                  <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-60" />
-                </span>
-              </div>
-
-              {/* Info del operador */}
-              <div className="flex flex-col leading-none min-w-0 relative z-10">
-                <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.12em] truncate max-w-[45px] sm:max-w-[90px] ${isDarkMode ? 'text-white/90' : 'text-slate-800'}`}>
-                  {currentUser?.firstName}
-                </span>
-                <span className={`text-[7px] sm:text-[8px] font-semibold uppercase tracking-wider truncate mt-0.5 ${isDarkMode ? 'text-blue-400/80' : 'text-blue-600/80'}`}>
-                  {currentUser?.role || 'Operador'}
-                </span>
-              </div>
-            </div>
-
-            <NotificationBell />
-
-            <div className="w-px h-6 bg-slate-500/20"></div>
-
-            <button
-              onClick={toggleTheme}
-              className={`p-2 rounded-lg transition-colors ${isDarkMode ? 'hover:bg-gray-800 text-yellow-400' : 'hover:bg-slate-100 text-slate-600'}`}
-              title="Cambiar tema"
-            >
-              {isDarkMode ? <Sun /> : <Moon />}
-            </button>
-
-            <div className="w-px h-6 bg-slate-500/20"></div>
-
-            <button
-              onClick={logout}
-              className={`p-2 rounded-lg transition-colors ${isDarkMode ? 'text-red-500 hover:bg-red-500/10' : 'text-red-600 hover:bg-red-50'}`}
-              title="Cerrar sesión"
-            >
-              <PowerOff isDarkMode={isDarkMode} />
-            </button>
+            {/* Menú de Usuario Unificado */}
+            <UserHeaderMenu 
+              currentUser={currentUser} 
+              isDarkMode={isDarkMode} 
+              toggleTheme={toggleTheme} 
+              onLogout={handleLogout} 
+            />
           </div>
         </header>
+
+      {/* El NotificationBell se mantiene para proveer el Portal del historial */}
+      <NotificationBell hideTrigger={true} />
 
         {/* Contenido Dinámico de la Página con Scroll */}
         <main className="flex-1 relative flex flex-col w-full h-full overflow-hidden">

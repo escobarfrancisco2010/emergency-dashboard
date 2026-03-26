@@ -7,20 +7,60 @@ import { useNotifications } from '../contexts/NotificationContext';
 import { webSocketService } from '../services/WebSocketService';
 import { settingsService } from '../services/settingsService';
 
-const NotificationBell: React.FC = () => {
+const BellIcon = () => (
+  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+  </svg>
+);
+
+const SettingsIcon = () => (
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+  </svg>
+);
+
+const HistoryIcon = () => (
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+  </svg>
+);
+
+const VolumeIcon = () => (
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M12 8V7l-3 3H6v4h3l3 3v-1" />
+  </svg>
+);
+
+const FlashIcon = () => (
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+  </svg>
+);
+
+const CloudIcon = () => (
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+  </svg>
+);
+interface NotificationBellProps {
+  hideTrigger?: boolean;
+}
+
+const NotificationBell: React.FC<NotificationBellProps> = ({ hideTrigger = false }) => {
   const { isDarkMode } = useTheme();
   const classes = getThemeClasses(isDarkMode);
 
   const [isVisualEnabled, setIsVisualEnabled] = useState(true);
   const [isNotificationEnabled, setIsNotificationEnabled] = useState(true);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'alerts' | 'settings'>('alerts');
   const [bypassFirebase, setBypassFirebase] = useState(false);
   const [isLoadingSettings, setIsLoadingSettings] = useState(true);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const {
     unreadCount, markAllAsRead, addToast, history, clearHistory,
-    setFocusedEmergencyId, isSoundEnabled, setIsSoundEnabled
+    setFocusedEmergencyId, isSoundEnabled, setIsSoundEnabled,
+    isHistoryOpen, setIsHistoryOpen
   } = useNotifications();
 
   useEffect(() => {
@@ -55,7 +95,7 @@ const NotificationBell: React.FC = () => {
       const isClickInsidePortal = (target as HTMLElement).closest('.notification-portal-dropdown');
 
       if (!isClickInsideBell && !isClickInsidePortal) {
-        setIsDropdownOpen(false);
+        setIsHistoryOpen(false);
       }
     };
 
@@ -180,52 +220,42 @@ const NotificationBell: React.FC = () => {
       }
     }, 3000);
 
-    setIsDropdownOpen(false);
+    setIsHistoryOpen(false);
   };
 
+  if (hideTrigger && !isHistoryOpen) return null;
+
+  const handleToggleOpen = () => {
+    if (!isHistoryOpen) markAllAsRead();
+    setIsHistoryOpen(!isHistoryOpen);
+  };
 
   return (
     <div className="relative" ref={dropdownRef} style={{ zIndex: 999998 }}>
-      {/* Campanita */}
-      <button
-        onClick={() => {
-          const newState = !isDropdownOpen;
-          setIsDropdownOpen(newState);
-          if (newState) markAllAsRead();
-        }}
-        className={`relative p-3 rounded-xl transition-all duration-300 group backdrop-blur-sm ${isDarkMode
-          ? 'bg-white/5 hover:bg-white/10 border border-white/10'
-          : 'bg-white/40 hover:bg-white/60 border border-slate-200/50'
-          }`}
-        title="Configuración de Notificaciones"
-      >
-        <div className="relative">
-          {/* Icono de campanita */}
-          <svg
-            className={`w-6 h-6 transition-colors ${isDarkMode
-              ? 'text-gray-300 group-hover:text-blue-400'
-              : 'text-slate-600 group-hover:text-blue-600'
-              }`}
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-          </svg>
-
-          {/* Indicador de estado (Alertas no leídas) */}
-          {unreadCount > 0 && (
-            <div className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center animate-bounce shadow-lg shadow-red-500/50">
-              <span className="text-white text-[10px] font-bold">{unreadCount}</span>
-            </div>
-          )}
-        </div>
-      </button>
+      {!hideTrigger && (
+        <button
+          onClick={handleToggleOpen}
+          className={`relative p-3 rounded-xl transition-all duration-300 group backdrop-blur-sm ${isDarkMode
+            ? 'bg-white/5 hover:bg-white/10 border border-white/10'
+            : 'bg-white/40 hover:bg-white/60 border border-slate-200/50'
+            }`}
+          title="Notificaciones y Ajustes"
+        >
+          <div className="relative">
+            <BellIcon />
+            {unreadCount > 0 && (
+              <div className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center animate-bounce shadow-lg shadow-red-500/50">
+                <span className="text-white text-[10px] font-bold">{unreadCount}</span>
+              </div>
+            )}
+          </div>
+        </button>
+      )}
 
       {/* Dropdown usando Portal */}
-      {isDropdownOpen && ReactDOM.createPortal(
+      {isHistoryOpen && ReactDOM.createPortal(
         <div
-          className={`fixed top-16 right-6 w-[450px] backdrop-blur-3xl rounded-2xl shadow-2xl border overflow-hidden animate-fade-in notification-portal-dropdown ${isDarkMode ? 'bg-slate-900/70 border-white/10' : 'bg-white/90 border-slate-200/60'}`}
+          className={`fixed top-20 right-6 w-[450px] backdrop-blur-3xl rounded-3xl shadow-2x-strong border overflow-hidden animate-in fade-in zoom-in duration-300 notification-portal-dropdown ${isDarkMode ? 'bg-[#0f172a]/90 border-white/10' : 'bg-white/90 border-slate-200/60'}`}
           style={{ zIndex: 9999999 }}
         >
           {/* Header del dropdown con TABS */}
@@ -233,28 +263,28 @@ const NotificationBell: React.FC = () => {
             <div className="flex px-1">
               <button
                 onClick={() => setActiveTab('alerts')}
-                className={`flex-1 py-4 text-sm font-bold transition-all border-b-2 flex items-center justify-center space-x-2
+                className={`flex-1 py-4 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 flex items-center justify-center space-x-3
                   ${activeTab === 'alerts'
-                    ? 'border-blue-500 text-blue-500'
+                    ? 'border-blue-500 text-blue-500 bg-blue-500/[0.03]'
                     : 'border-transparent text-slate-500 hover:text-slate-300'}`}
               >
-                <span>📋</span>
-                <span>Notificaciones</span>
+                <HistoryIcon />
+                <span>Registros</span>
                 {history.length > 0 && (
-                  <span className="bg-blue-500 text-white text-[10px] px-1.5 py-0.5 rounded-full ml-1">
+                  <span className="bg-blue-500/10 text-blue-500 text-[9px] font-bold px-1.5 py-0.5 rounded border border-blue-500/20">
                     {history.length}
                   </span>
                 )}
               </button>
               <button
                 onClick={() => setActiveTab('settings')}
-                className={`flex-1 py-4 text-sm font-bold transition-all border-b-2 flex items-center justify-center space-x-2
+                className={`flex-1 py-4 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 flex items-center justify-center space-x-3
                   ${activeTab === 'settings'
-                    ? 'border-blue-500 text-blue-500'
+                    ? 'border-blue-500 text-blue-500 bg-blue-500/[0.03]'
                     : 'border-transparent text-slate-500 hover:text-slate-300'}`}
               >
-                <span>⚙️</span>
-                <span>Ajustes</span>
+                <SettingsIcon />
+                <span>Configuración</span>
               </button>
             </div>
           </div>
@@ -278,7 +308,7 @@ const NotificationBell: React.FC = () => {
                         onClick={() => {
                           if (toast.emergency?.id) {
                             setFocusedEmergencyId(toast.emergency.id);
-                            setIsDropdownOpen(false);
+                            setIsHistoryOpen(false);
                           }
                         }}
                         className={`group relative flex items-stretch border rounded-xl transition-all overflow-hidden cursor-pointer shadow-sm
@@ -325,91 +355,116 @@ const NotificationBell: React.FC = () => {
                 )}
               </div>
             ) : (
-              /* CONFIGURACIÓN */
-              <div className="p-6 space-y-6">
-                {/* Sonido */}
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className={`font-medium ${classes.textPrimary} flex items-center space-x-2`}>
-                      <span>🔊</span>
-                      <span>Sonido de Alerta</span>
-                    </div>
-                    <div className={`text-sm ${classes.textSecondary} ml-6 text-xs`}>Beep de emergencia</div>
-                  </div>
-                  <button
-                    onClick={handleSoundToggle}
-                    className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors ${isSoundEnabled ? 'bg-blue-500' : (isDarkMode ? 'bg-gray-600' : 'bg-gray-300')}`}
-                  >
-                    <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${isSoundEnabled ? 'translate-x-5.5' : 'translate-x-1'}`} />
-                  </button>
-                </div>
-
-                {/* Flash Visual */}
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className={`font-medium ${classes.textPrimary} flex items-center space-x-2`}>
-                      <span>⚡</span>
-                      <span>Flash Visual</span>
-                    </div>
-                    <div className={`text-sm ${classes.textSecondary} ml-6 text-xs`}>Parpadeo rojo</div>
-                  </div>
-                  <button
-                    onClick={handleVisualToggle}
-                    className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors ${isVisualEnabled ? 'bg-blue-500' : (isDarkMode ? 'bg-gray-600' : 'bg-gray-300')}`}
-                  >
-                    <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${isVisualEnabled ? 'translate-x-5.5' : 'translate-x-1'}`} />
-                  </button>
-                </div>
-
-                {/* Bypass Firebase */}
-                <div className={`border-t ${classes.borderPrimary} pt-4`}>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className={`font-medium ${classes.textPrimary} flex items-center space-x-2`}>
-                        <span>☁️</span>
-                        <span>Independiente de Firebase</span>
+              /* CONFIGURACIÓN PREMIUM */
+              <div className="p-5 space-y-5">
+                {/* Sección: Alerta de Sistema */}
+                <div className={`p-4 rounded-2xl border ${isDarkMode ? 'bg-white/[0.02] border-white/5' : 'bg-slate-50 border-slate-200'} space-y-4`}>
+                  <h3 className={`text-[8px] font-black uppercase tracking-[0.3em] opacity-40 mb-2 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Sistema de Alerta</h3>
+                  
+                  {/* Sonido */}
+                  <div className="flex items-center justify-between group">
+                    <div className="flex items-center space-x-3">
+                      <div className={`p-2 rounded-lg ${isDarkMode ? 'bg-white/5 text-white/60' : 'bg-white text-slate-400 border shadow-sm'}`}>
+                        <VolumeIcon />
                       </div>
-                      <div className={`text-sm ${classes.textSecondary} ml-6 text-xs`}>Usar solo SQLite local</div>
+                      <div>
+                        <div className={`text-[10px] font-black uppercase tracking-widest ${isDarkMode ? 'text-white/90' : 'text-slate-900'}`}>Sonido de Alerta</div>
+                        <div className={`text-[9px] font-medium opacity-40 ${isDarkMode ? 'text-white' : 'text-slate-600'}`}>Beep de emergencia activo</div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={handleSoundToggle}
+                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-all duration-300 ${isSoundEnabled ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)]' : 'bg-slate-700'}`}
+                    >
+                      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-all duration-300 shadow-sm ${isSoundEnabled ? 'translate-x-4.5' : 'translate-x-1'}`} />
+                    </button>
+                  </div>
+
+                  {/* Flash Visual */}
+                  <div className="flex items-center justify-between group">
+                    <div className="flex items-center space-x-3">
+                      <div className={`p-2 rounded-lg ${isDarkMode ? 'bg-white/5 text-white/60' : 'bg-white text-slate-400 border shadow-sm'}`}>
+                        <FlashIcon />
+                      </div>
+                      <div>
+                        <div className={`text-[10px] font-black uppercase tracking-widest ${isDarkMode ? 'text-white/90' : 'text-slate-900'}`}>Flash Visual</div>
+                        <div className={`text-[9px] font-medium opacity-40 ${isDarkMode ? 'text-white' : 'text-slate-600'}`}>Parpadeo táctico en pantalla</div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={handleVisualToggle}
+                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-all duration-300 ${isVisualEnabled ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)]' : 'bg-slate-700'}`}
+                    >
+                      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-all duration-300 shadow-sm ${isVisualEnabled ? 'translate-x-4.5' : 'translate-x-1'}`} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Sección: Gestión de Datos */}
+                <div className={`p-4 rounded-2xl border ${isDarkMode ? 'bg-white/[0.02] border-white/5' : 'bg-slate-50 border-slate-200'} space-y-4`}>
+                  <h3 className={`text-[8px] font-black uppercase tracking-[0.3em] opacity-40 mb-2 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Control de Datos</h3>
+                  
+                  {/* Bypass Firebase */}
+                  <div className="flex items-center justify-between group">
+                    <div className="flex items-center space-x-3">
+                      <div className={`p-2 rounded-lg ${isDarkMode ? 'bg-white/5 text-white/60' : 'bg-white text-slate-400 border shadow-sm'}`}>
+                        <CloudIcon />
+                      </div>
+                      <div>
+                        <div className={`text-[10px] font-black uppercase tracking-widest ${isDarkMode ? 'text-white/90' : 'text-slate-900'}`}>Offline Mode (SQLite)</div>
+                        <div className={`text-[9px] font-medium opacity-40 ${isDarkMode ? 'text-white' : 'text-slate-600'}`}>Independiente de Firebase</div>
+                      </div>
                     </div>
                     <button
                       onClick={handleBypassToggle}
                       disabled={isLoadingSettings}
-                      className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors ${bypassFirebase ? 'bg-red-500' : (isDarkMode ? 'bg-gray-600' : 'bg-gray-300')} ${isLoadingSettings ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-all duration-300 ${bypassFirebase ? 'bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.3)]' : 'bg-slate-700'} ${isLoadingSettings ? 'opacity-30 cursor-not-allowed' : ''}`}
                     >
-                      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${bypassFirebase ? 'translate-x-5.5' : 'translate-x-1'}`} />
+                      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-all duration-300 shadow-sm ${bypassFirebase ? 'translate-x-4.5' : 'translate-x-1'}`} />
                     </button>
                   </div>
                 </div>
 
-                {/* Separador */}
-                <div className={`border-t ${classes.borderPrimary} pt-4`}>
-                  {/* Botón de Prueba */}
+                {/* Sección: Comandos Técnicos */}
+                <div className="space-y-4 pt-2">
                   <button
                     onClick={testNotification}
-                    className={`w-full ${isDarkMode ? 'bg-blue-600 hover:bg-blue-700' : 'bg-blue-500 hover:bg-blue-600'} text-white px-4 py-2.5 rounded-xl transition-all text-xs font-bold flex items-center justify-center space-x-2 active:scale-95`}
+                    className={`w-full group relative overflow-hidden px-4 py-3 rounded-xl border transition-all duration-500 active:scale-95 ${
+                      isDarkMode ? 'bg-white/5 border-white/10 hover:bg-blue-500/20 hover:border-blue-500/50' : 'bg-slate-100 border-slate-200 hover:bg-blue-50 hover:border-blue-300 shadow-sm'
+                    }`}
                   >
-                    <span>🚨</span>
-                    <span>Simular Alerta Móvil</span>
+                    <div className="relative z-10 flex items-center justify-center space-x-3">
+                      <svg className={`w-4 h-4 transition-colors ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                      </svg>
+                      <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${isDarkMode ? 'text-white/90' : 'text-slate-900 group-hover:text-blue-700'}`}>Test System Alert</span>
+                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                   </button>
-                </div>
 
-                {/* Estado de Permisos y Botón de Activación */}
-                <div className={`border-t ${classes.borderPrimary} pt-4 flex flex-col items-center gap-3`}>
-                  <div className={`text-[10px] ${classes.textSecondary} text-center opacity-60`}>
-                    Estado del Navegador: {Notification.permission === 'granted' ? '✅ Concedido' : Notification.permission === 'denied' ? '❌ Bloqueado' : '⚠️ Pendiente'}
-                  </div>
-                  
-                  {Notification.permission !== 'granted' && (
-                    <button
-                      onClick={handleNotificationToggle}
-                      className={`w-full py-2 rounded-lg text-[10px] font-black tracking-widest transition-all ${isDarkMode ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30 hover:bg-orange-500/30' : 'bg-orange-100 text-orange-700 border border-orange-200 hover:bg-orange-200'}`}
-                    >
-                      HABILITAR ALERTAS DE ESCRITORIO
-                    </button>
-                  )}
-                  
-                  <div className={`text-[9px] ${classes.textSecondary} text-center opacity-40 leading-tight italic`}>
-                    * Necesario para ver alertas cuando el dashboard está minimizado.
+                  {/* Estado de Permisos */}
+                  <div className={`flex flex-col items-center gap-3 p-4 rounded-xl border border-dashed transition-colors ${isDarkMode ? 'bg-white/[0.01] border-white/5' : 'bg-slate-50/50 border-slate-200'}`}>
+                    <div className="flex items-center gap-2">
+                      <div className={`w-1.5 h-1.5 rounded-full ${Notification.permission === 'granted' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-amber-500'}`} />
+                      <span className={`text-[9px] font-black uppercase tracking-widest ${isDarkMode ? 'text-white/40' : 'text-slate-400'}`}>
+                        Navegador: {Notification.permission === 'granted' ? 'Operacional' : 'Restringido'}
+                      </span>
+                    </div>
+                    
+                    {Notification.permission !== 'granted' && (
+                      <button
+                        onClick={handleNotificationToggle}
+                        className={`w-full py-2.5 rounded-lg text-[9px] font-black tracking-[0.2em] uppercase transition-all border ${
+                          isDarkMode ? 'bg-orange-500/10 text-orange-400 border-orange-500/20 hover:bg-orange-500/20' : 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100'
+                        }`}
+                      >
+                        Habilitar Escritorio
+                      </button>
+                    )}
+                    
+                    <p className={`text-[8px] font-medium text-center opacity-30 leading-tight italic px-4 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                      * Requerido para alertas críticas en segundo plano
+                    </p>
                   </div>
                 </div>
               </div>

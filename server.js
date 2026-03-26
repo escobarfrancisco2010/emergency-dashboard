@@ -74,20 +74,23 @@ app.use('/api/audit', auditRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/emergencies', verifyToken, emergencyRoutes);
 
-app.use(express.static(path.join(__dirname, 'build')));
+// Servir la página 404 premium en la raíz para restringir el acceso al front antiguo en este puerto
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', '404_standalone.html'));
+});
+
+// app.use(express.static(path.join(__dirname, 'build')));
 
 // 404 Handler for APIs (BEFORE React fallback)
 app.all('/api/*', (req, res, next) => {
   next(new AppError(`No se puede encontrar ${req.originalUrl} en este servidor`, 404));
 });
 
-// Fallback to React app for non-API routes
+// Fallback to Premium 404 page for non-API routes on port 3001
 app.get('*', (req, res) => {
-  // Solo devolvemos index.html si no es una ruta de API
   if (!req.url.startsWith('/api/')) {
-    res.sendFile(path.join(__dirname, 'build', 'index.html'));
+    res.sendFile(path.join(__dirname, 'public', '404_standalone.html'));
   } else {
-    // Si llegamos aquí y es /api/, es un 404 real de API
     res.status(404).json({ success: false, error: 'Ruta de API no encontrada' });
   }
 });

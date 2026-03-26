@@ -35,6 +35,7 @@ interface EmergencyStore {
     resolved: number;
     cancelled: number;
   };
+  isTacticalFeedExpanded: boolean;
 
   // Actions
   setActiveEmergencies: (emergencies: Emergency[]) => void;
@@ -48,6 +49,7 @@ interface EmergencyStore {
   setIsLoading: (isLoading: boolean) => void;
   setFocusedEmergencyId: (id: string | null) => void;
   setStats: (stats: any) => void;
+  setIsTacticalFeedExpanded: (isExpanded: boolean) => void;
   
   // Async actions
   fetchHistory: () => Promise<void>;
@@ -81,11 +83,19 @@ export const useEmergencyStore = create<EmergencyStore>()((set: any, get: any) =
     resolved: 0,
     cancelled: 0,
   },
+  isTacticalFeedExpanded: false,
 
   setActiveEmergencies: (emergencies: Emergency[]) => set((state: EmergencyStore) => {
-    // Merge with existing ones, prioritizing the new specifically provided ones
+    // Optimization: If no emergencies provided, do nothing
+    if (!emergencies || emergencies.length === 0) return state;
+
+    // Merge with existing ones
     const merged = [...state.activeEmergencies, ...emergencies];
-    const unique = Array.from(new Map(merged.map(e => [e.id, e])).values());
+    const uniqueMap = new Map();
+    
+    // Efficient deduplication: keep latest version (the one currently in emergencies list)
+    merged.forEach(e => uniqueMap.set(e.id, e));
+    const unique = Array.from(uniqueMap.values());
     
     // Sort by date descending
     unique.sort((a, b) => {
@@ -129,6 +139,8 @@ export const useEmergencyStore = create<EmergencyStore>()((set: any, get: any) =
   setStats: (stats: any) => set((state: EmergencyStore) => ({ 
     stats: { ...state.stats, ...stats } 
   })),
+
+  setIsTacticalFeedExpanded: (isExpanded: boolean) => set({ isTacticalFeedExpanded: isExpanded }),
 
   fetchHistory: async () => {
     // Get latest state

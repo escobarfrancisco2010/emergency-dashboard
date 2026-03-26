@@ -1020,23 +1020,19 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
       {/* Contenedor del Mapa */}
       <div className="relative w-full flex-1">
         {/* Controles Navigacionales Flotantes */}
-        <div className="absolute top-4 right-4 z-[400] flex flex-col space-y-3">
-          <button
-            onClick={handleLocateMe}
-            className={`p-3 rounded-xl shadow-xl border backdrop-blur-sm transition-all duration-200 hover:scale-105 flex items-center justify-center ${isDarkMode ? 'bg-slate-800/80 border-slate-600 text-white hover:bg-slate-700' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-              }`}
-            title="Mi Ubicación"
-          >
-            <span className="text-xl leading-none">📍</span>
-          </button>
-
+        <div className="absolute bottom-6 right-6 z-[400] flex flex-col space-y-3">
           <button
             onClick={handleNativeFullscreen}
-            className={`p-3 rounded-xl shadow-xl border backdrop-blur-sm transition-all duration-200 hover:scale-105 flex items-center justify-center ${isDarkMode ? 'bg-slate-800/80 border-slate-600 text-white hover:bg-slate-700' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-              }`}
+            className={`p-3 rounded-xl shadow-xl border backdrop-blur-md transition-all duration-300 hover:scale-110 active:scale-90 flex items-center justify-center ${
+              isDarkMode 
+                ? 'bg-white/5 border-white/10 text-white hover:bg-white/10' 
+                : 'bg-white border-slate-200 text-slate-900 hover:bg-slate-50 shadow-slate-200/50'
+            }`}
             title="Pantalla Completa Nativa"
           >
-            <span className="text-xl leading-none">🖥️</span>
+            <svg className="w-5 h-5 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5v-4m0 4h-4m4 0l-5-5" />
+            </svg>
           </button>
         </div>
 

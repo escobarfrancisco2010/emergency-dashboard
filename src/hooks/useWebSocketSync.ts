@@ -7,14 +7,12 @@ import { Emergency, WebSocketMessage } from '../types';
 
 export const useWebSocketSync = (onEmergenciesUpdate?: (emergencies: Emergency[]) => void) => {
   const { addToast, setNotificationsHistory } = useNotifications();
-  const {
-    activeEmergencies: emergencies,
-    setActiveEmergencies,
-    addActiveEmergency,
-    updateActiveEmergency,
-    removeActiveEmergency,
-    setStats,
-  } = useEmergencyStore();
+  const emergencies = useEmergencyStore(state => state.activeEmergencies);
+  const setActiveEmergencies = useEmergencyStore(state => state.setActiveEmergencies);
+  const addActiveEmergency = useEmergencyStore(state => state.addActiveEmergency);
+  const updateActiveEmergency = useEmergencyStore(state => state.updateActiveEmergency);
+  const removeActiveEmergency = useEmergencyStore(state => state.removeActiveEmergency);
+  const setStats = useEmergencyStore(state => state.setStats);
 
   const [isConnected, setIsConnected] = useState(webSocketService.isConnected());
   const [newEmergencyCount, setNewEmergencyCount] = useState(0);
