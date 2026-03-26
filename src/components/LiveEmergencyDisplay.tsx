@@ -9,6 +9,7 @@ import { useEmergencyStore } from '../stores/useEmergencyStore';
 import { useWebSocketSync } from '../hooks/useWebSocketSync';
 import { webSocketService } from '../services/WebSocketService';
 import { notificationService } from '../services/NotificationService';
+import { parseDate } from '../utils/dateUtils';
 import OperatorActionsPanel from './OperatorActionsPanel';
 
 interface LiveEmergencyDisplayProps {
@@ -192,7 +193,7 @@ const LiveFeedItem = React.memo(({
   // Helper to calculate time ago
   const getTimeAgo = (dateStr?: string) => {
     if (!dateStr) return 'Reciente';
-    const date = new Date(dateStr);
+    const date = parseDate(dateStr);
     const now = new Date();
     const diff = Math.floor((now.getTime() - date.getTime()) / 60000);
     if (diff < 1) return 'Ahora';
@@ -233,7 +234,10 @@ const LiveFeedItem = React.memo(({
 
       <div className="space-y-1 mb-2">
         <p className={`text-[11px] font-bold leading-none truncate ${isDarkMode ? 'text-white/80' : 'text-slate-800'}`}>
-          {emergency.userProfile?.name || 'Usuario Invitado'}
+          {emergency.userProfile?.firstName && emergency.userProfile?.lastName
+            ? `${emergency.userProfile.firstName} ${emergency.userProfile.lastName}`
+            : emergency.userProfile?.fullName || emergency.userProfile?.name || 'Usuario Invitado'
+          }
         </p>
         <p className={`text-[10px] truncate opacity-50 flex items-center gap-1`}>
           <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
@@ -389,7 +393,7 @@ const LiveEmergencyDisplay: React.FC<LiveEmergencyDisplayProps> = ({ className =
 
       emergencies.forEach((emergency: Emergency) => {
         if (emergency.status === 'pending_confirmation' && emergency.updatedAt) {
-          const updatedAt = new Date(emergency.updatedAt).getTime();
+          const updatedAt = parseDate(emergency.updatedAt).getTime();
           if (now - updatedAt > expirationTime) {
             console.log(`⏳ Auto-cerrando emergencia ${emergency.id} por inactividad del usuario.`);
             handleEmergencyAction('resolve', { 

@@ -1,4 +1,5 @@
 import { Emergency } from '../types';
+import { parseDate } from '../utils/dateUtils';
 import { notificationService } from './NotificationService';
 import { isAuthError, handleGlobalLogout, getAuthHeaders } from '../utils/apiUtils';
 
@@ -289,9 +290,10 @@ class AnalyticsService {
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - days);
 
-    const filteredEmergencies = emergencies.filter(e =>
-      new Date(e.timestamp) >= cutoffDate
-    );
+    const filteredEmergencies = emergencies.filter(e => {
+      const emergencyDate = parseDate(e.timestamp);
+      return emergencyDate >= cutoffDate;
+    });
 
     // Procesar datos básicos
     const totalStats: GeneralStats = {

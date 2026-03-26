@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Emergency } from '../types';
 import { useTheme } from '../contexts/ThemeContext';
+import { parseDate } from '../utils/dateUtils';
 import { getThemeColors, getThemeClasses } from '../utils/themeUtils';
 
 interface EmergencyActionsProps {
@@ -114,7 +115,7 @@ const EmergencyActions: React.FC<EmergencyActionsProps> = ({
             <div className={`text-sm ${classes.textSecondary}`}>Emergencia #{emergency.id.split('_').slice(1).join('_')}</div>
             <div className={`font-semibold ${classes.textPrimary}`}>{emergency.triggerType}</div>
             <div className={`text-xs ${classes.textTertiary}`}>
-              Activada: {new Date(emergency.activatedAt).toLocaleString('es-ES')}
+              Activada: {parseDate(emergency.activatedAt).toLocaleString('es-ES')}
             </div>
           </div>
 

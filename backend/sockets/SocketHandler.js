@@ -336,7 +336,7 @@ class SocketHandler {
     
     socket.emit('message', {
       type: 'mobile_connected',
-      timestamp: new Date().toISOString()
+      timestamp: new Date()
     });
 
     socket.on('message', (data) => this.handleMobileMessage(data, socket));
@@ -455,7 +455,7 @@ class SocketHandler {
         title: data.title || 'Alerta de Sistema',
         message: data.message || '',
         emergencyId: data.emergencyId || (data.emergency ? data.emergency.id : null),
-        timestamp: new Date().toISOString()
+        timestamp: new Date()
       }).catch(err => logger.error('❌ Error guardando notificación en Firebase:', err));
     }
   }

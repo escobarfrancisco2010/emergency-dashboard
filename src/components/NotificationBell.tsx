@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useTheme } from '../contexts/ThemeContext';
+import { parseDate } from '../utils/dateUtils';
 import { getThemeClasses } from '../utils/themeUtils';
 import { notificationService } from '../services/NotificationService';
 import { useNotifications } from '../contexts/NotificationContext';
@@ -324,7 +325,7 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ hideTrigger = false
                               </h4>
                             </div>
                             <span className="text-[10px] font-mono font-bold text-slate-500 shrink-0 bg-slate-500/10 px-1.5 py-0.5 rounded">
-                              {new Date(toast.timestamp).toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit' })}
+                              {parseDate(toast.timestamp).toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit' })}
                             </span>
                           </div>
                           <div className={`text-xs leading-relaxed font-medium ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>

@@ -4,6 +4,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { getThemeClasses } from '../utils/themeUtils';
 import EmergencyDetailsModal from './EmergencyDetailsModal';
 import { useEmergencyStore } from '../stores/useEmergencyStore';
+import { parseDate } from '../utils/dateUtils';
 
 interface EmergencyHistoryProps {
   className?: string;
@@ -95,7 +96,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
 
 
   const formatDate = (timestamp: string) => {
-    return new Date(timestamp).toLocaleDateString('es-ES', {
+    return parseDate(timestamp).toLocaleDateString('es-ES', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -169,7 +170,7 @@ const EmergencyHistory: React.FC<EmergencyHistoryProps> = ({ className = '', ini
             { label: 'Activas / Atención', value: filteredEmergencies.filter((e: Emergency) => e.status === 'active' || e.status === 'attending').length, color: 'red', icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /> },
             { label: 'Resueltas', value: filteredEmergencies.filter((e: Emergency) => e.status === 'resolved').length, color: 'emerald', icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /> },
             { label: 'Alertas hoy', value: filteredEmergencies.filter((e: Emergency) => {
-              const date = new Date(e.activatedAt);
+              const date = parseDate(e.activatedAt);
               const today = new Date();
               return date.toDateString() === today.toDateString();
             }).length, color: 'indigo', icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /> }

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import { Emergency } from '../types';
+import { parseDate } from '../utils/dateUtils';
 import { notificationService } from '../services/NotificationService';
 
 export interface ToastNotification {
@@ -191,7 +192,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const setNotificationsHistory = useCallback((notifications: any[]) => {
         const formatted = notifications.map(n => ({
             ...n,
-            timestamp: new Date(n.timestamp)
+            timestamp: parseDate(n.timestamp)
         })) as ToastNotification[];
         setHistory(formatted);
     }, []);

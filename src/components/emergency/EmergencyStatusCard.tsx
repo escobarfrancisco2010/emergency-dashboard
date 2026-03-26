@@ -1,5 +1,6 @@
 import React from 'react';
 import { Emergency } from '../../types';
+import { parseDate } from '../../utils/dateUtils';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getThemeClasses } from '../../utils/themeUtils';
 
@@ -17,7 +18,7 @@ const EmergencyStatusCard: React.FC<EmergencyStatusCardProps> = ({
 
   const formatTime = (timestamp: string) => {
     if (!timestamp) return '--';
-    const date = new Date(timestamp);
+    const date = parseDate(timestamp);
     const day = date.getDate().toString().padStart(2, '0');
     const month = (date.getMonth() + 1).toString().padStart(2, '0');
     const year = date.getFullYear();
@@ -67,7 +68,9 @@ const EmergencyStatusCard: React.FC<EmergencyStatusCardProps> = ({
     <div className={`${isDarkMode ? 'bg-blue-900/5 border-blue-500/15' : 'bg-slate-50 border-slate-200/60'} rounded-2xl border overflow-hidden`}>
       <div className="p-4 md:p-8 flex flex-col gap-8">
         <div className="flex items-center space-x-4">
-          <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl border ${emergency.status === 'active' ? 'bg-red-500/10 text-red-500 border-red-500/20' :
+          <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl border ${
+            emergency.status === 'active' ? 'bg-red-500/10 text-red-500 border-red-500/20' :
+            emergency.status === 'resolved' ? (isDarkMode ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-green-50 text-green-600 border-green-200') :
             (isDarkMode ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' : 'bg-slate-100 text-slate-600 border-slate-200')
             }`}>
             {getStatusIcon(emergency.status)}

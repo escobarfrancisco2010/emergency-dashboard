@@ -42,7 +42,7 @@ class FirebaseModel {
       const historyRef = db.collection(config.collections.emergencies).doc(emergencyId).collection(config.collections.locationHistory);
       await historyRef.add({
         ...location,
-        timestamp: location.timestamp || new Date().toISOString(),
+        timestamp: location.timestamp || new Date(),
         serverTimestamp: admin.firestore.FieldValue.serverTimestamp()
       });
     } catch (error) {

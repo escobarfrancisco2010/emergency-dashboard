@@ -2,6 +2,20 @@ const db = require('../../database');
 const logger = require('../services/LoggerService');
 
 class EmergencyModel {
+  static async saveEmergency(emergency) {
+    try {
+      const existing = await this.getById(emergency.id);
+      if (existing) {
+        return await this.update(emergency);
+      } else {
+        return await this.create(emergency);
+      }
+    } catch (error) {
+      logger.error(`❌ Error at EmergencyModel.saveEmergency (${emergency.id}):`, error);
+      throw error;
+    }
+  }
+
   static create(emergency) {
     return new Promise((resolve, reject) => {
       const sql = `
@@ -11,11 +25,17 @@ class EmergencyModel {
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
+      const formatDate = (date) => {
+        if (!date) return null;
+        if (date instanceof Date) return date.toISOString();
+        return date;
+      };
+
       const params = [
         emergency.id,
         emergency.triggerType,
         emergency.status,
-        emergency.activatedAt,
+        formatDate(emergency.activatedAt),
         emergency.location?.latitude,
         emergency.location?.longitude,
         emergency.location?.accuracy,
@@ -55,14 +75,20 @@ class EmergencyModel {
         WHERE id = ?
       `;
 
+      const formatDate = (date) => {
+        if (!date) return null;
+        if (date instanceof Date) return date.toISOString();
+        return date;
+      };
+
       const params = [
         emergency.status,
-        emergency.lastLocationUpdate,
-        emergency.resolvedAt,
-        emergency.cancelledAt,
+        formatDate(emergency.lastLocationUpdate),
+        formatDate(emergency.resolvedAt),
+        formatDate(emergency.cancelledAt),
         emergency.resolutionNotes,
         emergency.cancellationReason,
-        emergency.attendingAt,
+        formatDate(emergency.attendingAt),
         emergency.attendanceNotes,
         emergency.assignedOperator,
         emergency.location?.latitude,

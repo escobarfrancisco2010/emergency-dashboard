@@ -8,6 +8,7 @@ import { getThemeClasses } from '../utils/themeUtils';
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { parseDate } from '../utils/dateUtils';
 
 // Fix para los iconos de Leaflet en React
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -356,7 +357,7 @@ const EmergencyTimer: React.FC<{ activatedAt: string }> = ({ activatedAt }) => {
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
-      const activated = new Date(activatedAt);
+      const activated = parseDate(activatedAt);
       const diff = Math.max(0, now.getTime() - activated.getTime());
       
       const hours = Math.floor(diff / 3600000);
@@ -693,10 +694,11 @@ const EmergencyMap: React.FC<EmergencyMapProps> = ({
         ? (emergency.location.address.fullAddress || emergency.location.address.referencePoint || 'N/A')
         : (emergency.location.address || 'N/A');
 
+      const activated = parseDate(emergency.activatedAt);
       const text = `🚨 EMERGENCIA: ${emergency.id.split('-')[0].toUpperCase()}
 Estado: ${emergency.status.toUpperCase()}
 Activación: ${emergency.triggerType.toUpperCase()}
-Fecha: ${format(new Date(emergency.activatedAt), 'dd/MM/yyyy HH:mm:ss', { locale: es })}
+Fecha: ${format(activated, 'dd/MM/yyyy HH:mm:ss', { locale: es })}
 Ubicación: ${address}
 Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.location.longitude}`;
 
@@ -882,10 +884,10 @@ Link: https://www.google.com/maps?q=${emergency.location.latitude},${emergency.l
                     </div>
                       <div className="flex flex-col font-mono uppercase mt-0.5">
                         <span className={`text-[10px] font-bold ${isDarkMode ? 'text-white/40' : 'text-slate-400'}`}>
-                          {format(new Date(emergency.activatedAt), 'dd/MM/yyyy', { locale: es })}
+                          {format(parseDate(emergency.activatedAt), 'dd/MM/yyyy', { locale: es })}
                         </span>
                         <span className={`text-lg font-black text-white`}>
-                          {format(new Date(emergency.activatedAt), 'HH:mm:ss', { locale: es })}
+                          {format(parseDate(emergency.activatedAt), 'HH:mm:ss', { locale: es })}
                         </span>
                       </div>
                   </div>

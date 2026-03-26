@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Emergency } from '../types';
 import { useTheme } from '../contexts/ThemeContext';
 import { getThemeClasses } from '../utils/themeUtils';
+import { parseDate } from '../utils/dateUtils';
 
 // Import modular components
 import EmergencyHeader from './emergency/EmergencyHeader';
@@ -75,8 +76,8 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
 
   const calculateDuration = (start: string, end?: string) => {
     if (!start) return '--';
-    const startTime = new Date(start).getTime();
-    const endTime = end ? new Date(end).getTime() : new Date().getTime();
+    const startTime = parseDate(start).getTime();
+    const endTime = end ? parseDate(end).getTime() : new Date().getTime();
     const diff = Math.max(0, endTime - startTime);
 
     const hours = Math.floor(diff / 3600000);
@@ -184,8 +185,16 @@ const EmergencyDetailsModal: React.FC<EmergencyDetailsModalProps> = ({
                     </svg>
                     Información de Cierre
                   </h3>
-                  <div className={`${emergency.resolvedAt ? (isDarkMode ? 'bg-blue-900/10 border-blue-900/40' : 'bg-slate-50 border-slate-200') : (isDarkMode ? 'bg-red-950/10 border-red-900/30' : 'bg-red-50 border-red-100')} p-5 rounded-2xl border shadow-sm`}>
-                    <p className={`text-sm leading-relaxed ${emergency.resolvedAt ? classes.textPrimary : (isDarkMode ? 'text-red-400' : 'text-red-900')}`}>
+                  <div className={`p-5 rounded-2xl border shadow-sm ${
+                    emergency.status === 'resolved' 
+                      ? (isDarkMode ? 'bg-green-900/10 border-green-900/40' : 'bg-green-50 border-green-200') 
+                      : (isDarkMode ? 'bg-red-950/10 border-red-900/30' : 'bg-red-50 border-red-100')
+                  }`}>
+                    <p className={`text-sm leading-relaxed ${
+                      emergency.status === 'resolved' 
+                        ? (isDarkMode ? 'text-green-400' : 'text-green-900') 
+                        : (isDarkMode ? 'text-red-400' : 'text-red-900')
+                    }`}>
                       {emergency.resolutionNotes || emergency.cancellationReason}
                     </p>
                   </div>

@@ -16,7 +16,7 @@ const config = {
     'theft': 'Robo'
   },
   collections: {
-    emergencies: 'emergencies',
+    emergencies: 'emergency_history',
     notifications: 'notifications',
     admins: 'admins',
     locationHistory: 'locationHistory'

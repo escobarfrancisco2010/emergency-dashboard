@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Emergency } from '../types';
 import { isAuthError, handleGlobalLogout, getAuthHeaders } from '../utils/apiUtils';
+import { parseDate } from '../utils/dateUtils';
 
 interface PaginationState {
   page: number;
@@ -99,8 +100,8 @@ export const useEmergencyStore = create<EmergencyStore>()((set: any, get: any) =
     
     // Sort by date descending
     unique.sort((a, b) => {
-      const dateA = new Date(a.activatedAt || a.timestamp || 0).getTime();
-      const dateB = new Date(b.activatedAt || b.timestamp || 0).getTime();
+      const dateA = parseDate(a.activatedAt || a.timestamp || 0).getTime();
+      const dateB = parseDate(b.activatedAt || b.timestamp || 0).getTime();
       return dateB - dateA;
     });
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Emergency } from '../../types';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getThemeClasses } from '../../utils/themeUtils';
+import { parseDate } from '../../utils/dateUtils';
 
 // Componente interno para manejar la animación de revelado al hacer scroll
 const ChronologyItem: React.FC<{ children: React.ReactNode, isLast?: boolean, isDarkMode: boolean }> = ({ children, isLast, isDarkMode }) => {
@@ -57,7 +58,7 @@ const EmergencyChronologySection: React.FC<EmergencyChronologySectionProps> = ({
 
   const formatTime = (timestamp: string) => {
     if (!timestamp) return '--';
-    const date = new Date(timestamp);
+    const date = parseDate(timestamp);
     const day = date.getDate().toString().padStart(2, '0');
     const month = (date.getMonth() + 1).toString().padStart(2, '0');
     const year = date.getFullYear();
@@ -211,7 +212,11 @@ const EmergencyChronologySection: React.FC<EmergencyChronologySectionProps> = ({
               items.push(
                 <ChronologyItem key="resolution" isDarkMode={isDarkMode} isLast={true}>
                   <div className="flex items-start space-x-5">
-                    <div className={`w-[38px] h-[38px] rounded-lg flex items-center justify-center shrink-0 border shadow-sm ${emergency.resolvedAt ? (isDarkMode ? 'bg-slate-950 border-green-900/30 text-green-500/80' : 'bg-white border-green-100 text-green-600 shadow-green-50') : (isDarkMode ? 'bg-slate-950 border-red-900/30 text-red-500/80' : 'bg-white border-red-100 text-red-600 shadow-red-50')}`}>
+                    <div className={`w-[38px] h-[38px] rounded-lg flex items-center justify-center shrink-0 border shadow-sm ${
+                      emergency.status === 'resolved' 
+                        ? (isDarkMode ? 'bg-slate-950 border-green-900/30 text-green-500/80' : 'bg-white border-green-100 text-green-600 shadow-green-50') 
+                        : (isDarkMode ? 'bg-slate-950 border-red-900/30 text-red-500/80' : 'bg-white border-red-100 text-red-600 shadow-red-50')
+                    }`}>
                       {emergency.resolvedAt ?
                         <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> :
                         <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -224,11 +229,15 @@ const EmergencyChronologySection: React.FC<EmergencyChronologySectionProps> = ({
                           {formatTime(emergency.resolvedAt || emergency.cancelledAt || '')}
                         </div>
                       </div>
-                      <div className={`text-sm font-black ${emergency.resolvedAt ? (isDarkMode ? 'text-green-400' : 'text-green-700') : (isDarkMode ? 'text-red-400' : 'text-red-700')}`}>
-                        {emergency.resolvedAt ? 'Emergencia Resuelta' : 'Emergencia Anulada'}
+                      <div className={`text-sm font-black ${
+                        emergency.status === 'resolved' 
+                          ? (isDarkMode ? 'text-green-400' : 'text-green-700') 
+                          : (isDarkMode ? 'text-red-400' : 'text-red-700')
+                      }`}>
+                        {emergency.status === 'resolved' ? 'Emergencia Resuelta' : 'Emergencia Anulada'}
                       </div>
                       <div className={`mt-2 py-3 px-4 rounded-xl border font-mono text-[11px] break-words whitespace-pre-wrap leading-relaxed shadow-sm
-                        ${emergency.resolvedAt
+                        ${emergency.status === 'resolved'
                           ? (isDarkMode ? 'bg-slate-950/20 border-green-500/20 text-white/70' : 'bg-green-50/20 border-green-600/10 ' + classes.textSecondary)
                           : (isDarkMode ? 'bg-slate-950/20 border-red-500/20 text-white/70' : 'bg-red-50/20 border-red-600/10 ' + classes.textSecondary)
                         }`}>

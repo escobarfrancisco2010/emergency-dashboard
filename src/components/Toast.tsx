@@ -2,6 +2,7 @@ import React, { useEffect, useState, SetStateAction } from 'react';
 import ReactDOM from 'react-dom';
 import { useNotifications, ToastNotification } from '../contexts/NotificationContext';
 import { useTheme } from '../contexts/ThemeContext';
+import { parseDate } from '../utils/dateUtils';
 
 const Toast: React.FC<{ toast: ToastNotification; isQuiet?: boolean; index: number }> = ({ toast, isQuiet, index }) => {
     const { isDarkMode } = useTheme();
@@ -55,7 +56,7 @@ const Toast: React.FC<{ toast: ToastNotification; isQuiet?: boolean; index: numb
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-0.5">
                         <span className="text-[8px] font-mono opacity-30">
-                            {new Date(toast.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {parseDate(toast.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                     </div>
 
