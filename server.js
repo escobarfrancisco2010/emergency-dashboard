@@ -74,25 +74,28 @@ app.use('/api/audit', auditRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/emergencies', verifyToken, emergencyRoutes);
 
-// Servir la página 404 premium en la raíz para restringir el acceso al front antiguo en este puerto
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', '404_standalone.html'));
-});
-
-// app.use(express.static(path.join(__dirname, 'build')));
+// Servir archivos estáticos del build de React
+app.use(express.static(path.join(__dirname, 'build')));
 
 // 404 Handler for APIs (BEFORE React fallback)
 app.all('/api/*', (req, res, next) => {
   next(new AppError(`No se puede encontrar ${req.originalUrl} en este servidor`, 404));
 });
 
-// Fallback to Premium 404 page for non-API routes on port 3001
+// Fallback para React (Manejo de rutas del lado del cliente)
 app.get('*', (req, res) => {
-  if (!req.url.startsWith('/api/')) {
-    res.sendFile(path.join(__dirname, 'public', '404_standalone.html'));
-  } else {
-    res.status(404).json({ success: false, error: 'Ruta de API no encontrada' });
+  // Si es una ruta de API que no fue capturada antes, devolver 404 JSON
+  if (req.url.startsWith('/api/')) {
+    return res.status(404).json({ success: false, error: 'Ruta de API no encontrada' });
   }
+  
+  // Para cualquier otra ruta, servir el index.html de React
+  res.sendFile(path.join(__dirname, 'build', 'index.html'), (err) => {
+    if (err) {
+      // Si falla (ej: no existe el build), servir la página 404 táctica
+      res.status(404).sendFile(path.join(__dirname, 'public', '404_standalone.html'));
+    }
+  });
 });
 
 // Centralized Error Middleware
