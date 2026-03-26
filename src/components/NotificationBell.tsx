@@ -53,14 +53,13 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ hideTrigger = false
 
   const [isVisualEnabled, setIsVisualEnabled] = useState(true);
   const [isNotificationEnabled, setIsNotificationEnabled] = useState(true);
-  const [activeTab, setActiveTab] = useState<'alerts' | 'settings'>('alerts');
   const [bypassFirebase, setBypassFirebase] = useState(false);
   const [isLoadingSettings, setIsLoadingSettings] = useState(true);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const {
     unreadCount, markAllAsRead, addToast, history, clearHistory,
     setFocusedEmergencyId, isSoundEnabled, setIsSoundEnabled,
-    isHistoryOpen, setIsHistoryOpen
+    isHistoryOpen, setIsHistoryOpen, activeTab, setActiveTab
   } = useNotifications();
 
   useEffect(() => {
