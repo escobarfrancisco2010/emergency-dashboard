@@ -178,6 +178,9 @@ class SocketHandler {
 
             this.notifyDashboard('emergency_attended', { emergency: attending });
             this.notifyMobile('emergency_status_update', { emergencyId: data.emergencyId, status: 'attending' });
+            
+            // Push Notification
+            pushNotificationService.sendStatusUpdate(data.emergencyId, 'attending', data.notes || 'Un operador ha iniciado la atención de su reporte.');
           }
           break;
 
@@ -236,6 +239,9 @@ class SocketHandler {
 
           // 4. Enviar la respuesta al móvil (vibración y mensaje UI)
           this.notifyMobile('dashboard_response', data);
+
+          // 5. Enviar NOTIFICACIÓN PUSH (para usuarios en background)
+          pushNotificationService.sendDashboardResponse(data.emergencyId, data.message);
           break;
         }
 
@@ -259,6 +265,9 @@ class SocketHandler {
               status: 'resolved',
               message: 'Su alerta ha sido finalizada por el centro de comando.'
             });
+
+            // Push Notification
+            pushNotificationService.sendStatusUpdate(data.emergencyId, 'resolved', data.notes || 'Emergencia finalizada por el operador.');
           }
           break;
         }
@@ -283,6 +292,9 @@ class SocketHandler {
               status: 'cancelled',
               message: 'Su alerta ha sido anulada por el centro de comando.'
             });
+
+            // Push Notification
+            pushNotificationService.sendStatusUpdate(data.emergencyId, 'cancelled', data.notes || 'Emergencia anulada por el operador.');
           }
           break;
         }
@@ -354,6 +366,9 @@ class SocketHandler {
             emergencyId: emergency.id,
             message: 'Emergencia recibida'
           });
+
+          // Push Notification (Confirmation)
+          pushNotificationService.sendNotification(emergency.id, 'dashboard_ack', 'ALERTA RECIBIDA 🚨', 'Su reporte ha sido recibido y está siendo procesado.');
           break;
 
         case 'location_update':
@@ -375,6 +390,9 @@ class SocketHandler {
                ...data, 
                emergency: reinforcementsRequest.emergency 
             });
+
+            // Push Notification
+            pushNotificationService.sendNotification(data.emergencyId, 'reinforcements_ack', 'REFUERZOS SOLICITADOS', 'Su solicitud de asistencia adicional ha sido recibida.');
           }
           break;
 

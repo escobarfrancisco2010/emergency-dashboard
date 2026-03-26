@@ -109,9 +109,13 @@ class FirebaseModel {
   static async saveNotification(notification) {
     try {
       const id = notification.id || `notif_${Date.now()}`;
+      const expiresAt = new Date();
+      expiresAt.setHours(expiresAt.getHours() + 24); // 24h desde ahora
+      
       await db.collection(config.collections.notifications).doc(id).set({
         ...notification,
-        createdAt: admin.firestore.FieldValue.serverTimestamp()
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        expiresAt: admin.firestore.Timestamp.fromDate(expiresAt)
       });
       return true;
     } catch (error) {
@@ -448,6 +452,40 @@ class FirebaseModel {
     } catch (error) {
       logger.error(`❌ Error al contar emergencias para usuario ${userId}/${dni} en Firestore (Mandatory):`, error);
       return 0; // Fallback seguro
+    }
+  }
+
+  /**
+   * Actualiza los contadores globales atómicamente
+   */
+  static async updateGlobalStats(statsUpdate) {
+    try {
+      const statsRef = db.collection('stats').doc('global');
+      const updateData = {};
+      
+      for (const [key, value] of Object.entries(statsUpdate)) {
+        updateData[key] = admin.firestore.FieldValue.increment(value);
+      }
+      
+      await statsRef.set(updateData, { merge: true });
+      return true;
+    } catch (error) {
+      logger.error('❌ Error al actualizar estadísticas globales en Firestore:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Obtiene los contadores globales
+   */
+  static async getGlobalStats() {
+    try {
+      const doc = await db.collection('stats').doc('global').get();
+      if (!doc.exists) return null;
+      return doc.data();
+    } catch (error) {
+      logger.error('❌ Error al obtener estadísticas globales de Firestore:', error);
+      return null;
     }
   }
 }

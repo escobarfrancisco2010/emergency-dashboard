@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Función para verificar si el usuario es un administrador
+    function isAdmin() {
+      return exists(/databases/$(database)/documents/admins/$(request.auth.token.email)) &&
+             get(/databases/$(database)/documents/admins/$(request.auth.token.email)).data.role == 'admin';
+    }
+
+    // Reglas para la colección de Emergencias
+    match /emergencies/{emergencyId} {
+      // Un usuario solo puede leer sus propias emergencias
+      // El administrador puede leer todas
+      allow read: if request.auth != null && (request.auth.uid == resource.data.userId || isAdmin());
+      
+      // Solo el sistema (backend/admin) puede crear o borrar directamente.
+      // Los usuarios móviles crean a través del backend (Socket).
+      // Pero permitimos lectura al usuario para visualización.
+      allow create: if false; 
+      allow delete: if isAdmin();
+      
+      // Historial de Ubicación (Sub-colección)
+      match /locationHistory/{pointId} {
+        allow read: if request.auth != null && (get(/databases/$(database)/documents/emergencies/$(emergencyId)).data.userId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // Reglas para Notificaciones
+    match /notifications/{notificationId} {
+      // Solo los administradores leen notificaciones del dashboard
+      allow read: if request.auth != null && isAdmin();
+      allow write: if false; // Solo el backend escribe
+    }
+
+    // Reglas para Perfiles de Usuario
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Reglas para Estadísticas
+    match /stats/{docId} {
+      allow read: if request.auth != null && isAdmin();
+      allow write: if false;
+    }
+
+    // Bloqueo por defecto
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

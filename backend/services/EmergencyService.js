@@ -66,6 +66,9 @@ class EmergencyService {
     } else {
       await FirebaseModel.saveEmergency(emergency);
       await EmergencyModel.saveEmergency(emergency);
+      
+      // Actualizar estadísticas globales
+      await FirebaseModel.updateGlobalStats({ total: 1, active: 1 });
     }
     
     this.activeEmergencies.set(emergencyId, emergency);
@@ -168,11 +171,18 @@ class EmergencyService {
     if (bypassFirebase) {
       await EmergencyModel.update(emergency);
     } else {
+      // 1. Compactar historial de ubicación antes del cierre
+      await this.compactLocationHistory(emergencyId);
+      
+      // 2. Actualizar estado y estadísticas
+      const prevStatus = emergency.status === 'pending_confirmation' ? 'pending_confirmation' : 'attending';
       await FirebaseModel.updateStatus(emergencyId, 'resolved', {
         resolvedAt: emergency.resolvedAt,
         resolutionNotes: emergency.resolutionNotes
       });
       await EmergencyModel.update(emergency);
+      
+      await FirebaseModel.updateGlobalStats({ [prevStatus]: -1, resolved: 1 });
     }
     
     this.activeEmergencies.delete(emergencyId);
@@ -240,11 +250,18 @@ class EmergencyService {
     if (bypassFirebase) {
       await EmergencyModel.update(emergency);
     } else {
+      // 1. Compactar historial
+      await this.compactLocationHistory(emergencyId);
+
+      // 2. Actualizar estado y estadísticas
+      const prevStatus = emergency.status;
       await FirebaseModel.updateStatus(emergencyId, 'cancelled', {
         cancelledAt: emergency.cancelledAt,
         cancellationReason: emergency.cancellationReason
       });
       await EmergencyModel.update(emergency);
+
+      await FirebaseModel.updateGlobalStats({ [prevStatus]: -1, cancelled: 1 });
     }
 
     this.activeEmergencies.delete(emergencyId);
@@ -270,12 +287,15 @@ class EmergencyService {
     if (bypassFirebase) {
       await EmergencyModel.update(emergency);
     } else {
+      const prevStatus = (emergency.status === 'attending') ? 'attending' : 'active';
       await FirebaseModel.updateStatus(emergencyId, 'pending_confirmation', {
         pendingAction: action,
         updatedAt: emergency.updatedAt,
         comments: emergency.comments
       });
       await EmergencyModel.update(emergency);
+
+      await FirebaseModel.updateGlobalStats({ [prevStatus]: -1, pending_confirmation: 1 });
     }
     
     return emergency;
@@ -303,6 +323,8 @@ class EmergencyService {
         comments: emergency.comments
       });
       await EmergencyModel.update(emergency);
+      
+      await FirebaseModel.updateGlobalStats({ pending_confirmation: -1, attending: 1 });
     }
 
     return emergency;
@@ -321,12 +343,19 @@ class EmergencyService {
     if (bypassFirebase) {
       await EmergencyModel.update(emergency);
     } else {
+      const prevStatus = (emergency.status === 'pending_confirmation') ? 'pending_confirmation' : 
+                         (emergency.status === 'active') ? 'active' : 'attending';
+                         
       await FirebaseModel.updateStatus(emergencyId, 'attending', {
         attendingAt: emergency.attendingAt,
         attendanceNotes: emergency.attendanceNotes,
         assignedOperator: emergency.assignedOperator
       });
       await EmergencyModel.update(emergency);
+
+      if (prevStatus !== 'attending') {
+        await FirebaseModel.updateGlobalStats({ [prevStatus]: -1, attending: 1 });
+      }
     }
     
     return emergency;
@@ -404,7 +433,50 @@ class EmergencyService {
     if (bypassFirebase) {
       return await EmergencyModel.getStats();
     }
+    
+    // Intentar obtener desde los contadores globales agregados
+    const globalStats = await FirebaseModel.getGlobalStats();
+    if (globalStats) {
+      return globalStats;
+    }
+    
     return await FirebaseModel.getStats();
+  }
+
+  /**
+   * Compacta la sub-colección locationHistory en un array dentro del doc principal
+   */
+  async compactLocationHistory(emergencyId) {
+    try {
+      const { db } = require('../config/firebase-config');
+      const historyRef = db.collection(config.collections.emergencies).doc(emergencyId).collection(config.collections.locationHistory);
+      const snapshot = await historyRef.orderBy('timestamp', 'asc').get();
+      
+      if (snapshot.empty) return;
+
+      const compactPath = snapshot.docs.map(doc => {
+        const d = doc.data();
+        return {
+          lat: d.latitude,
+          lng: d.longitude,
+          ts: d.timestamp
+        };
+      });
+
+      // Guardar en el doc principal
+      await db.collection(config.collections.emergencies).doc(emergencyId).update({
+        pathHistory: compactPath
+      });
+
+      // Eliminar sub-colección (por lotes)
+      const batch = db.batch();
+      snapshot.docs.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+      
+      logger.info(`✅ Historial compactado para emergencia ${emergencyId} (${compactPath.length} puntos)`);
+    } catch (error) {
+      logger.error(`❌ Error compactando historial para ${emergencyId}:`, error);
+    }
   }
 
   async getAnalytics(days = 30) {

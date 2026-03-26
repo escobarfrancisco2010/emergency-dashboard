@@ -3,32 +3,31 @@ const logger = require('./LoggerService');
 
 class PushNotificationService {
   /**
-   * Envía una notificación push de solicitud de finalización a un usuario específico.
+   * Envía una notificación push genérica a un usuario.
    * @param {string} emergencyId ID de la emergencia.
-   * @param {string} action 'resolve' o 'cancel'.
-   * @param {string} userId ID del usuario (opcional si se puede obtener de la emergencia).
+   * @param {string} type Tipo de notificación.
+   * @param {string} title Título visible.
+   * @param {string} body Cuerpo visible.
+   * @param {Object} extraData Datos adicionales para el payload.
    */
-  async sendFinalizationRequest(emergencyId, action, userId = null) {
+  async sendNotification(emergencyId, type, title, body, extraData = {}) {
     try {
-      // 1. Obtener la emergencia para encontrar al usuario si no se proporciona userId
-      let targetUserId = userId;
-      if (!targetUserId) {
-        const emergencyDoc = await db.collection('emergencies').doc(emergencyId).get();
-        if (emergencyDoc.exists) {
-          const data = emergencyDoc.data();
-          logger.info(`🔍 Emergency data for ${emergencyId}:`, JSON.stringify(data, null, 2));
-          // El userId puede estar en id, uid, userId o sessionId
-          targetUserId = data.userProfile?.uid || data.userProfile?.id || data.userId || data.sessionId;
-        }
-      }
-
-      if (!targetUserId) {
-        logger.warn(`⚠️ No se pudo encontrar el userId para la emergencia ${emergencyId}. No se enviará push.`);
+      // 1. Obtener la emergencia para encontrar al usuario
+      const emergencyDoc = await db.collection('emergencies').doc(emergencyId).get();
+      if (!emergencyDoc.exists) {
+        logger.warn(`⚠️ No se encontró la emergencia ${emergencyId} para enviar push.`);
         return false;
       }
 
-      // 2. Obtener el FCM Token del usuario desde la colección 'users'
-      // Nota: El FCMService de la app móvil guarda el token en doc(user.uid) de 'users'
+      const data = emergencyDoc.data();
+      const targetUserId = data.userProfile?.uid || data.userProfile?.id || data.userId || data.sessionId;
+
+      if (!targetUserId) {
+        logger.warn(`⚠️ No se pudo encontrar el userId para la emergencia ${emergencyId}.`);
+        return false;
+      }
+
+      // 2. Obtener el FCM Token
       const userDoc = await db.collection('users').doc(targetUserId).get();
       if (!userDoc.exists || !userDoc.data().fcmToken) {
         logger.warn(`⚠️ El usuario ${targetUserId} no tiene un FCM token registrado.`);
@@ -36,8 +35,6 @@ class PushNotificationService {
       }
 
       const fcmToken = userDoc.data().fcmToken;
-      const title = action === 'cancel' ? '¿ANULAR ALERTA?' : '¿FINALIZAR ALERTA?';
-      const body = `El centro de control solicita ${action === 'cancel' ? 'anular' : 'finalizar'} tu alerta de emergencia.`;
 
       // 3. Construir el mensaje FCM
       const message = {
@@ -47,10 +44,10 @@ class PushNotificationService {
           body: body,
         },
         data: {
-          type: 'emergency_finalization_request',
+          type: type,
           emergencyId: emergencyId,
-          action: action,
           click_action: 'FLUTTER_NOTIFICATION_CLICK',
+          ...extraData
         },
         android: {
           priority: 'high',
@@ -58,6 +55,7 @@ class PushNotificationService {
             channelId: 'emergency_status',
             priority: 'max',
             sound: 'default',
+            tag: emergencyId, // Colapsar por ID de emergencia
           }
         },
         apns: {
@@ -65,19 +63,35 @@ class PushNotificationService {
             aps: {
               contentAvailable: true,
               sound: 'default',
+              threadId: emergencyId,
             }
           }
         }
       };
 
-      // 4. Enviar mediante Firebase Admin
+      // 4. Enviar
       const response = await admin.messaging().send(message);
-      logger.info(`✅ Push notification enviada con éxito (Finalización ${action}): ${response}`);
+      logger.info(`✅ FCM [${type}] enviado a ${targetUserId}: ${response}`);
       return true;
     } catch (error) {
-      logger.error(`❌ Error enviando push notification para ${emergencyId}:`, error);
+      logger.error(`❌ Error FCM [${type}] para ${emergencyId}:`, error);
       return false;
     }
+  }
+
+  async sendFinalizationRequest(emergencyId, action) {
+    const title = action === 'cancel' ? '¿ANULAR ALERTA?' : '¿FINALIZAR ALERTA?';
+    const body = `El centro de control solicita ${action === 'cancel' ? 'anular' : 'finalizar'} tu alerta de emergencia.`;
+    return this.sendNotification(emergencyId, 'emergency_finalization_request', title, body, { action });
+  }
+
+  async sendStatusUpdate(emergencyId, status, message) {
+    const title = status === 'attending' ? 'OPERADOR ASIGNADO' : 'ACTUALIZACIÓN DE EMERGENCIA';
+    return this.sendNotification(emergencyId, 'emergency_status_update', title, message, { status });
+  }
+
+  async sendDashboardResponse(emergencyId, message) {
+    return this.sendNotification(emergencyId, 'dashboard_response', 'MENSAJE DEL OPERADOR', message);
   }
 }
 
