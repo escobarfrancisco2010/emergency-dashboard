@@ -254,38 +254,24 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ hideTrigger = false
       {/* Dropdown usando Portal */}
       {isHistoryOpen && ReactDOM.createPortal(
         <div
-          className={`fixed top-20 right-6 w-[450px] backdrop-blur-3xl rounded-3xl shadow-2x-strong border overflow-hidden animate-in fade-in zoom-in duration-300 notification-portal-dropdown ${isDarkMode ? 'bg-[#0f172a]/90 border-white/10' : 'bg-white/90 border-slate-200/60'}`}
+          className={`fixed top-20 right-6 w-[450px] rounded-3xl shadow-2x-strong border overflow-hidden animate-in fade-in zoom-in duration-300 notification-portal-dropdown ${isDarkMode ? 'bg-[#020617] border-white/10' : 'bg-white border-slate-200'}`}
           style={{ zIndex: 9999999 }}
         >
-          {/* Header del dropdown con TABS */}
-          <div className={`${isDarkMode ? 'bg-white/[0.02] border-white/5' : 'bg-slate-50/70 border-slate-200/50'} border-b shrink-0`}>
-            <div className="flex px-1">
-              <button
-                onClick={() => setActiveTab('alerts')}
-                className={`flex-1 py-4 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 flex items-center justify-center space-x-3
-                  ${activeTab === 'alerts'
-                    ? 'border-blue-500 text-blue-500 bg-blue-500/[0.03]'
-                    : 'border-transparent text-slate-500 hover:text-slate-300'}`}
-              >
-                <HistoryIcon />
-                <span>Registros</span>
-                {history.length > 0 && (
-                  <span className="bg-blue-500/10 text-blue-500 text-[9px] font-bold px-1.5 py-0.5 rounded border border-blue-500/20">
-                    {history.length}
-                  </span>
-                )}
-              </button>
-              <button
-                onClick={() => setActiveTab('settings')}
-                className={`flex-1 py-4 text-[10px] font-black uppercase tracking-[0.2em] transition-all border-b-2 flex items-center justify-center space-x-3
-                  ${activeTab === 'settings'
-                    ? 'border-blue-500 text-blue-500 bg-blue-500/[0.03]'
-                    : 'border-transparent text-slate-500 hover:text-slate-300'}`}
-              >
-                <SettingsIcon />
-                <span>Configuración</span>
-              </button>
+          {/* Header del dropdown - Dinámico y sin tabs */}
+          <div className={`${isDarkMode ? 'bg-white/[0.04] border-white/5' : 'bg-slate-50 border-slate-200'} border-b shrink-0 px-6 py-4 flex items-center justify-between`}>
+            <div className="flex items-center space-x-3">
+              <div className={`${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>
+                {activeTab === 'alerts' ? <HistoryIcon /> : <SettingsIcon />}
+              </div>
+              <h3 className={`text-[10px] font-black uppercase tracking-[0.2em] ${isDarkMode ? 'text-white/90' : 'text-slate-900'}`}>
+                {activeTab === 'alerts' ? 'Registros de Actividad' : 'Configuración de Sistema'}
+              </h3>
             </div>
+            {activeTab === 'alerts' && history.length > 0 && (
+              <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${isDarkMode ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' : 'bg-blue-50 text-blue-700 border border-blue-200'}`}>
+                {history.length}
+              </span>
+            )}
           </div>
 
           {/* Contenido Dinámico según Pestaña */}

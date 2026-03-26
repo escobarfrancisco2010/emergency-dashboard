@@ -83,8 +83,8 @@ const UserHeaderMenu: React.FC<{
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className={`absolute right-0 mt-3 w-64 p-3 rounded-2xl border backdrop-blur-xl shadow-2xl z-[2000] animate-in fade-in zoom-in duration-200 ${
-          isDarkMode ? 'bg-[#020617]/98 border-white/10' : 'bg-white/95 border-slate-200'
+        <div className={`absolute right-0 mt-3 w-64 p-3 rounded-2xl border shadow-2xl z-[2000] animate-in fade-in zoom-in duration-200 ${
+          isDarkMode ? 'bg-[#020617] border-white/10' : 'bg-white border-slate-200'
         }`}>
           {/* User Info */}
           <div className="flex items-center space-x-3 p-2 mb-2 border-b border-inherit">
