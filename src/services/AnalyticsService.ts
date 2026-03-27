@@ -220,60 +220,11 @@ class AnalyticsService {
         return response.data;
       }
 
-      // Fallback: obtener datos por separado si el endpoint consolidado falla
-      console.log('⚠️ Endpoint consolidado falló, obteniendo datos por separado...');
-      return await this.getDashboardAnalyticsParallel(range);
+      throw new Error('Estructura de respuesta inválida');
 
     } catch (error) {
       console.error('❌ Error obteniendo dashboard de analíticas:', error);
-
-      // Fallback: obtener datos por separado
-      console.log('🔄 Intentando obtener datos por separado...');
-      return await this.getDashboardAnalyticsParallel(range);
-    }
-  }
-
-  // Método de respaldo que obtiene datos en paralelo
-  private async getDashboardAnalyticsParallel(range: '7d' | '30d' | '90d' | '6m' | '1y' = '30d'): Promise<AnalyticsData> {
-    try {
-      console.log('🔄 Obteniendo datos de analíticas en paralelo...');
-
-      const [trends, responseTimes, locations, triggerTypes, stats] = await Promise.allSettled([
-        this.getTrends(range),
-        this.getResponseTimes(Math.min(parseInt(range.replace('d', '')), 7) + 'd' as '7d'), // Máximo 7 días
-        this.getLocationStats(range),
-        this.getTriggerTypes(range),
-        this.getGeneralStats(range)
-      ]);
-
-      return {
-        timeRangeData: trends.status === 'fulfilled' ? trends.value : [],
-        responseTimeData: responseTimes.status === 'fulfilled' ? responseTimes.value : [],
-        locationData: locations.status === 'fulfilled' ? locations.value : [],
-        triggerTypeData: triggerTypes.status === 'fulfilled' ? triggerTypes.value : [],
-        totalStats: stats.status === 'fulfilled' ? stats.value : {
-          totalEmergencies: 0,
-          avgResponseTime: 0,
-          resolutionRate: 0,
-          mostCommonTrigger: 'N/A'
-        }
-      };
-    } catch (error) {
-      console.error('❌ Error obteniendo datos en paralelo:', error);
-
-      // Último fallback: datos vacíos
-      return {
-        timeRangeData: [],
-        responseTimeData: [],
-        locationData: [],
-        triggerTypeData: [],
-        totalStats: {
-          totalEmergencies: 0,
-          avgResponseTime: 0,
-          resolutionRate: 0,
-          mostCommonTrigger: 'N/A'
-        }
-      };
+      throw error;
     }
   }
 

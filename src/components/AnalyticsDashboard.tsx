@@ -41,89 +41,74 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dataSource, setDataSource] = useState<'real' | 'example' | 'local'>('example');
   const [viewMode, setViewMode] = useState<'live' | 'demo'>('live');
+  const [refreshInterval, setRefreshInterval] = useState<'off' | '1m' | '5m' | '10m' | '30m'>('off');
 
-  const loadAnalyticsData = useCallback(async () => {
-    if (viewMode === 'demo') {
-      console.log('📊 Modo DEMO activo, generando datos de ejemplo');
-      setDataSource('example');
-      generateSampleData();
-      return;
+  const loadAnalyticsData = useCallback(async (forceRefresh = false) => {
+    if (viewMode === 'live' || forceRefresh) {
+      analyticsService.clearCache();
     }
 
     setIsLoading(true);
     setError(null);
 
     try {
-      console.log(`📊 Cargando analíticas para rango: ${timeRange} (Modo LIVE)`);
+      console.log(`📊 Cargando analíticas para rango: ${timeRange} (Modo LIVE${forceRefresh ? ' - Forzado' : ''})`);
 
       // Intentar obtener datos reales desde la API
       const data = await analyticsService.getDashboardAnalytics(timeRange);
 
+      if (!data || !data.totalStats) {
+        console.warn('⚠️ La API retornó una estructura incompleta', data);
+        throw new Error('Estructura de datos incompleta');
+      }
+
       // Logging detallado de los datos recibidos
       console.log('📊 Datos recibidos de la API:', {
-        totalEmergencies: data.totalStats.totalEmergencies,
-        timeRangeDataLength: data.timeRangeData.length,
-        locationDataLength: data.locationData.length,
-        triggerTypeDataLength: data.triggerTypeData.length,
-        responseTimeDataLength: data.responseTimeData.length
+        totalEmergencies: data.totalStats?.totalEmergencies ?? 0,
+        timeRangeDataLength: data.timeRangeData?.length ?? 0,
+        locationDataLength: data.locationData?.length ?? 0,
+        triggerTypeDataLength: data.triggerTypeData?.length ?? 0,
+        responseTimeDataLength: data.responseTimeData?.length ?? 0
       });
 
-      // Verificar si tenemos datos reales (criterio más flexible)
-      const hasRealData = data.totalStats.totalEmergencies > 0;
+      // En modo LIVE, siempre usamos lo que venga del API si la petición es exitosa
+      console.log('✅ Datos de analíticas cargados:', data.totalStats);
 
-      if (hasRealData) {
-        console.log('✅ Datos reales de analíticas cargados:', data.totalStats);
-        console.log('📊 Usando datos reales de la BD con', data.totalStats.totalEmergencies, 'emergencias');
-        setDataSource('real');
+      // Normalizar datos para evitar undefined
+      const safeStats = {
+        totalEmergencies: data.totalStats.totalEmergencies ?? 0,
+        avgResponseTime: data.totalStats.avgResponseTime ?? 0,
+        resolutionRate: data.totalStats.resolutionRate ?? 0,
+        mostCommonTrigger: data.totalStats.mostCommonTrigger ?? 'N/A'
+      };
 
-        // Si algunos arrays están vacíos, llenarlos con datos básicos
-        const enhancedData = {
-          ...data,
-          timeRangeData: data.timeRangeData.length > 0 ? data.timeRangeData : [{
+      const safeTimeRangeData = (data.timeRangeData ?? []).length > 0 
+        ? data.timeRangeData 
+        : (safeStats.totalEmergencies > 0 ? [{
             date: 'Hoy',
-            total: data.totalStats.totalEmergencies,
+            total: safeStats.totalEmergencies,
             active: 0,
             resolved: 0,
             cancelled: 0,
             attending: 0
-          }],
-          responseTimeData: data.responseTimeData.length > 0 ? data.responseTimeData : [{
-            day: 'Promedio',
-            avgResponseTime: data.totalStats.avgResponseTime,
-            emergencies: data.totalStats.totalEmergencies
-          }],
-          locationData: data.locationData.length > 0 ? data.locationData : [{
-            location: 'Ubicaciones Varias',
-            count: data.totalStats.totalEmergencies,
-            percentage: 100
-          }],
-          triggerTypeData: data.triggerTypeData.length > 0 ? data.triggerTypeData : [{
-            type: data.totalStats.mostCommonTrigger,
-            count: data.totalStats.totalEmergencies,
-            percentage: 100,
-            color: '#ef4444'
-          }]
-        };
+          }] : []);
 
-        setAnalyticsData(enhancedData);
-      } else {
-        console.log('⚠️ No hay datos reales en la BD, usando datos de ejemplo');
-        console.log('📋 Razón: totalEmergencies =', data.totalStats.totalEmergencies);
-        setDataSource('example');
-        // Fallback a datos de ejemplo si no hay datos reales
-        generateSampleData();
-      }
+      const sessionData = {
+        totalStats: safeStats,
+        timeRangeData: safeTimeRangeData,
+        responseTimeData: (data.responseTimeData ?? []).length > 0 ? data.responseTimeData : [],
+        locationData: (data.locationData ?? []).length > 0 ? data.locationData : [],
+        triggerTypeData: (data.triggerTypeData ?? []).length > 0 ? data.triggerTypeData : []
+      };
+
+      setAnalyticsData(sessionData);
 
     } catch (error) {
       console.error('❌ Error cargando analíticas desde API:', error);
-      console.log('🔄 La API no está disponible, intentando con datos locales...');
-
-      // Si el servidor no está corriendo, mostrar un mensaje más claro
+      
       if (error instanceof Error && error.message.includes('fetch')) {
-        setError('Servidor no disponible - Usando datos de ejemplo');
-        console.log('⚠️ El servidor parece estar desconectado');
+        setError('Servidor no disponible - Usando datos locales');
       } else {
         setError('Error cargando datos de analíticas');
       }
@@ -131,14 +116,11 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
       // Fallback a procesamiento local si hay emergencias
       if (emergencies.length > 0) {
         console.log('🔄 Procesando emergencias localmente como fallback');
-        setDataSource('local');
         const localData = analyticsService.processEmergenciesLocally(emergencies, timeRange);
         setAnalyticsData(localData);
       } else {
         // Último fallback: datos de ejemplo
         console.log('📊 Usando datos de ejemplo como último recurso');
-        console.log('💡 Para ver datos reales: 1) Asegurar servidor corriendo, 2) Tener emergencias en BD');
-        setDataSource('example');
         generateSampleData();
       }
     } finally {
@@ -149,6 +131,27 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
   useEffect(() => {
     loadAnalyticsData();
   }, [loadAnalyticsData]);
+
+  // Lógica de Auto-refresco
+  useEffect(() => {
+    if (viewMode !== 'live' || refreshInterval === 'off') return;
+
+    const intervals: Record<string, number> = {
+      '1m': 60000,
+      '5m': 300000,
+      '10m': 600000,
+      '30m': 1800000
+    };
+
+    const ms = intervals[refreshInterval];
+    
+    const timer = setInterval(() => {
+      console.log(`⏱️ Auto-refresco activado: cada ${refreshInterval}`);
+      loadAnalyticsData(true);
+    }, ms);
+
+    return () => clearInterval(timer);
+  }, [viewMode, refreshInterval, loadAnalyticsData]);
 
   useEffect(() => {
     if (emergencies && (emergencies as any)._analyticsUpdate) {
@@ -168,7 +171,6 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
         return newData;
       });
 
-      setDataSource('real');
       setError(null);
 
       try {
@@ -256,7 +258,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
           <div className="flex items-center space-x-3">
             <div className={`p-2.5 rounded-2xl ${isDarkMode ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'} border border-current/10 shadow-sm`}>
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 002-2h2a2 2 0 002 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 002-2h2a2 2 0 002 2v14a2 2 0 002 2h2a2 2 0 002-2" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 0 0-2-2H5a2 2 0 0 0-2-2v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2zm0 0V9a2 2 0 0 0 2-2h2a2 2 0 0 0 2 2v10m-6 0a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2m0 0V5a2 2 0 0 0 2-2h2a2 2 0 0 0 2 2v14a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2" />
               </svg>
             </div>
             <h1 className={`text-4xl font-black tracking-tight ${classes.textPrimary}`}>
@@ -269,30 +271,9 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
-          {/* Selector de rango — Estilo Premium */}
-          <div className="relative group">
-            <select
-              value={timeRange}
-              onChange={(e) => setTimeRange(e.target.value as any)}
-              disabled={isLoading}
-              className={`pl-10 pr-10 py-3 rounded-2xl backdrop-blur-md transition-all appearance-none cursor-pointer border ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-slate-50 border-slate-200 hover:bg-white'} ${classes.textPrimary} focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-[11px] font-black uppercase tracking-widest ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
-            >
-              <option value="7d">Últimos 7 días</option>
-              <option value="30d">Últimos 30 días</option>
-              <option value="90d">Últimos 90 días</option>
-              <option value="6m">Últimos 6 meses</option>
-              <option value="1y">Último año</option>
-            </select>
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 0-2-2H5a2 2 0 0-2 2v12a2 2 0 002 2z" /></svg>
-            </div>
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" /></svg>
-            </div>
-          </div>
-
-          {/* Grupo de Controles: Toggle de Modo y Volver */}
-          <div className="flex items-center bg-white/5 p-1.5 rounded-2xl border border-white/5 backdrop-blur-xl">
+          {/* Barra de Controles Integrada */}
+          <div className="flex items-center bg-white/5 p-1.5 rounded-2xl border border-white/5 backdrop-blur-xl shadow-lg">
+            {/* Toggle de Modo: Live / Demo */}
             <div className={`flex items-center p-1 rounded-2xl border ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200 shadow-inner'}`}>
               <button
                 onClick={() => setViewMode('live')}
@@ -320,17 +301,63 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
               </button>
             </div>
 
-            <div className={`w-px h-4 mx-2 ${isDarkMode ? 'bg-white/10' : 'bg-slate-200'}`}></div>
+            <div className={`w-px h-6 mx-3 ${isDarkMode ? 'bg-white/10' : 'bg-slate-200'}`}></div>
 
-            {onBack && (
-              <button
-                onClick={onBack}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-xl transition-all duration-300 font-black text-[10px] uppercase tracking-widest ${isDarkMode ? 'text-white hover:bg-white/10' : 'text-slate-900 hover:bg-slate-50'}`}
+            {/* Selector de Rango de Tiempo (Integrado) */}
+            <div className="relative group">
+              <select
+                value={timeRange}
+                onChange={(e) => setTimeRange(e.target.value as any)}
+                disabled={isLoading}
+                className={`pl-9 pr-8 py-2.5 rounded-xl backdrop-blur-md transition-all appearance-none cursor-pointer border ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-slate-50 border-slate-200 hover:bg-white'} ${classes.textPrimary} focus:outline-none focus:ring-1 focus:ring-blue-500/30 text-[9px] font-black uppercase tracking-widest ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
-                <span>Volver</span>
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+                <option value="7d">7 Días</option>
+                <option value="30d">30 Días</option>
+                <option value="90d">90 Días</option>
+                <option value="6m">6 Meses</option>
+                <option value="1y">1 Año</option>
+              </select>
+              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z" /></svg>
+              </div>
+              <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" /></svg>
+              </div>
+            </div>
+
+            <div className={`w-px h-6 mx-3 ${isDarkMode ? 'bg-white/10' : 'bg-slate-200'}`}></div>
+
+            {/* Selector de Auto-refresco */}
+            <div className="flex items-center space-x-2">
+              <div className="relative group">
+                <select
+                  value={refreshInterval}
+                  onChange={(e) => setRefreshInterval(e.target.value as any)}
+                  title="Intervalo de actualización automática"
+                  className={`pl-8 pr-2 py-2.5 rounded-xl backdrop-blur-md transition-all appearance-none cursor-pointer border ${isDarkMode ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-slate-50 border-slate-200 hover:bg-white'} ${classes.textPrimary} focus:outline-none focus:ring-1 focus:ring-blue-500/30 text-[9px] font-black uppercase tracking-widest`}
+                >
+                  <option value="off">OFF</option>
+                  <option value="1m">1M</option>
+                  <option value="5m">5M</option>
+                  <option value="10m">10M</option>
+                  <option value="30m">30M</option>
+                </select>
+                <div className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400">
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                </div>
+              </div>
+
+              <button
+                onClick={() => loadAnalyticsData(true)}
+                disabled={isLoading}
+                title="Refrescar datos"
+                className={`p-2.5 rounded-xl transition-all duration-300 ${isDarkMode ? 'text-blue-400 hover:bg-white/10' : 'text-blue-600 hover:bg-slate-100'} ${isLoading ? 'animate-spin opacity-50' : 'hover:scale-110 active:scale-95'}`}
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
               </button>
-            )}
+            </div>
           </div>
 
           {(isLoading || error) && (
@@ -380,7 +407,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
             <p className={`text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} opacity-40 mb-1`}>Tiempo de Respuesta</p>
             <div className="flex items-baseline space-x-2">
               <p className={`text-4xl font-black ${classes.textPrimary} tracking-tight`}>
-                {analyticsData.totalStats.avgResponseTime.toFixed(1)}<span className="text-xl opacity-30 ml-1">m</span>
+                {(analyticsData.totalStats?.avgResponseTime ?? 0).toFixed(1)}<span className="text-xl opacity-30 ml-1">m</span>
               </p>
               <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">↘ 5%</span>
             </div>
@@ -400,7 +427,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
             <p className={`text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} opacity-40 mb-1`}>Tasa de Resolución</p>
             <div className="flex items-baseline space-x-2">
               <p className={`text-4xl font-black ${classes.textPrimary} tracking-tight`}>
-                {analyticsData.totalStats.resolutionRate.toFixed(1)}<span className="text-xl opacity-30 ml-1">%</span>
+                {(analyticsData.totalStats?.resolutionRate ?? 0).toFixed(1)}<span className="text-xl opacity-30 ml-1">%</span>
               </p>
               <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">↗ 2%</span>
             </div>
@@ -434,40 +461,47 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
           <h3 className={`text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} mb-8 px-1 opacity-50`}>
             Tendencia de Reportes
           </h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <AreaChart data={analyticsData.timeRangeData}>
-              <defs>
-                <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={chartColors.primary} stopOpacity={0.3} />
-                  <stop offset="95%" stopColor={chartColors.primary} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
-              <XAxis dataKey="date" stroke={chartColors.text} />
-              <YAxis stroke={chartColors.text} />
-              <Tooltip
-                cursor={{ stroke: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)', strokeWidth: 1 }}
-                contentStyle={{
-                  backgroundColor: isDarkMode ? 'rgba(15, 23, 42, 0.55)' : 'rgba(255, 255, 255, 0.75)',
-                  backdropFilter: 'blur(20px)',
-                  border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)'}`,
-                  borderRadius: '16px',
-                  color: chartColors.text,
-                  boxShadow: isDarkMode ? '0 8px 32px rgba(0,0,0,0.4)' : '0 8px 32px rgba(0,0,0,0.1)',
-                }}
-                itemStyle={{ color: chartColors.text, fontSize: '13px' }}
-                labelStyle={{ color: chartColors.text, fontWeight: 700 }}
-              />
-              <Area
-                type="monotone"
-                dataKey="total"
-                stroke={chartColors.primary}
-                fillOpacity={1}
-                fill="url(#colorTotal)"
-                strokeWidth={2}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
+          {analyticsData.timeRangeData.length === 0 && !isLoading ? (
+            <div className="h-[300px] flex flex-col items-center justify-center opacity-30">
+              <div className="text-3xl mb-2">📊</div>
+              <p className="text-[10px] font-black uppercase tracking-widest">Sin datos en este rango</p>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height={300}>
+              <AreaChart data={analyticsData.timeRangeData}>
+                <defs>
+                  <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={chartColors.primary} stopOpacity={0.3} />
+                    <stop offset="95%" stopColor={chartColors.primary} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} />
+                <XAxis dataKey="date" stroke={chartColors.text} />
+                <YAxis stroke={chartColors.text} />
+                <Tooltip
+                  cursor={{ stroke: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)', strokeWidth: 1 }}
+                  contentStyle={{
+                    backgroundColor: isDarkMode ? 'rgba(15, 23, 42, 0.55)' : 'rgba(255, 255, 255, 0.75)',
+                    backdropFilter: 'blur(20px)',
+                    border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)'}`,
+                    borderRadius: '16px',
+                    color: chartColors.text,
+                    boxShadow: isDarkMode ? '0 8px 32px rgba(0,0,0,0.4)' : '0 8px 32px rgba(0,0,0,0.1)',
+                  }}
+                  itemStyle={{ color: chartColors.text, fontSize: '13px' }}
+                  labelStyle={{ color: chartColors.text, fontWeight: 700 }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="total"
+                  stroke={chartColors.primary}
+                  fillOpacity={1}
+                  fill="url(#colorTotal)"
+                  strokeWidth={2}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          )}
         </div>
 
         <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-xl ${isDarkMode
@@ -477,31 +511,38 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
           <h3 className={`text-[10px] font-black uppercase tracking-[0.2em] ${classes.textSecondary} mb-8 px-1 opacity-50`}>
             Estados Operativos
           </h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={analyticsData.timeRangeData.slice(-7)}>
-              <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} strokeOpacity={0.4} />
-              <XAxis dataKey="date" stroke={chartColors.text} />
-              <YAxis stroke={chartColors.text} />
-              <Tooltip
-                cursor={{ fill: 'rgba(255,255,255,0.03)', stroke: 'rgba(255,255,255,0.08)', strokeWidth: 1 }}
-                contentStyle={{
-                  backgroundColor: isDarkMode ? 'rgba(15, 23, 42, 0.55)' : 'rgba(255, 255, 255, 0.75)',
-                  backdropFilter: 'blur(20px)',
-                  border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)'}`,
-                  borderRadius: '16px',
-                  color: chartColors.text,
-                  boxShadow: isDarkMode ? '0 8px 32px rgba(0,0,0,0.4)' : '0 8px 32px rgba(0,0,0,0.1)',
-                }}
-                itemStyle={{ color: chartColors.text, fontSize: '13px' }}
-                labelStyle={{ color: chartColors.text, fontWeight: 700, marginBottom: '6px' }}
-              />
-              <Legend wrapperStyle={{ paddingTop: '16px', color: chartColors.text, fontSize: '12px' }} />
-              <Bar dataKey="resolved" stackId="a" fill={chartColors.secondary} name="Resueltas" radius={[0, 0, 0, 0]} />
-              <Bar dataKey="attending" stackId="a" fill={chartColors.tertiary} name="En Atención" radius={[0, 0, 0, 0]} />
-              <Bar dataKey="active" stackId="a" fill={chartColors.quaternary} name="Activas" radius={[0, 0, 0, 0]} />
-              <Bar dataKey="cancelled" stackId="a" fill="#6b7280" name="Canceladas" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          {analyticsData.timeRangeData.length === 0 && !isLoading ? (
+            <div className="h-[300px] flex flex-col items-center justify-center opacity-30">
+              <div className="text-3xl mb-2">📈</div>
+              <p className="text-[10px] font-black uppercase tracking-widest">Sin actividad registrada</p>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={analyticsData.timeRangeData.slice(-7)}>
+                <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} strokeOpacity={0.4} />
+                <XAxis dataKey="date" stroke={chartColors.text} />
+                <YAxis stroke={chartColors.text} />
+                <Tooltip
+                  cursor={{ fill: 'rgba(255,255,255,0.03)', stroke: 'rgba(255,255,255,0.08)', strokeWidth: 1 }}
+                  contentStyle={{
+                    backgroundColor: isDarkMode ? 'rgba(15, 23, 42, 0.55)' : 'rgba(255, 255, 255, 0.75)',
+                    backdropFilter: 'blur(20px)',
+                    border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)'}`,
+                    borderRadius: '16px',
+                    color: chartColors.text,
+                    boxShadow: isDarkMode ? '0 8px 32px rgba(0,0,0,0.4)' : '0 8px 32px rgba(0,0,0,0.1)',
+                  }}
+                  itemStyle={{ color: chartColors.text, fontSize: '13px' }}
+                  labelStyle={{ color: chartColors.text, fontWeight: 700, marginBottom: '6px' }}
+                />
+                <Legend wrapperStyle={{ paddingTop: '16px', color: chartColors.text, fontSize: '12px' }} />
+                <Bar dataKey="resolved" stackId="a" fill={chartColors.secondary} name="Resueltas" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="attending" stackId="a" fill={chartColors.tertiary} name="En Atención" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="active" stackId="a" fill={chartColors.quaternary} name="Activas" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="cancelled" stackId="a" fill="#6b7280" name="Canceladas" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </div>
 
@@ -530,7 +571,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
                 }}
                 itemStyle={{ color: chartColors.text, fontSize: '13px' }}
                 labelStyle={{ color: chartColors.text, fontWeight: 700 }}
-                formatter={(value: any) => [`${value.toFixed(1)} min`, 'Tiempo Promedio']}
+                formatter={(value: any) => [`${(Number(value) || 0).toFixed(1)} min`, 'Tiempo Promedio']}
               />
               <Line
                 type="monotone"

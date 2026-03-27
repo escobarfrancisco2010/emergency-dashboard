@@ -237,16 +237,16 @@ class FirebaseModel {
     try {
       const cutoffDate = new Date();
       cutoffDate.setDate(cutoffDate.getDate() - days);
-      const cutoffString = cutoffDate.toISOString();
 
       const snapshot = await db.collection(config.collections.emergencies)
-        .where('activatedAt', '>=', cutoffString)
+        .where('activatedAt', '>=', cutoffDate)
         .get();
 
       const trendsMap = {};
       snapshot.forEach(doc => {
         const e = doc.data();
-        const dateKey = new Date(e.activatedAt).toISOString().split('T')[0];
+        const actDate = e.activatedAt?.toDate ? e.activatedAt.toDate() : new Date(e.activatedAt || Date.now());
+        const dateKey = actDate.toISOString().split('T')[0];
         if (!trendsMap[dateKey]) {
           trendsMap[dateKey] = { date: dateKey, total: 0, active: 0, resolved: 0, cancelled: 0, attending: 0 };
         }
@@ -272,11 +272,10 @@ class FirebaseModel {
     try {
       const cutoffDate = new Date();
       cutoffDate.setDate(cutoffDate.getDate() - days);
-      const cutoffString = cutoffDate.toISOString();
 
       const snapshot = await db.collection(config.collections.emergencies)
         .where('status', '==', config.emergency.validStatuses[3])
-        .where('activatedAt', '>=', cutoffString)
+        .where('activatedAt', '>=', cutoffDate)
         .get();
 
       const responseTimesMap = {};
@@ -285,12 +284,15 @@ class FirebaseModel {
       snapshot.forEach(doc => {
         const e = doc.data();
         if (e.activatedAt && e.resolvedAt) {
-          const dateKey = new Date(e.activatedAt).toISOString().split('T')[0];
+          const actDate = e.activatedAt.toDate ? e.activatedAt.toDate() : new Date(e.activatedAt);
+          const resDate = e.resolvedAt.toDate ? e.resolvedAt.toDate() : new Date(e.resolvedAt);
+
+          const dateKey = actDate.toISOString().split('T')[0];
           if (!responseTimesMap[dateKey]) {
             responseTimesMap[dateKey] = { sum: 0, count: 0, date: dateKey };
           }
-          const start = new Date(e.activatedAt).getTime();
-          const end = new Date(e.resolvedAt).getTime();
+          const start = actDate.getTime();
+          const end = resDate.getTime();
           responseTimesMap[dateKey].sum += (end - start) / (1000 * 60);
           responseTimesMap[dateKey].count++;
         }
@@ -314,10 +316,9 @@ class FirebaseModel {
     try {
       const cutoffDate = new Date();
       cutoffDate.setDate(cutoffDate.getDate() - days);
-      const cutoffString = cutoffDate.toISOString();
 
       const snapshot = await db.collection(config.collections.emergencies)
-        .where('activatedAt', '>=', cutoffString)
+        .where('activatedAt', '>=', cutoffDate)
         .get();
 
       const locationCounts = {};
@@ -345,10 +346,9 @@ class FirebaseModel {
     try {
       const cutoffDate = new Date();
       cutoffDate.setDate(cutoffDate.getDate() - days);
-      const cutoffString = cutoffDate.toISOString();
 
       const snapshot = await db.collection(config.collections.emergencies)
-        .where('activatedAt', '>=', cutoffString)
+        .where('activatedAt', '>=', cutoffDate)
         .get();
 
       const triggerCounts = {};

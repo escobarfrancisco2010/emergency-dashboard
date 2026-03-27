@@ -2,6 +2,13 @@ const FirebaseModel = require('../models/FirebaseModel');
 const { db } = require('../config/firebase-config');
 const catchAsync = require('../utils/catchAsync');
 const logger = require('../services/LoggerService');
+const config = require('../config/app-config');
+
+// Función de ayuda para manejar fechas de Firestore
+const getDate = (val) => {
+  if (!val) return null;
+  return val.toDate ? val.toDate() : new Date(val);
+};
 
 class AnalyticsController {
   /**
@@ -19,14 +26,13 @@ class AnalyticsController {
 
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - days);
-    const cutoffString = cutoffDate.toISOString();
 
     try {
       const emergencies = [];
 
-      // Obtener emergencias desde Firestore filtradas por fecha
-      const snapshot = await db.collection('emergencies')
-        .where('activatedAt', '>=', cutoffString)
+      // Obtener emergencias desde Firestore filtradas por fecha usando objeto Date
+      const snapshot = await db.collection(config.collections.emergencies)
+        .where('activatedAt', '>=', cutoffDate)
         .get();
 
       snapshot.forEach(doc => {
@@ -43,9 +49,11 @@ class AnalyticsController {
       let resolvedWithTime = 0;
       
       resolved.forEach(e => {
-        if (e.activatedAt && e.resolvedAt) {
-          const start = new Date(e.activatedAt).getTime();
-          const end = new Date(e.resolvedAt).getTime();
+        const actDate = getDate(e.activatedAt);
+        const resDate = getDate(e.resolvedAt);
+        if (actDate && resDate) {
+          const start = actDate.getTime();
+          const end = resDate.getTime();
           const diffMinutes = (end - start) / (1000 * 60);
           if (diffMinutes > 0) {
             totalResponseTime += diffMinutes;
@@ -85,7 +93,10 @@ class AnalyticsController {
       // 2. Tendencias (Agrupado por día)
       const trendsMap = {};
       emergencies.forEach(e => {
-        const dateKey = new Date(e.activatedAt).toISOString().split('T')[0];
+        const actDate = getDate(e.activatedAt);
+        if (!actDate) return;
+        
+        const dateKey = actDate.toISOString().split('T')[0];
         if (!trendsMap[dateKey]) {
           trendsMap[dateKey] = { date: dateKey, total: 0, active: 0, resolved: 0, cancelled: 0, attending: 0 };
         }
@@ -98,10 +109,14 @@ class AnalyticsController {
 
       const timeRangeData = Object.values(trendsMap)
         .sort((a, b) => a.date.localeCompare(b.date))
-        .map(t => ({
-          ...t,
-          date: new Date(t.date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })
-        }));
+        .map(t => {
+          // Ajuste de zona horaria para evitar desfase de día
+          const dateParts = t.date.split('-');
+          return {
+            ...t,
+            date: dateParts[2] + '/' + dateParts[1]
+          };
+        });
 
       // 3. Tipos de Emergencia (Pie Chart)
       const colors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#6b7280'];
@@ -128,33 +143,42 @@ class AnalyticsController {
 
       // 5. Tiempos de Respuesta
       const responseTimesMap = {};
-      emergencies.filter(e => e.status === 'resolved' && e.activatedAt && e.resolvedAt).forEach(e => {
-        const dateKey = new Date(e.activatedAt).toISOString().split('T')[0];
-        if (!responseTimesMap[dateKey]) {
-          responseTimesMap[dateKey] = { sum: 0, count: 0, date: dateKey };
+      emergencies.filter(e => e.status === 'resolved').forEach(e => {
+        const actDate = getDate(e.activatedAt);
+        const resDate = getDate(e.resolvedAt);
+        
+        if (actDate && resDate) {
+          const dateKey = actDate.toISOString().split('T')[0];
+          if (!responseTimesMap[dateKey]) {
+            responseTimesMap[dateKey] = { sum: 0, count: 0, date: dateKey };
+          }
+          const start = actDate.getTime();
+          const end = resDate.getTime();
+          responseTimesMap[dateKey].sum += (end - start) / (1000 * 60);
+          responseTimesMap[dateKey].count++;
         }
-        const start = new Date(e.activatedAt).getTime();
-        const end = new Date(e.resolvedAt).getTime();
-        responseTimesMap[dateKey].sum += (end - start) / (1000 * 60);
-        responseTimesMap[dateKey].count++;
       });
 
       const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
       const responseTimeData = Object.values(responseTimesMap)
         .sort((a, b) => a.date.localeCompare(b.date))
-        .map(r => ({
-          day: dayNames[new Date(r.date).getUTCDay()],
-          avgResponseTime: Math.round(r.sum / r.count),
-          emergencies: r.count,
-          date: r.date
-        })).slice(-7);
+        .map(r => {
+          const dateParts = r.date.split('-');
+          const d = new Date(dateParts[0], parseInt(dateParts[1])-1, dateParts[2]);
+          return {
+            day: dayNames[d.getDay()],
+            avgResponseTime: Math.round(r.sum / r.count * 10) / 10,
+            emergencies: r.count,
+            date: r.date
+          };
+        }).slice(-7);
 
       res.status(200).json({
         success: true,
         data: {
           totalStats: {
             totalEmergencies,
-            avgResponseTime: Math.round(avgResponseTime),
+            avgResponseTime: Math.round(avgResponseTime * 10) / 10,
             resolutionRate: Math.round(resolutionRate * 10) / 10,
             mostCommonTrigger
           },
