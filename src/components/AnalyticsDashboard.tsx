@@ -22,8 +22,6 @@ interface AnalyticsDashboardProps {
   onBack?: () => void;
 }
 
-// Las interfaces ahora se importan desde AnalyticsService
-
 const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [], onBack }) => {
   const { isDarkMode } = useTheme();
   const classes = getThemeClasses(isDarkMode);
@@ -44,13 +42,21 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dataSource, setDataSource] = useState<'real' | 'example' | 'local'>('example');
+  const [viewMode, setViewMode] = useState<'live' | 'demo'>('live');
 
   const loadAnalyticsData = useCallback(async () => {
+    if (viewMode === 'demo') {
+      console.log('📊 Modo DEMO activo, generando datos de ejemplo');
+      setDataSource('example');
+      generateSampleData();
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
 
     try {
-      console.log(`📊 Cargando analíticas para rango: ${timeRange}`);
+      console.log(`📊 Cargando analíticas para rango: ${timeRange} (Modo LIVE)`);
 
       // Intentar obtener datos reales desde la API
       const data = await analyticsService.getDashboardAnalytics(timeRange);
@@ -138,14 +144,12 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
     } finally {
       setIsLoading(false);
     }
-  }, [timeRange, emergencies]);
+  }, [timeRange, emergencies, viewMode]);
 
-  // Cargar datos de analíticas
   useEffect(() => {
     loadAnalyticsData();
   }, [loadAnalyticsData]);
 
-  // Escuchar actualizaciones en tiempo real desde WebSocket (vía props inyectadas en LiveEmergencyDisplay)
   useEffect(() => {
     if (emergencies && (emergencies as any)._analyticsUpdate) {
       console.log('⚡ Recibida actualización de analíticas en tiempo real vía WebSocket');
@@ -167,11 +171,9 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
       setDataSource('real');
       setError(null);
 
-      // Limpiar para evitar procesamiento doble
       try {
         delete (emergencies as any)._analyticsUpdate;
       } catch (e) {
-        // En algunos casos el objeto podría estar congelado
       }
     }
   }, [emergencies]);
@@ -237,8 +239,6 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
     });
   };
 
-  // Función eliminada - ahora se usa analyticsService.processEmergenciesLocally()
-
   const chartColors = {
     primary: isDarkMode ? '#60a5fa' : '#3b82f6',
     secondary: isDarkMode ? '#34d399' : '#10b981',
@@ -284,22 +284,43 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
               <option value="1y">Último año</option>
             </select>
             <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 0-2-2H5a2 2 0 0-2 2v12a2 2 0 002 2z" /></svg>
             </div>
             <div className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" /></svg>
             </div>
           </div>
 
-          {/* Indicadores de Estado y Botón Volver */}
+          {/* Grupo de Controles: Toggle de Modo y Volver */}
           <div className="flex items-center bg-white/5 p-1.5 rounded-2xl border border-white/5 backdrop-blur-xl">
-            {/* Indicador de fuente de datos — Ghost Style */}
-            <div className={`px-4 py-2 text-[10px] font-black uppercase tracking-widest rounded-xl flex items-center space-x-2 ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${dataSource === 'real' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-pulse' : dataSource === 'local' ? 'bg-blue-500' : 'bg-amber-500'}`}></span>
-              <span>{dataSource === 'real' ? 'Live' : dataSource === 'local' ? 'Local' : 'Demo'}</span>
+            <div className={`flex items-center p-1 rounded-2xl border ${isDarkMode ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200 shadow-inner'}`}>
+              <button
+                onClick={() => setViewMode('live')}
+                className={`relative flex items-center space-x-2 px-4 py-2 rounded-xl transition-all duration-500 overflow-hidden ${viewMode === 'live'
+                  ? 'bg-blue-600 shadow-[0_0_20px_rgba(37,99,235,0.4)] text-white'
+                  : `text-slate-400 hover:text-${isDarkMode ? 'white' : 'slate-600'}`
+                  }`}
+              >
+                {viewMode === 'live' && (
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-400/20 to-transparent animate-shimmer pointer-events-none"></div>
+                )}
+                <span className={`w-1.5 h-1.5 rounded-full ${viewMode === 'live' ? 'bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-slate-500'}`}></span>
+                <span className="text-[10px] font-black uppercase tracking-widest relative z-10">Live</span>
+              </button>
+
+              <button
+                onClick={() => setViewMode('demo')}
+                className={`relative flex items-center space-x-2 px-4 py-2 rounded-xl transition-all duration-500 overflow-hidden ${viewMode === 'demo'
+                  ? 'bg-amber-600 shadow-[0_0_20px_rgba(217,119,6,0.4)] text-white'
+                  : `text-slate-400 hover:text-${isDarkMode ? 'white' : 'slate-600'}`
+                  }`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${viewMode === 'demo' ? 'bg-white animate-pulse shadow-[0_0_8px_rgba(255,255,255,0.8)]' : 'bg-slate-500'}`}></span>
+                <span className="text-[10px] font-black uppercase tracking-widest relative z-10">Demo</span>
+              </button>
             </div>
 
-            <div className={`w-px h-4 mx-1 ${isDarkMode ? 'bg-white/10' : 'bg-slate-200'}`}></div>
+            <div className={`w-px h-4 mx-2 ${isDarkMode ? 'bg-white/10' : 'bg-slate-200'}`}></div>
 
             {onBack && (
               <button
@@ -312,7 +333,6 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
             )}
           </div>
 
-          {/* Indicador de carga & error compacto */}
           {(isLoading || error) && (
             <div className={`flex items-center space-x-3 px-4 py-2.5 rounded-2xl border backdrop-blur-md ${error ? 'bg-red-500/10 border-red-500/20 text-red-500' : 'bg-blue-500/5 border-blue-500/10 text-blue-500'}`}>
               {isLoading ? (
@@ -406,9 +426,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
         </div>
       </div>
 
-      {/* Gráficos principales */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Tendencia de emergencias */}
         <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-xl ${isDarkMode
           ? 'bg-white/[0.01] border-white/5 shadow-black/30'
           : 'bg-white/30 border-white/40 shadow-slate-200/40'
@@ -452,7 +470,6 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
           </ResponsiveContainer>
         </div>
 
-        {/* Estados de emergencias */}
         <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-xl ${isDarkMode
           ? 'bg-white/[0.01] border-white/5 shadow-black/30'
           : 'bg-white/30 border-white/40 shadow-slate-200/40'
@@ -488,9 +505,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
         </div>
       </div>
 
-      {/* Gráficos adicionales */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Tiempo de respuesta */}
         <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-xl ${isDarkMode
           ? 'bg-white/[0.01] border-white/5 shadow-black/30'
           : 'bg-white/30 border-white/40 shadow-slate-200/40'
@@ -528,7 +543,6 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
           </ResponsiveContainer>
         </div>
 
-        {/* Tipos de emergencia */}
         <div className={`backdrop-blur-3xl rounded-3xl p-6 border shadow-xl ${isDarkMode
           ? 'bg-white/[0.01] border-white/5 shadow-black/30'
           : 'bg-white/30 border-white/40 shadow-slate-200/40'
@@ -566,7 +580,6 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
         </div>
       </div>
 
-      {/* Tabla de ubicaciones más frecuentes */}
       <div className={`backdrop-blur-3xl rounded-[2rem] p-8 border shadow-sm ${isDarkMode
         ? 'bg-white/[0.02] border-white/10 shadow-black/20'
         : 'bg-white border-slate-200 shadow-slate-200/40'

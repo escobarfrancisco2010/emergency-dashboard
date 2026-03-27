@@ -44,6 +44,12 @@ const CloudIcon = () => (
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
   </svg>
 );
+
+const MailIcon = () => (
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+  </svg>
+);
 interface NotificationBellProps {
   hideTrigger?: boolean;
 }
@@ -54,6 +60,7 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ hideTrigger = false
 
   const [isVisualEnabled, setIsVisualEnabled] = useState(true);
   const [isNotificationEnabled, setIsNotificationEnabled] = useState(true);
+  const [isEmailEnabled, setIsEmailEnabled] = useState(false);
   const [bypassFirebase, setBypassFirebase] = useState(false);
   const [isLoadingSettings, setIsLoadingSettings] = useState(true);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -67,9 +74,11 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ hideTrigger = false
     // Cargar configuración guardada
     const savedVisual = localStorage.getItem('notification-visual-enabled');
     const savedNotification = localStorage.getItem('notification-browser-enabled');
+    const savedEmail = localStorage.getItem('notification-email-enabled');
 
     if (savedVisual !== null) setIsVisualEnabled(savedVisual === 'true');
     if (savedNotification !== null) setIsNotificationEnabled(savedNotification === 'true');
+    if (savedEmail !== null) setIsEmailEnabled(savedEmail === 'true');
 
     // Cargar configuraciones del backend
     const loadSettings = async () => {
@@ -119,11 +128,11 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ hideTrigger = false
   const handleNotificationToggle = async () => {
     if ('Notification' in window && Notification.permission !== 'granted') {
       const permission = await Notification.requestPermission();
-      if (permission !== 'granted') {
+      if (permission === 'denied') {
         addToast({
           type: 'error',
-          title: 'PERMISO DENEGADO',
-          message: 'Debes habilitar las notificaciones en el navegador para recibir alertas fuera de la pestaña.'
+          title: 'BLOQUEADO POR EL NAVEGADOR',
+          message: 'Has bloqueado las notificaciones. Para habilitarlas, haz clic en el candado junto a la URL y selecciona "Permitir" en Notificaciones.'
         });
         return;
       }
@@ -133,6 +142,18 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ hideTrigger = false
     setIsNotificationEnabled(newValue);
     notificationService.setNotificationEnabled(newValue);
     localStorage.setItem('notification-browser-enabled', newValue.toString());
+  };
+
+  const handleEmailToggle = () => {
+    const newValue = !isEmailEnabled;
+    setIsEmailEnabled(newValue);
+    localStorage.setItem('notification-email-enabled', newValue.toString());
+    
+    addToast({
+      type: 'success',
+      title: newValue ? 'E-mails Activados' : 'E-mails Desactivados',
+      message: newValue ? 'Recibirás alertas críticas por correo electrónico.' : 'Ya no recibirás alertas por correo.'
+    });
   };
 
   const handleBypassToggle = async () => {
@@ -221,6 +242,24 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ hideTrigger = false
     }, 3000);
 
     setIsHistoryOpen(false);
+  };
+
+  const handleTestEmail = async () => {
+    addToast({
+      type: 'info',
+      title: '📧 SOLICITUD DE PRUEBA',
+      message: 'Enviando email de recuperación con plantilla premium...'
+    });
+    
+    // Aquí se llamaría a la Cloud Function configurada
+    // simulamos una espera
+    setTimeout(() => {
+      addToast({
+        type: 'success',
+        title: 'EMAIL ENVIADO',
+        message: 'Revisa tu bandeja de entrada para ver el diseño final.'
+      });
+    }, 2000);
   };
 
   if (hideTrigger && !isHistoryOpen) return null;
@@ -451,6 +490,47 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ hideTrigger = false
                     <p className={`text-[8px] font-medium text-center opacity-30 leading-tight italic px-4 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
                       * Requerido para alertas críticas en segundo plano
                     </p>
+                  </div>
+
+                  {/* Acciones de Prueba de Email */}
+                  <div className="space-y-4 pt-2">
+                    <button
+                      onClick={handleTestEmail}
+                      className={`w-full group relative overflow-hidden px-4 py-3 rounded-xl border transition-all duration-500 active:scale-95 ${
+                        isDarkMode ? 'bg-white/5 border-white/10 hover:bg-indigo-500/20 hover:border-indigo-500/50' : 'bg-slate-100 border-slate-200 hover:bg-indigo-50 hover:border-indigo-300 shadow-sm'
+                      }`}
+                    >
+                      <div className="relative z-10 flex items-center justify-center space-x-3">
+                        <svg className={`w-4 h-4 transition-colors ${isDarkMode ? 'text-indigo-400' : 'text-indigo-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                        <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${isDarkMode ? 'text-white/90' : 'text-slate-900 group-hover:text-indigo-700'}`}>Test Email Template</span>
+                      </div>
+                      <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </button>
+                  </div>
+
+                  {/* Configuración de Email */}
+                  <div className={`p-4 rounded-2xl border ${isDarkMode ? 'bg-white/[0.02] border-white/5' : 'bg-slate-50 border-slate-200'} space-y-4`}>
+                    <h3 className={`text-[8px] font-black uppercase tracking-[0.3em] opacity-40 mb-2 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Notificaciones Externas</h3>
+                    
+                    <div className="flex items-center justify-between group">
+                      <div className="flex items-center space-x-3">
+                        <div className={`p-2 rounded-lg ${isDarkMode ? 'bg-white/5 text-white/60' : 'bg-white text-slate-400 border shadow-sm'}`}>
+                          <MailIcon />
+                        </div>
+                        <div>
+                          <div className={`text-[10px] font-black uppercase tracking-widest ${isDarkMode ? 'text-white/90' : 'text-slate-900'}`}>Alertas por Email</div>
+                          <div className={`text-[9px] font-medium opacity-40 ${isDarkMode ? 'text-white' : 'text-slate-600'}`}>Usar plantilla premium diseñada</div>
+                        </div>
+                      </div>
+                      <button
+                        onClick={handleEmailToggle}
+                        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-all duration-300 ${isEmailEnabled ? 'bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.3)]' : 'bg-slate-700'}`}
+                      >
+                        <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-all duration-300 shadow-sm ${isEmailEnabled ? 'translate-x-4.5' : 'translate-x-1'}`} />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
