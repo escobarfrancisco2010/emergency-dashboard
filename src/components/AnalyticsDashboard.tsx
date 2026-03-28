@@ -43,8 +43,83 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'live' | 'demo'>('live');
   const [refreshInterval, setRefreshInterval] = useState<'off' | '1m' | '5m' | '10m' | '30m'>('off');
+ 
+  const generateSampleData = useCallback(() => {
+    let days = 30;
+    if (timeRange === '7d') days = 7;
+    else if (timeRange === '30d') days = 30;
+    else if (timeRange === '90d') days = 90;
+    else if (timeRange === '6m') days = 180;
+    else if (timeRange === '1y') days = 365;
+    const endDate = new Date();
+    const startDate = subDays(endDate, days - 1);
+
+    const dateRange = eachDayOfInterval({ start: startDate, end: endDate });
+
+    const timeRangeData: TimeRangeData[] = dateRange.map(date => {
+      const dayOffset = Math.floor(Math.random() * 10);
+      return {
+        date: format(date, 'dd/MM', { locale: es }),
+        total: dayOffset + Math.floor(Math.random() * 15),
+        active: Math.floor(Math.random() * 3),
+        resolved: dayOffset + Math.floor(Math.random() * 12),
+        cancelled: Math.floor(Math.random() * 2),
+        attending: Math.floor(Math.random() * 4)
+      };
+    });
+
+    const responseTimeData: ResponseTimeData[] = dateRange.slice(-7).map(date => ({
+      day: format(date, 'EEE', { locale: es }),
+      avgResponseTime: 5 + Math.random() * 20,
+      emergencies: Math.floor(Math.random() * 10) + 1
+    }));
+
+    const locationData: LocationHeatmapData[] = [
+      { location: 'Centro', count: 45, percentage: 32.1 },
+      { location: 'Villa Morra', count: 38, percentage: 27.1 },
+      { location: 'Recoleta', count: 25, percentage: 17.9 },
+      { location: 'Carmelitas', count: 18, percentage: 12.9 },
+      { location: 'Otros', count: 14, percentage: 10.0 }
+    ];
+
+    const triggerTypeData: TriggerTypeData[] = [
+      { type: 'Botón de Pánico', count: 85, percentage: 60.7, color: '#ef4444' },
+      { type: 'Emergencia Médica', count: 32, percentage: 22.9, color: '#f97316' },
+      { type: 'Accidente', count: 15, percentage: 10.7, color: '#eab308' },
+      { type: 'Otros', count: 8, percentage: 5.7, color: '#6b7280' }
+    ];
+
+    const totalStats = {
+      totalEmergencies: 140,
+      avgResponseTime: 12.3,
+      resolutionRate: 94.2,
+      mostCommonTrigger: 'Botón de Pánico'
+    };
+
+    setAnalyticsData({
+      timeRangeData,
+      responseTimeData,
+      locationData,
+      triggerTypeData,
+      totalStats
+    });
+  }, [timeRange]);
 
   const loadAnalyticsData = useCallback(async (forceRefresh = false) => {
+    // Si estamos en modo DEMO, generar datos de ejemplo y salir
+    if (viewMode === 'demo') {
+      setIsLoading(true);
+      setError(null);
+      console.log(`📊 Modo DEMO activo para rango: ${timeRange}`);
+      
+      // Pequeño delay artificial para feedback visual de carga
+      setTimeout(() => {
+        generateSampleData();
+        setIsLoading(false);
+      }, 400);
+      return;
+    }
+
     if (viewMode === 'live' || forceRefresh) {
       analyticsService.clearCache();
     }
@@ -126,7 +201,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
     } finally {
       setIsLoading(false);
     }
-  }, [timeRange, emergencies, viewMode]);
+  }, [timeRange, emergencies, viewMode, generateSampleData]);
 
   useEffect(() => {
     loadAnalyticsData();
@@ -180,66 +255,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ emergencies = [
     }
   }, [emergencies]);
 
-  const generateSampleData = () => {
-    let days = 30;
-    if (timeRange === '7d') days = 7;
-    else if (timeRange === '30d') days = 30;
-    else if (timeRange === '90d') days = 90;
-    else if (timeRange === '6m') days = 180;
-    else if (timeRange === '1y') days = 365;
-    const endDate = new Date();
-    const startDate = subDays(endDate, days - 1);
 
-    const dateRange = eachDayOfInterval({ start: startDate, end: endDate });
-
-    const timeRangeData: TimeRangeData[] = dateRange.map(date => {
-      const dayOffset = Math.floor(Math.random() * 10);
-      return {
-        date: format(date, 'dd/MM', { locale: es }),
-        total: dayOffset + Math.floor(Math.random() * 15),
-        active: Math.floor(Math.random() * 3),
-        resolved: dayOffset + Math.floor(Math.random() * 12),
-        cancelled: Math.floor(Math.random() * 2),
-        attending: Math.floor(Math.random() * 4)
-      };
-    });
-
-    const responseTimeData: ResponseTimeData[] = dateRange.slice(-7).map(date => ({
-      day: format(date, 'EEE', { locale: es }),
-      avgResponseTime: 5 + Math.random() * 20,
-      emergencies: Math.floor(Math.random() * 10) + 1
-    }));
-
-    const locationData: LocationHeatmapData[] = [
-      { location: 'Centro', count: 45, percentage: 32.1 },
-      { location: 'Villa Morra', count: 38, percentage: 27.1 },
-      { location: 'Recoleta', count: 25, percentage: 17.9 },
-      { location: 'Carmelitas', count: 18, percentage: 12.9 },
-      { location: 'Otros', count: 14, percentage: 10.0 }
-    ];
-
-    const triggerTypeData: TriggerTypeData[] = [
-      { type: 'Botón de Pánico', count: 85, percentage: 60.7, color: '#ef4444' },
-      { type: 'Emergencia Médica', count: 32, percentage: 22.9, color: '#f97316' },
-      { type: 'Accidente', count: 15, percentage: 10.7, color: '#eab308' },
-      { type: 'Otros', count: 8, percentage: 5.7, color: '#6b7280' }
-    ];
-
-    const totalStats = {
-      totalEmergencies: 140,
-      avgResponseTime: 12.3,
-      resolutionRate: 94.2,
-      mostCommonTrigger: 'Botón de Pánico'
-    };
-
-    setAnalyticsData({
-      timeRangeData,
-      responseTimeData,
-      locationData,
-      triggerTypeData,
-      totalStats
-    });
-  };
 
   const chartColors = {
     primary: isDarkMode ? '#60a5fa' : '#3b82f6',
