@@ -7,6 +7,7 @@ import { notificationService } from '../services/NotificationService';
 import { useNotifications } from '../contexts/NotificationContext';
 import { webSocketService } from '../services/WebSocketService';
 import { settingsService } from '../services/settingsService';
+import { useUser } from '../contexts/UserContext';
 
 const BellIcon = () => (
   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -63,7 +64,10 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ hideTrigger = false
   const [isEmailEnabled, setIsEmailEnabled] = useState(false);
   const [bypassFirebase, setBypassFirebase] = useState(false);
   const [isLoadingSettings, setIsLoadingSettings] = useState(true);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const { currentUser } = useUser();
+  const [testEmailRecipient, setTestEmailRecipient] = useState(currentUser?.email || 'escobarfrancisco2010@gmail.com');
   const {
     unreadCount, markAllAsRead, addToast, history, clearHistory,
     setFocusedEmergencyId, isSoundEnabled, setIsSoundEnabled,
@@ -245,21 +249,62 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ hideTrigger = false
   };
 
   const handleTestEmail = async () => {
+    if (!testEmailRecipient || !testEmailRecipient.includes('@')) {
+      addToast({
+        type: 'error',
+        title: 'ERROR DE FORMATO',
+        message: 'Por favor, introduce un correo electrónico de destino válido.'
+      });
+      return;
+    }
+
+    setIsSendingEmail(true);
     addToast({
       type: 'info',
       title: '📧 SOLICITUD DE PRUEBA',
-      message: 'Enviando email de recuperación con plantilla premium...'
+      message: `Enviando email premium a ${testEmailRecipient}...`
     });
     
-    // Aquí se llamaría a la Cloud Function configurada
-    // simulamos una espera
-    setTimeout(() => {
-      addToast({
-        type: 'success',
-        title: 'EMAIL ENVIADO',
-        message: 'Revisa tu bandeja de entrada para ver el diseño final.'
+    try {
+      const response = await fetch('https://us-central1-emergency-response-syste-55da1.cloudfunctions.net/sendCustomPasswordReset', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          data: {
+            email: testEmailRecipient
+          }
+        })
       });
-    }, 2000);
+
+      const data = await response.json();
+
+      if (response.ok) {
+        addToast({
+          type: 'success',
+          title: 'EMAIL ENVIADO',
+          message: 'La Cloud Function ha procesado el envío. Revisa tu bandeja de entrada.'
+        });
+      } else {
+        // Mejorar el mensaje de error si es un fallo de Auth (usuario no encontrado)
+        const errorMsg = data.error?.message || '';
+        const isUserNotFound = errorMsg.includes('INTERNAL ASSERT FAILED') || errorMsg.includes('found') || errorMsg.includes('exist');
+        
+        throw new Error(isUserNotFound 
+          ? 'El correo ingresado no está registrado en Firebase Authentication. La función no puede generar un link para este usuario.' 
+          : (data.error?.message || 'Error en el servidor de Firebase'));
+      }
+    } catch (error: any) {
+      console.error('Error enviando email:', error);
+      addToast({
+        type: 'error',
+        title: 'FALLO EN EL ENVÍO',
+        message: error.message || 'No se pudo contactar con la Cloud Function de Firebase.'
+      });
+    } finally {
+      setIsSendingEmail(false);
+    }
   };
 
   if (hideTrigger && !isHistoryOpen) return null;
@@ -496,32 +541,61 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ hideTrigger = false
                   <div className="space-y-4 pt-2">
                     <button
                       onClick={handleTestEmail}
+                      disabled={isSendingEmail}
                       className={`w-full group relative overflow-hidden px-4 py-3 rounded-xl border transition-all duration-500 active:scale-95 ${
-                        isDarkMode ? 'bg-white/5 border-white/10 hover:bg-indigo-500/20 hover:border-indigo-500/50' : 'bg-slate-100 border-slate-200 hover:bg-indigo-50 hover:border-indigo-300 shadow-sm'
+                        isSendingEmail 
+                          ? 'opacity-50 cursor-not-allowed bg-indigo-500/10 border-indigo-500/30' 
+                          : isDarkMode ? 'bg-white/5 border-white/10 hover:bg-indigo-500/20 hover:border-indigo-500/50' : 'bg-slate-100 border-slate-200 hover:bg-indigo-50 hover:border-indigo-300 shadow-sm'
                       }`}
                     >
                       <div className="relative z-10 flex items-center justify-center space-x-3">
-                        <svg className={`w-4 h-4 transition-colors ${isDarkMode ? 'text-indigo-400' : 'text-indigo-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                        </svg>
-                        <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${isDarkMode ? 'text-white/90' : 'text-slate-900 group-hover:text-indigo-700'}`}>Test Email Template</span>
+                        {isSendingEmail ? (
+                          <div className="w-4 h-4 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          <svg className={`w-4 h-4 transition-colors ${isDarkMode ? 'text-indigo-400' : 'text-indigo-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                          </svg>
+                        )}
+                        <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${isDarkMode ? 'text-white/90' : 'text-slate-900 group-hover:text-indigo-700'}`}>
+                          {isSendingEmail ? 'Enviando Alerta...' : 'Test Email Template'}
+                        </span>
                       </div>
-                      <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                      {!isSendingEmail && <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />}
                     </button>
                   </div>
 
                   {/* Configuración de Email */}
                   <div className={`p-4 rounded-2xl border ${isDarkMode ? 'bg-white/[0.02] border-white/5' : 'bg-slate-50 border-slate-200'} space-y-4`}>
-                    <h3 className={`text-[8px] font-black uppercase tracking-[0.3em] opacity-40 mb-2 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Notificaciones Externas</h3>
+                    <div className="flex items-center justify-between mb-2">
+                       <h3 className={`text-[8px] font-black uppercase tracking-[0.3em] opacity-40 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Notificaciones Externas</h3>
+                       <div className={`text-[8px] font-bold px-1.5 py-0.5 rounded ${isDarkMode ? 'bg-indigo-500/20 text-indigo-400' : 'bg-indigo-50 text-indigo-700'} border border-indigo-500/30 animate-pulse`}>Plantilla Premium</div>
+                    </div>
                     
-                    <div className="flex items-center justify-between group">
+                    {/* Input de Email de Destino (Para Pruebas) */}
+                    <div className="space-y-1.5">
+                      <label className={`text-[9px] font-black uppercase tracking-widest opacity-60 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Email de Destino (Prueba)</label>
+                      <input 
+                        type="email"
+                        value={testEmailRecipient}
+                        onChange={(e) => setTestEmailRecipient(e.target.value)}
+                        placeholder="ejemplo@correo.com"
+                        className={`w-full px-3 py-2 rounded-lg text-xs font-medium border outline-none transition-all ${
+                          isDarkMode 
+                            ? 'bg-black/40 border-white/10 text-white focus:border-indigo-500/50' 
+                            : 'bg-white border-slate-200 text-slate-900 focus:border-indigo-400'
+                        }`}
+                      />
+                      <p className={`text-[8px] opacity-40 italic ${isDarkMode ? 'text-white' : 'text-slate-600'}`}>* Debe existir en Firebase Auth para generar el link</p>
+                    </div>
+
+                    <div className="flex items-center justify-between group pt-1">
                       <div className="flex items-center space-x-3">
                         <div className={`p-2 rounded-lg ${isDarkMode ? 'bg-white/5 text-white/60' : 'bg-white text-slate-400 border shadow-sm'}`}>
                           <MailIcon />
                         </div>
                         <div>
                           <div className={`text-[10px] font-black uppercase tracking-widest ${isDarkMode ? 'text-white/90' : 'text-slate-900'}`}>Alertas por Email</div>
-                          <div className={`text-[9px] font-medium opacity-40 ${isDarkMode ? 'text-white' : 'text-slate-600'}`}>Usar plantilla premium diseñada</div>
+                          <div className={`text-[9px] font-medium opacity-40 ${isDarkMode ? 'text-white' : 'text-slate-600'}`}>Activar envío automático</div>
                         </div>
                       </div>
                       <button

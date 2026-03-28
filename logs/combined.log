@@ -14391,3 +14391,84 @@
 {"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-27 18:22:00"}
 {"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-27 18:23:01"}
 {"level":"info","message":"GET /api/analytics/dashboard?range=7d","service":"emergency-api","timestamp":"2026-03-27 18:23:56"}
+{"level":"info","message":"🔥 Credenciales de Firebase detectadas en archivo local","service":"emergency-api","timestamp":"2026-03-28 05:54:57"}
+{"level":"info","message":"✅ Firebase Admin inicializado correctamente para Autenticación","service":"emergency-api","timestamp":"2026-03-28 05:54:57"}
+{"level":"info","message":"🔌 New namespace created: /dashboard","service":"emergency-api","timestamp":"2026-03-28 05:54:58"}
+{"level":"info","message":"🔌 New namespace created: /mobile","service":"emergency-api","timestamp":"2026-03-28 05:54:58"}
+{"level":"info","message":"🚀 Finalizing backend initialization...","service":"emergency-api","timestamp":"2026-03-28 05:54:58"}
+{"level":"info","message":"✅ Loaded 0 active emergencies from Firebase","service":"emergency-api","timestamp":"2026-03-28 05:55:00"}
+{"level":"info","message":"💓 Reminder Service started","service":"emergency-api","timestamp":"2026-03-28 05:55:00"}
+{"level":"info","message":"🚨 Emergency Dashboard Server running on port 3001","service":"emergency-api","timestamp":"2026-03-28 05:55:00"}
+{"level":"info","message":"🌐 Environment: development","service":"emergency-api","timestamp":"2026-03-28 05:55:00"}
+{"level":"info","message":"🔒 Verifying dashboard connection: JuZjlP73PeAFyQb6AAAF","service":"emergency-api","timestamp":"2026-03-28 05:59:59"}
+{"level":"error","message":"❌ Dashboard connection rejected: Invalid token (JuZjlP73PeAFyQb6AAAF) - Error: jwt expired","service":"emergency-api","timestamp":"2026-03-28 05:59:59"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-28 05:59:59"}
+{"error":{"isOperational":true,"status":"fail","statusCode":403},"level":"error","message":"Token inválido o expirado.","service":"emergency-api","stack":"Error: Token inválido o expirado.\n    at verifyToken (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\backend\\middleware\\authMiddleware.js:18:17)\n    at Layer.handle [as handle_request] (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\layer.js:95:5)\n    at trim_prefix (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\index.js:328:13)\n    at C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\index.js:286:9\n    at Function.process_params (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\index.js:346:12)\n    at next (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\index.js:280:10)\n    at Function.handle (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\index.js:175:3)\n    at router (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\index.js:47:12)\n    at Layer.handle [as handle_request] (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\layer.js:95:5)\n    at trim_prefix (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\index.js:328:13)","status":"fail","timestamp":"2026-03-28 05:59:59"}
+{"level":"info","message":"GET /api/settings/bypass_firebase","service":"emergency-api","timestamp":"2026-03-28 06:00:00"}
+{"error":{"isOperational":true,"status":"fail","statusCode":403},"level":"error","message":"Token inválido o expirado.","service":"emergency-api","stack":"Error: Token inválido o expirado.\n    at verifyToken (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\backend\\middleware\\authMiddleware.js:18:17)\n    at Layer.handle [as handle_request] (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\layer.js:95:5)\n    at trim_prefix (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\index.js:328:13)\n    at C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\index.js:286:9\n    at Function.process_params (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\index.js:346:12)\n    at next (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\index.js:280:10)\n    at Function.handle (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\index.js:175:3)\n    at router (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\index.js:47:12)\n    at Layer.handle [as handle_request] (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\layer.js:95:5)\n    at trim_prefix (C:\\Users\\escob\\workspace\\emergency-dashboard-v2\\node_modules\\express\\lib\\router\\index.js:328:13)","status":"fail","timestamp":"2026-03-28 06:00:00"}
+{"level":"info","message":"POST /api/auth/login","service":"emergency-api","timestamp":"2026-03-28 06:00:12"}
+{"level":"info","message":"🔒 Verifying dashboard connection: bAcHj3K0RgwyN70FAAAH","service":"emergency-api","timestamp":"2026-03-28 06:00:13"}
+{"level":"info","message":"✅ Dashboard connection authorized: bAcHj3K0RgwyN70FAAAH (User: admin)","service":"emergency-api","timestamp":"2026-03-28 06:00:13"}
+{"level":"info","message":"🔌 New Dashboard connected: bAcHj3K0RgwyN70FAAAH","service":"emergency-api","timestamp":"2026-03-28 06:00:13"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-28 06:00:14"}
+{"level":"info","message":"GET /api/settings/bypass_firebase","service":"emergency-api","timestamp":"2026-03-28 06:00:14"}
+{"level":"info","message":"GET /api/settings/bypass_firebase","service":"emergency-api","timestamp":"2026-03-28 06:00:14"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-28 06:00:16"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-28 06:00:17"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-28 06:00:26"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=30d","service":"emergency-api","timestamp":"2026-03-28 06:00:39"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=7d","service":"emergency-api","timestamp":"2026-03-28 06:00:42"}
+{"level":"info","message":"GET /api/analytics/dashboard?range=6m","service":"emergency-api","timestamp":"2026-03-28 06:00:57"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-28 06:01:25"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-28 06:01:25"}
+{"level":"info","message":"GET /api/audit?success=all&page=1&limit=50","service":"emergency-api","timestamp":"2026-03-28 06:01:27"}
+{"level":"info","message":"📥 Solicitud recibida en GET /api/audit con filtros: {\"success\":\"all\",\"page\":\"1\",\"limit\":\"50\"}","service":"emergency-api","timestamp":"2026-03-28 06:01:27"}
+{"level":"info","message":"GET /api/audit?success=all&page=1&limit=50","service":"emergency-api","timestamp":"2026-03-28 06:01:28"}
+{"level":"info","message":"📥 Solicitud recibida en GET /api/audit con filtros: {\"success\":\"all\",\"page\":\"1\",\"limit\":\"50\"}","service":"emergency-api","timestamp":"2026-03-28 06:01:28"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-28 06:01:31"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-28 06:01:31"}
+{"level":"info","message":"🔥 Credenciales de Firebase detectadas en archivo local","service":"emergency-api","timestamp":"2026-03-28 06:43:02"}
+{"level":"info","message":"✅ Firebase Admin inicializado correctamente para Autenticación","service":"emergency-api","timestamp":"2026-03-28 06:43:02"}
+{"level":"info","message":"🔌 New namespace created: /dashboard","service":"emergency-api","timestamp":"2026-03-28 06:43:03"}
+{"level":"info","message":"🔌 New namespace created: /mobile","service":"emergency-api","timestamp":"2026-03-28 06:43:03"}
+{"level":"info","message":"🚀 Finalizing backend initialization...","service":"emergency-api","timestamp":"2026-03-28 06:43:03"}
+{"level":"info","message":"✅ Loaded 0 active emergencies from Firebase","service":"emergency-api","timestamp":"2026-03-28 06:43:05"}
+{"level":"info","message":"💓 Reminder Service started","service":"emergency-api","timestamp":"2026-03-28 06:43:05"}
+{"level":"info","message":"🚨 Emergency Dashboard Server running on port 3001","service":"emergency-api","timestamp":"2026-03-28 06:43:05"}
+{"level":"info","message":"🌐 Environment: development","service":"emergency-api","timestamp":"2026-03-28 06:43:05"}
+{"level":"info","message":"🔒 Verifying dashboard connection: -93cRs9Ud1BwYbADAAAB","service":"emergency-api","timestamp":"2026-03-28 06:43:53"}
+{"level":"info","message":"✅ Dashboard connection authorized: -93cRs9Ud1BwYbADAAAB (User: admin)","service":"emergency-api","timestamp":"2026-03-28 06:43:53"}
+{"level":"info","message":"🔌 New Dashboard connected: -93cRs9Ud1BwYbADAAAB","service":"emergency-api","timestamp":"2026-03-28 06:43:53"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-28 06:43:53"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-28 06:43:53"}
+{"level":"info","message":"GET /api/settings/bypass_firebase","service":"emergency-api","timestamp":"2026-03-28 06:43:54"}
+{"level":"info","message":"GET /api/settings/bypass_firebase","service":"emergency-api","timestamp":"2026-03-28 06:43:54"}
+{"level":"info","message":"🔒 Verifying dashboard connection: uAC2YinofadCRvoSAAAG","service":"emergency-api","timestamp":"2026-03-28 06:43:55"}
+{"level":"info","message":"✅ Dashboard connection authorized: uAC2YinofadCRvoSAAAG (User: admin)","service":"emergency-api","timestamp":"2026-03-28 06:43:55"}
+{"level":"info","message":"🔌 New Dashboard connected: uAC2YinofadCRvoSAAAG","service":"emergency-api","timestamp":"2026-03-28 06:43:55"}
+{"level":"info","message":"PATCH /api/users/VlYcgFGsAcK6rEpqFDyQ","service":"emergency-api","timestamp":"2026-03-28 06:44:47"}
+{"level":"info","message":"GET /api/settings/bypass_firebase","service":"emergency-api","timestamp":"2026-03-28 06:48:40"}
+{"level":"info","message":"GET /api/settings/bypass_firebase","service":"emergency-api","timestamp":"2026-03-28 06:48:40"}
+{"level":"info","message":"🔥 Credenciales de Firebase detectadas en archivo local","service":"emergency-api","timestamp":"2026-03-28 06:50:14"}
+{"level":"info","message":"✅ Firebase Admin inicializado correctamente para Autenticación","service":"emergency-api","timestamp":"2026-03-28 06:50:14"}
+{"level":"info","message":"🔌 New namespace created: /dashboard","service":"emergency-api","timestamp":"2026-03-28 06:50:15"}
+{"level":"info","message":"🔌 New namespace created: /mobile","service":"emergency-api","timestamp":"2026-03-28 06:50:15"}
+{"level":"info","message":"🚀 Finalizing backend initialization...","service":"emergency-api","timestamp":"2026-03-28 06:50:15"}
+{"level":"info","message":"✅ Loaded 0 active emergencies from Firebase","service":"emergency-api","timestamp":"2026-03-28 06:50:17"}
+{"level":"info","message":"💓 Reminder Service started","service":"emergency-api","timestamp":"2026-03-28 06:50:17"}
+{"level":"info","message":"🚨 Emergency Dashboard Server running on port 3001","service":"emergency-api","timestamp":"2026-03-28 06:50:17"}
+{"level":"info","message":"🌐 Environment: development","service":"emergency-api","timestamp":"2026-03-28 06:50:17"}
+{"level":"info","message":"🔒 Verifying dashboard connection: NS9W1cKxvIkOuYhRAAAB","service":"emergency-api","timestamp":"2026-03-28 06:50:19"}
+{"level":"info","message":"✅ Dashboard connection authorized: NS9W1cKxvIkOuYhRAAAB (User: admin)","service":"emergency-api","timestamp":"2026-03-28 06:50:19"}
+{"level":"info","message":"🔌 New Dashboard connected: NS9W1cKxvIkOuYhRAAAB","service":"emergency-api","timestamp":"2026-03-28 06:50:19"}
+{"level":"info","message":"🔒 Verifying dashboard connection: pL2F9d10seecjYlvAAAD","service":"emergency-api","timestamp":"2026-03-28 06:50:42"}
+{"level":"info","message":"✅ Dashboard connection authorized: pL2F9d10seecjYlvAAAD (User: admin)","service":"emergency-api","timestamp":"2026-03-28 06:50:42"}
+{"level":"info","message":"🔌 New Dashboard connected: pL2F9d10seecjYlvAAAD","service":"emergency-api","timestamp":"2026-03-28 06:50:42"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-28 06:50:43"}
+{"level":"info","message":"GET /api/users/","service":"emergency-api","timestamp":"2026-03-28 06:50:43"}
+{"level":"info","message":"GET /api/settings/bypass_firebase","service":"emergency-api","timestamp":"2026-03-28 06:50:43"}
+{"level":"info","message":"GET /api/settings/bypass_firebase","service":"emergency-api","timestamp":"2026-03-28 06:50:44"}
+{"level":"info","message":"🔒 Verifying dashboard connection: TvxFTUNw76S9xuzEAAAI","service":"emergency-api","timestamp":"2026-03-28 06:50:45"}
+{"level":"info","message":"✅ Dashboard connection authorized: TvxFTUNw76S9xuzEAAAI (User: admin)","service":"emergency-api","timestamp":"2026-03-28 06:50:45"}
+{"level":"info","message":"🔌 New Dashboard connected: TvxFTUNw76S9xuzEAAAI","service":"emergency-api","timestamp":"2026-03-28 06:50:45"}
+{"level":"info","message":"📨 Dashboard message received: request_initial_data","service":"emergency-api","timestamp":"2026-03-28 06:50:46"}
